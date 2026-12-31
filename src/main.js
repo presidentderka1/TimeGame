@@ -134,10 +134,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=7'),
-    fetch('./data/prologue/scenes.json?v=7'),
-    fetch('./data/monpazier/world.json?v=7'),
-    fetch('./data/monpazier/scenes.json?v=7')
+    fetch('./data/prologue/world.json?v=8'),
+    fetch('./data/prologue/scenes.json?v=8'),
+    fetch('./data/monpazier/world.json?v=8'),
+    fetch('./data/monpazier/scenes.json?v=8')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');

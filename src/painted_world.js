@@ -38,10 +38,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=7',
-  './assets/sprites/shopper2.webp?v=7',
-  './assets/sprites/shopper3.webp?v=7',
-  './assets/sprites/shopper4.webp?v=7'
+  './assets/sprites/shopper1.webp?v=8',
+  './assets/sprites/shopper2.webp?v=8',
+  './assets/sprites/shopper3.webp?v=8',
+  './assets/sprites/shopper4.webp?v=8'
 ];
 
 export class PaintedMonpazierEngine {
@@ -82,11 +82,11 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=7',
-      './assets/sprites/hero_walk1.webp?v=7',
-      './assets/sprites/hero_walk2.webp?v=7',
-      './assets/sprites/hero_back_idle.webp?v=7',
-      './assets/sprites/hero_back_walk1.webp?v=7',
+      './assets/sprites/hero_idle.webp?v=8',
+      './assets/sprites/hero_walk1.webp?v=8',
+      './assets/sprites/hero_walk2.webp?v=8',
+      './assets/sprites/hero_back_idle.webp?v=8',
+      './assets/sprites/hero_back_walk1.webp?v=8',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -211,19 +211,19 @@ export class PaintedMonpazierEngine {
     this.enterScene(sid, spawnX ?? newWorldData.startPos.x, spawnY ?? newWorldData.startPos.y, true);
   }
 
-  // ==================== LIVING STROLLING MARKET CROWD ====================
+  // ==================== LIVING STROLLING MARKET CROWD (UNIQUE & COMPACT) ====================
   getDesiredStrollerCount(band) {
     if (this.sceneId === 'place_cornieres') {
-      if (band === 'morning') return 8;
-      if (band === 'afternoon') return 4;
-      if (band === 'sunset') return 5;
-      return 4;
+      if (band === 'morning') return 3;
+      if (band === 'afternoon') return 2;
+      if (band === 'sunset') return 2;
+      return 1;
     }
     if (['rue_notre_dame', 'rue_saint_jacques', 'porte_notre_dame', 'cafe_cornieres', 'rue_justice', 'eglise_parvis'].includes(this.sceneId)) {
-      return band === 'morning' ? 3 : 2;
+      return band === 'night' ? 0 : 1;
     }
     if (this.sceneId === 'cafe') {
-      return 2;
+      return 1;
     }
     return 0;
   }
@@ -234,22 +234,55 @@ export class PaintedMonpazierEngine {
       this.strollers = [];
       return;
     }
-    const maxCount = this.sceneId === 'place_cornieres' ? 8 : 3;
+    // Strictly cap strollers <= unique sprite pool and <= unique waypoints (ZERO clones!)
+    const sceneCap = this.sceneId === 'place_cornieres' ? 3 : 1;
+    const maxCount = Math.min(sceneCap, SHOPPER_SPRITES.length, wps.length);
     const lines = this.worldData.strollerLines || ["« Bonjour ! »"];
+
+    // Pick unique, well-separated sprites (Fisher-Yates shuffle on a copy)
+    const uniqueSprites = [...SHOPPER_SPRITES];
+    for (let k = uniqueSprites.length - 1; k > 0; k--) {
+      const r = Math.floor(Math.random() * (k + 1));
+      [uniqueSprites[k], uniqueSprites[r]] = [uniqueSprites[r], uniqueSprites[k]];
+    }
+
+    // Pick distinct, maximally spread-out starting waypoints so no two strollers ever spawn next to each other
+    const pickedWps = [];
+    const remaining = wps.map((p) => [p[0], p[1]]);
+    if (remaining.length) {
+      pickedWps.push(remaining.shift());
+      while (pickedWps.length < maxCount && remaining.length) {
+        let bestIdx = 0;
+        let bestMinDist = -1;
+        for (let r = 0; r < remaining.length; r++) {
+          let minDist = Infinity;
+          for (const chosen of pickedWps) {
+            const d = Math.hypot(remaining[r][0] - chosen[0], remaining[r][1] - chosen[1]);
+            if (d < minDist) minDist = d;
+          }
+          if (minDist > bestMinDist) {
+            bestMinDist = minDist;
+            bestIdx = r;
+          }
+        }
+        pickedWps.push(remaining.splice(bestIdx, 1)[0]);
+      }
+    }
+
     this.strollers = [];
-    for (let i = 0; i < maxCount; i++) {
-      const wp = wps[(i * 2) % wps.length];
+    for (let i = 0; i < pickedWps.length; i++) {
+      const wp = pickedWps[i];
       this.strollers.push({
         id: `stroller_${this.sceneId}_${i}`,
         index: i,
-        spriteSrc: SHOPPER_SPRITES[i % SHOPPER_SPRITES.length],
-        x: wp[0] + ((i % 3) - 1) * 6,
-        y: wp[1] + ((i % 2) ? 4 : -4),
+        spriteSrc: uniqueSprites[i],
+        x: wp[0],
+        y: wp[1],
         facing: i % 2 === 0 ? 1 : -1,
         path: [],
-        pauseTimer: 0.6 + (i * 0.7) % 3.5,
-        speed: 44 + (i % 4) * 7,
-        walkPhase: i * 1.3,
+        pauseTimer: 0.9 + i * 1.4,
+        speed: 44 + i * 6,
+        walkPhase: i * 1.7,
         isMoving: false,
         line: lines[i % lines.length]
       });
@@ -1112,18 +1145,18 @@ export class PaintedMonpazierEngine {
       if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=7'
-          : './assets/sprites/hero_back_idle.webp?v=7');
+          ? './assets/sprites/hero_back_walk1.webp?v=8'
+          : './assets/sprites/hero_back_idle.webp?v=8');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=7',
-          './assets/sprites/hero_idle.webp?v=7',
-          './assets/sprites/hero_walk2.webp?v=7'
+          './assets/sprites/hero_walk1.webp?v=8',
+          './assets/sprites/hero_idle.webp?v=8',
+          './assets/sprites/hero_walk2.webp?v=8'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=7');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=8');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);

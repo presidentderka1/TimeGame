@@ -1,5 +1,5 @@
 {
-  "chapterId": "monpazier_ch1_pass1_v7",
+  "chapterId": "monpazier_ch1_pass1_v7_2",
   "title": "Contretemps — Chapitre 1 : Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
@@ -35,7 +35,7 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Cœur de la bastide · Arcades sur les 4 côtés & Halle au sud",
-      "bgImage": "./assets/scenes/place_cornieres.webp?v=7",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.65,
@@ -292,7 +292,7 @@
       "name": "Rue Notre-Dame",
       "shortName": "Rue Notre-Dame",
       "subtitle": "Du coin NE de la place vers l'Église Saint-Dominique et la Porte Nord",
-      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=7",
+      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -471,7 +471,7 @@
       "name": "Porte Notre-Dame & Foirail Nord",
       "shortName": "Porte Notre-Dame",
       "subtitle": "Entrée nord de la bastide · Tour médiévale au blason de Monpazier",
-      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=7",
+      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.22,
@@ -610,7 +610,7 @@
       "name": "Café des Cornières (Bar & Arcades)",
       "shortName": "Café des Cornières",
       "subtitle": "Comptoir en zinc & terrasse fraîche sous les voûtes en pierre",
-      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=7",
+      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -751,7 +751,7 @@
       "name": "Rue Saint-Jacques & Porte Nord-Ouest",
       "shortName": "Rue Saint-Jacques",
       "subtitle": "Commerces artisanaux, fromagerie & Porte de Saint-Jacques",
-      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=7",
+      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -882,7 +882,7 @@
       "name": "Le Carreyrou (Ruelle Médiévale)",
       "shortName": "Le Carreyrou",
       "subtitle": "Raccourci pavé entre la place et Rue Notre-Dame",
-      "bgImage": "./assets/scenes/carreyrou.webp?v=7",
+      "bgImage": "./assets/scenes/carreyrou.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -1006,7 +1006,7 @@
       "name": "Rue de la Justice & Ton Gîte",
       "shortName": "Rue de la Justice",
       "subtitle": "Côté sud de la place · Porte de ton gîte (Chambre BASTIDE-1284)",
-      "bgImage": "./assets/scenes/rue_justice.webp?v=7",
+      "bgImage": "./assets/scenes/rue_justice.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -1138,7 +1138,7 @@
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Portail gothique · Arrivée par Rue Notre-Dame",
-      "bgImage": "./assets/scenes/eglise_parvis.webp?v=7",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -1289,7 +1289,7 @@
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp?v=7",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -1386,7 +1386,7 @@
       "name": "Soirée chez un ami · Salon & Cour",
       "shortName": "Cour privée",
       "subtitle": "Guirlandes dorées, vin du Périgord & petit comité",
-      "bgImage": "./assets/scenes/soiree_maison.webp?v=7",
+      "bgImage": "./assets/scenes/soiree_maison.webp?v=8",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.1,
@@ -1553,7 +1553,7 @@
       "register": "tu",
       "personaHint": "Warm, observant, witty young French art restorer visiting Monpazier for the week; loves René Char poetry, acoustic jazz, and authentic people; busy with restoration work from 10:30 until the 19:30 church concert.",
       "spriteSet": {
-        "idle": "./assets/sprites/shopper2.webp?v=7"
+        "idle": "./assets/sprites/elodie_idle.webp?v=8"
       },
       "sceneKey": "elodie_morning_meet",
       "scenesByFlag": [
@@ -1598,8 +1598,8 @@
       "register": "tu",
       "personaHint": "Friendly young wood-fired baker in Monpazier, knows everyone's morning routine and loves talking sourdough and village life.",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp?v=7",
-        "walk": "./assets/sprites/claire_walk1.webp?v=7"
+        "idle": "./assets/sprites/claire_idle.webp?v=8",
+        "walk": "./assets/sprites/claire_walk1.webp?v=8"
       },
       "sceneKey": "claire_boulangerie",
       "scenesByFlag": [
@@ -1647,7 +1647,7 @@
       "register": "vous",
       "personaHint": "Proud veteran Périgord mushroom forager, protective of his secret woods, generous with polite newcomers.",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp?v=7"
+        "idle": "./assets/sprites/benoit_idle.webp?v=8"
       },
       "sceneKey": "benoit_market",
       "scenesByFlag": [
@@ -1686,7 +1686,7 @@
       "register": "tu",
       "personaHint": "Relaxed, observant 25-year-old waiter at Café des Cornières who overhears half the village's plans.",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp?v=7"
+        "idle": "./assets/sprites/lucas_idle.webp?v=8"
       },
       "sceneKey": "lucas_cafe",
       "scenesByFlag": [
@@ -1716,7 +1716,7 @@
       "register": "vous",
       "personaHint": "Sharp-eyed Monpazier local who knows every alley, every rumor, and who gets along with whom.",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp?v=7"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=8"
       },
       "sceneKey": "mathilde_market",
       "scenesByFlag": [
@@ -1764,7 +1764,7 @@
       "register": "vous",
       "personaHint": "Warm, slightly flustered 60s cultural organizer running tonight's 19:30 acoustic concert at Église Saint-Dominique.",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp?v=7"
+        "idle": "./assets/sprites/henri_idle.webp?v=8"
       },
       "sceneKey": "henri_concert",
       "scenesByFlag": [
@@ -1822,7 +1822,7 @@
       "register": "tu",
       "personaHint": "Easygoing 26-year-old acoustic guitarist playing tonight's concert; close friend of Élodie; absent-minded about his guitar gear.",
       "spriteSet": {
-        "idle": "./assets/sprites/shopper3.webp?v=7"
+        "idle": "./assets/sprites/julien_idle.webp?v=8"
       },
       "sceneKey": "julien_morning_cafe",
       "scenesByFlag": [
@@ -1878,7 +1878,7 @@
       "register": "vous",
       "personaHint": "Cultured, warm bookshop owner on Rue Notre-Dame; knows Élodie well and appreciates genuine curiosity about Dordogne culture.",
       "spriteSet": {
-        "idle": "./assets/sprites/shopper4.webp?v=7"
+        "idle": "./assets/sprites/sabine_idle.webp?v=8"
       },
       "sceneKey": "sabine_bookshop",
       "scenesByFlag": [
@@ -1908,7 +1908,7 @@
       "register": "tu",
       "personaHint": "Boisterous local know-it-all who loves gossip and tries to impress Élodie's circle; if you overshare with him, he repeats it around town!",
       "spriteSet": {
-        "idle": "./assets/sprites/shopper1.webp?v=7"
+        "idle": "./assets/sprites/marc_idle.webp?v=8"
       },
       "sceneKey": "marc_morning_gate",
       "scenesByFlag": [
@@ -1952,7 +1952,7 @@
       "register": "vous",
       "personaHint": "Energetic Périgord cheesemonger on Rue Saint-Jacques, loves sharing tasting tips and village gossip.",
       "spriteSet": {
-        "idle": "./assets/sprites/shopper2.webp?v=7"
+        "idle": "./assets/sprites/nadia_idle.webp?v=8"
       },
       "sceneKey": "nadia_fromagerie",
       "scenesByFlag": [

@@ -15,8 +15,7 @@ export const CLOUD_TTS_MONTHLY_LIMIT = 900000; // 100k safety buffer under Googl
 export const TEXT_MODEL_CHAIN = [
   'gemini-3.5-flash-lite',
   'gemini-3.8-flash',
-  'gemini-helium',
-  'gemini-4-neon'
+  'gemini-helium'
 ];
 
 export const GEMINI_TTS_MODELS = [
@@ -153,66 +152,96 @@ async function fetchWithTimeout(url, options, timeoutMs = 10500) {
   }
 }
 
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 export async function generateStructuredJson({ systemInstruction, prompt, temperature = 0.5, timeoutMs = 10500 }) {
   const apiKey = getGeminiKey();
   if (!apiKey) {
     throw new Error("Aucune clé API Gemini configurée dans ⚙️ Réglages.");
   }
 
-  // Order models: sticky working model first, then rest of chain
-  const ordered = [stickyTextModel, ...TEXT_MODEL_CHAIN.filter((m) => m !== stickyTextModel)];
-  const now = Date.now();
-  let lastErr = null;
+  const baseSticky = TEXT_MODEL_CHAIN.includes(stickyTextModel) ? stickyTextModel : TEXT_MODEL_CHAIN[0];
+  const ordered = [baseSticky, ...TEXT_MODEL_CHAIN.filter((m) => m !== baseSticky)];
+  const attempts = [];
+  let sawTransient = false;
 
-  for (const model of ordered) {
-    const coolUntil = modelCooldowns.get(model) || 0;
-    if (coolUntil > now) continue;
-
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const body = {
-      contents: [{ role: 'user', parts: [{ text: prompt }] }],
-      generationConfig: {
-        temperature,
-        responseMimeType: 'application/json'
-      }
-    };
-    if (systemInstruction) {
-      body.systemInstruction = { parts: [{ text: systemInstruction }] };
-    }
-
-    try {
-      const t0 = performance.now();
-      const res = await fetchWithTimeout(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body)
-      }, timeoutMs);
-
-      if (!res.ok) {
-        const errBody = await res.text().catch(() => '');
-        if ([429, 500, 503].includes(res.status)) {
-          modelCooldowns.set(model, Date.now() + 35000);
-        }
-        lastErr = new Error(`HTTP ${res.status} (${model}): ${errBody.slice(0, 140)}`);
+  const tryPass = async (ignoreCooldown = false) => {
+    const now = Date.now();
+    for (const model of ordered) {
+      if (!ignoreCooldown && (modelCooldowns.get(model) || 0) > now) {
+        attempts.push(`${model}: cooldown`);
+        sawTransient = true;
         continue;
       }
 
-      const json = await res.json();
-      const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
-      const data = parseHardenedJson(text);
-      stickyTextModel = model;
-      return { data, model, latencyMs: Math.round(performance.now() - t0) };
-    } catch (err) {
-      if (err.name === 'AbortError') {
-        modelCooldowns.set(model, Date.now() + 35000);
-        lastErr = new Error(`Délai dépassé sur ${model}`);
-      } else {
-        lastErr = err;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const body = {
+        contents: [{ role: 'user', parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature,
+          responseMimeType: 'application/json'
+        }
+      };
+      if (systemInstruction) {
+        body.systemInstruction = { parts: [{ text: systemInstruction }] };
+      }
+
+      try {
+        const t0 = performance.now();
+        const res = await fetchWithTimeout(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(body)
+        }, timeoutMs);
+
+        if (!res.ok) {
+          const errBody = await res.text().catch(() => '');
+          if ([429, 500, 503].includes(res.status)) {
+            sawTransient = true;
+            modelCooldowns.set(model, Date.now() + 20000);
+          }
+          const shortMsg = errBody.replace(/\s+/g, ' ').slice(0, 80);
+          attempts.push(`${model}: HTTP ${res.status}${shortMsg ? ` (${shortMsg})` : ''}`);
+          continue;
+        }
+
+        const json = await res.json();
+        const text = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const data = parseHardenedJson(text);
+        stickyTextModel = model;
+        modelCooldowns.delete(model);
+        return { data, model, latencyMs: Math.round(performance.now() - t0) };
+      } catch (err) {
+        if (err.name === 'AbortError') {
+          sawTransient = true;
+          modelCooldowns.set(model, Date.now() + 20000);
+          attempts.push(`${model}: timeout`);
+        } else {
+          attempts.push(`${model}: ${err.message || 'erreur'}`);
+        }
       }
     }
+    return null;
+  };
+
+  // Pass 1: try all active free-tier models
+  const firstHit = await tryPass(false);
+  if (firstHit) return firstHit;
+
+  // Pass 2: brief 1.2s backoff retry on transient 429/503/timeout bursts
+  if (sawTransient) {
+    await sleepMs(1200);
+    attempts.length = 0;
+    const retryHit = await tryPass(true);
+    if (retryHit) return retryHit;
   }
 
-  const finalErr = lastErr || new Error('Tous les modèles Gemini sont temporairement occupés.');
+  const summary = attempts.length
+    ? `Échec après réessai — ${attempts.join(' | ')}`
+    : 'Tous les modèles Gemini sont temporairement occupés.';
+  const finalErr = new Error(summary);
   recordError(finalErr.message, 'gemini');
   throw finalErr;
 }
