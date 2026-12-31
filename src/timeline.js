@@ -1,10 +1,11 @@
-// Chronologie (Watch) Overlay: Bilingual Bookmarks, Guided First-Rewind Demo,
-// Cinematic Rolling-Clock + Spinning-Hands Rewind Animation & Sealed Yesterday Sleep Barrier
+// Chronologie (Watch) Overlay:
+// Bilingual Bookmarks, Non-Destructive Rewind (⏪) + Jump Forward (⏩), Selective Butterfly Effect (🦋 Modifié),
+// Guided First-Rewind Demo, Rolling-Clock VFX & Sealed Yesterday Sleep Barrier
 
 import { formatClock } from './clock.js';
 import { t } from './i18n.js';
 
-export function renderTimelineModal({ worldData, state, onRewind, guidedRewindTargetId = null }) {
+export function renderTimelineModal({ worldData, state, onRewind, onJumpForward, guidedRewindTargetId = null }) {
   const bmList = document.getElementById('timeline-bookmarks-list');
   const memList = document.getElementById('timeline-memory-list');
   const bannerEl = document.getElementById('timeline-rule-banner');
@@ -20,7 +21,9 @@ export function renderTimelineModal({ worldData, state, onRewind, guidedRewindTa
       `;
     } else {
       bannerEl.classList.remove('guided-spotlight');
-      bannerEl.innerHTML = t(lang, 'timelineBanner');
+      bannerEl.innerHTML = lang === 'en'
+        ? t('en', 'timelineBanner')
+        : '<strong>Montre & Effet Papillon :</strong> Rembobine (⏪) pour corriger un moment, puis <strong>saute de nouveau en avant (⏩)</strong> sans refaire tes discussions réussies ! Les repères touchés par un changement affichent <strong>🦋 Modifié</strong>.';
     }
   }
 
@@ -29,32 +32,46 @@ export function renderTimelineModal({ worldData, state, onRewind, guidedRewindTa
     if (!state.bookmarks.length) {
       bmList.innerHTML = `<p class="modal-intro">${lang === 'en' ? 'No bookmarks yet today.' : 'Aucun repère disponible pour cette journée.'}</p>`;
     } else {
+      const curMin = state.day.clockMinutes;
+      const curScene = state.day.sceneId || state.day.locationId;
+
       state.bookmarks.forEach((bm) => {
         const sc = worldData.scenes?.[bm.locationId] || { shortName: state.act === 'prologue' ? 'Home' : 'Monpazier' };
         const card = document.createElement('div');
         const isGuidedTarget = Boolean(guidedRewindTargetId && bm.id === guidedRewindTargetId);
         const isGuidedDimmed = Boolean(guidedRewindTargetId && bm.id !== guidedRewindTargetId);
-        const isCurrent = !isGuidedTarget && bm.clockMinutes === state.day.clockMinutes && bm.locationId === (state.day.sceneId || state.day.locationId);
+        const isCurrent = !isGuidedTarget && bm.clockMinutes === curMin && bm.locationId === curScene;
+        const isFuture = !isCurrent && bm.clockMinutes > curMin;
+        const isButterfly = Boolean(bm.butterflyModified);
 
-        card.className = `bookmark-card${isGuidedTarget ? ' bookmark-guided-target' : ''}${isGuidedDimmed ? ' bookmark-guided-dim' : ''}`;
-        const btnLabel = isGuidedTarget ? '⏪ Rewind Before Noon' : t(lang, 'rewindBtn');
+        card.className = `bookmark-card${isGuidedTarget ? ' bookmark-guided-target' : ''}${isGuidedDimmed ? ' bookmark-guided-dim' : ''}${isButterfly ? ' bookmark-butterfly' : ''}`;
+
+        let actionHtml = '';
+        if (isCurrent) {
+          actionHtml = `<span class="hud-pill">${t(lang, 'currentMoment')}</span>`;
+        } else if (isFuture && onJumpForward) {
+          actionHtml = `<button class="btn-secondary btn-jump-fwd${isButterfly ? ' btn-butterfly-go' : ''}" ${isGuidedDimmed ? 'disabled' : ''}>⏩ ${isButterfly ? 'Voir 🦋' : 'Avancer'}</button>`;
+        } else {
+          const btnLabel = isGuidedTarget ? '⏪ Rewind Before Noon' : t(lang, 'rewindBtn');
+          actionHtml = `<button class="btn-primary btn-rewind-go${isGuidedTarget ? ' pulse-glow' : ''}" ${isGuidedDimmed ? 'disabled' : ''}>${btnLabel}</button>`;
+        }
+
+        const butterflyTag = isButterfly ? '<span class="butterfly-pill">🦋 Modifié</span>' : '';
 
         card.innerHTML = `
           <div class="bookmark-time">${bm.timeLabel}</div>
           <div class="bookmark-info">
-            <div class="bookmark-title">${bm.label}</div>
-            <div class="bookmark-sub">📍 ${sc.shortName}${isGuidedTarget ? ' · 🧠 Keeps BASTIDE-1284' : ''}</div>
+            <div class="bookmark-title">${bm.label} ${butterflyTag}</div>
+            <div class="bookmark-sub">📍 ${sc.shortName}${isGuidedTarget ? ' · 🧠 Keeps BASTIDE-1284' : ''}${isFuture ? ' · Progression conservée' : ''}</div>
           </div>
-          ${isCurrent
-            ? `<span class="hud-pill">${t(lang, 'currentMoment')}</span>`
-            : `<button class="btn-primary btn-rewind-go${isGuidedTarget ? ' pulse-glow' : ''}" ${isGuidedDimmed ? 'disabled' : ''}>${btnLabel}</button>`}
+          ${actionHtml}
         `;
         card.querySelector('.btn-rewind-go')?.addEventListener('click', () => onRewind(bm));
+        card.querySelector('.btn-jump-fwd')?.addEventListener('click', () => onJumpForward && onJumpForward(bm));
         bmList.appendChild(card);
       });
     }
 
-    // Sealed yesterday bookmarks once in Monpazier (Sleep Barrier reveal!)
     if (state.act === 'monpazier' && Array.isArray(state.sealedPrologueBookmarks) && state.sealedPrologueBookmarks.length) {
       const divider = document.createElement('div');
       divider.className = 'sleep-barrier-divider';
@@ -98,8 +115,6 @@ export function renderTimelineModal({ worldData, state, onRewind, guidedRewindTa
   }
 }
 
-// Cinematic Time-Rewind Transition:
-// Counter-clockwise spinning brass watch hands + live backward-rolling clock + golden temporal flash
 export function playRewindAnimation(fromMinutes, targetMinutes, label, onMidpoint, lang = 'fr') {
   const overlay = document.getElementById('rewind-fx');
   const timeEl = document.getElementById('rewind-fx-time');
@@ -115,29 +130,28 @@ export function playRewindAnimation(fromMinutes, targetMinutes, label, onMidpoin
 
   const startMin = typeof fromMinutes === 'number' ? fromMinutes : targetMinutes + 90;
   const endMin = typeof targetMinutes === 'number' ? targetMinutes : startMin;
+  const isForward = endMin > startMin;
 
   if (timeEl) timeEl.textContent = formatClock(startMin);
   if (lblEl) {
-    lblEl.textContent = lang === 'en'
-      ? `Rewinding to “${label}”…`
-      : `Retour vers « ${label} »…`;
+    lblEl.textContent = isForward
+      ? `Saut en avant vers « ${label} »…`
+      : (lang === 'en' ? `Rewinding to “${label}”…` : `Retour vers « ${label} »…`);
   }
   if (subEl) {
-    subEl.textContent = lang === 'en'
-      ? '🧠 Your Memory Notebook stays intact'
-      : '🧠 Ton Carnet de mémoire reste intact';
+    subEl.textContent = isForward
+      ? '🦋 Tes changements antérieurs se propagent sur la journée'
+      : (lang === 'en' ? '🧠 Your Memory Notebook stays intact' : '🧠 Ton Carnet de mémoire reste intact');
   }
 
   if (canvasEl) canvasEl.classList.add('canvas-rewind-warp');
   if (flashEl) flashEl.classList.remove('active');
   overlay.classList.remove('hidden');
 
-  // Smoothly roll the digital clock backward from startMin -> endMin over 1.35 seconds!
-  const rollDuration = 1350;
+  const rollDuration = isForward ? 980 : 1350;
   const t0 = performance.now();
   const stepClock = (now) => {
     const p = Math.min(1, (now - t0) / rollDuration);
-    // Ease in-out cubic so it accelerates and then clicks cleanly onto the exact target minute
     const eased = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
     const curMin = Math.round(startMin + (endMin - startMin) * eased);
     if (timeEl) timeEl.textContent = formatClock(curMin);
@@ -146,20 +160,19 @@ export function playRewindAnimation(fromMinutes, targetMinutes, label, onMidpoin
     } else if (timeEl) {
       timeEl.textContent = formatClock(endMin);
       timeEl.classList.add('rewind-time-locked');
-      setTimeout(() => timeEl.classList.remove('rewind-time-locked'), 650);
+      setTimeout(() => timeEl.classList.remove('rewind-time-locked'), 550);
     }
   };
   requestAnimationFrame(stepClock);
 
-  // Trigger golden temporal flash & swap the underlying world state right as the clock locks in!
   setTimeout(() => {
     if (flashEl) flashEl.classList.add('active');
     if (onMidpoint) onMidpoint();
-  }, 1420);
+  }, rollDuration + 60);
 
   setTimeout(() => {
     if (canvasEl) canvasEl.classList.remove('canvas-rewind-warp');
     overlay.classList.add('hidden');
     if (flashEl) flashEl.classList.remove('active');
-  }, 2150);
+  }, rollDuration + 720);
 }

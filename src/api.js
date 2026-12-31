@@ -382,9 +382,10 @@ export async function evaluateSpokenOrTypedReply({
   flaggedWords = []
 }) {
   const systemInstruction = [
-    "Tu es le moteur d'évaluation de français naturel d'un RPG narratif situé en France aujourd'hui.",
-    "Évalue la réponse libre (écrite ou dictée au micro) du joueur en français.",
-    "Sois bienveillant mais précis sur le naturel, le registre (tu/vous) et la compréhension.",
+    "Tu es le moteur d'évaluation bienveillant de français parlé d'un RPG situé en France aujourd'hui (apprenant anglophone B1).",
+    "BARÈME IMPORTANT POUR L'APPRENANT : Donne 'best' (vert) dès que la réponse est claire, pertinente, polie dans le bon registre (tu/vous) et compréhensible par un Français — MÊME s'il y a de petites fautes d'accents, d'orthographe ou de genre !",
+    "Garde 'good' pour une réponse un peu hésitante/incomplète mais compréhensible, et 'bad' uniquement si c'est hors-sujet, impoli ou incompréhensible.",
+    "Propose toujours dans reformulationFr une version encore plus fluide si utile, et explique en anglais encourageant dans toneCoachEn.",
     "IMPORTANT : Ne crée AUCUN nouvel indice d'intrigue. Réponds dans le personnage en 1 à 2 phrases naturelles en français moderne.",
     "Retourne STRICTEMENT ce JSON :",
     "{\"tier\":\"best|good|bad\",\"score\":0.0,\"levelEstimate\":\"A2|B1|B2\",\"replyFr\":\"...\",\"reformulationFr\":\"...\",\"toneCoachEn\":\"...\",\"glossary\":[{\"surface\":\"...\",\"lemma\":\"...\",\"pos\":\"...\",\"meaning\":\"...\"}]}"
@@ -469,4 +470,36 @@ export async function runApiDiagnostics(audioManager) {
   }
 
   return lines.join('\n');
+}
+
+// ==================== FENCED OPTIONAL SMALL TALK (☕ PRATIQUE LIBRE) ====================
+export async function generateOptionalSmallTalk({
+  npcName,
+  npcRole,
+  personaHint,
+  register,
+  activity,
+  timeLabel,
+  playerName,
+  flaggedWords = []
+}) {
+  const systemInstruction = [
+    "Tu génères une courte ouverture de bavardage optionnel (1 à 2 phrases) en français moderne quotidien à Monpazier (Dordogne).",
+    "RÈGLE STRICTE : C'est de la pratique libre (small talk). N'invente AUCUN nouvel indice d'intrigue, aucun secret, aucun rendez-vous.",
+    "Reste 100% fidèle à ce que fait le personnage à cette heure-là et termine par une question légère pour faire pratiquer le joueur.",
+    "Retourne STRICTEMENT ce JSON : {\"lineFr\":\"...\",\"glossary\":[{\"surface\":\"...\",\"lemma\":\"...\",\"pos\":\"...\",\"meaning\":\"...\"}]}"
+  ].join(' ');
+
+  const prompt = [
+    `Personnage : ${npcName} (${npcRole}). ${personaHint || ''}`,
+    `Registre : ${register || 'vous'}. Heure : ${timeLabel}. Activité actuelle : ${activity || 'sur la place'}.`,
+    `Prénom du joueur : ${playerName || 'Voyageur'}.`,
+    flaggedWords.length ? `Si c'est naturel, glisse un de ces mots à réviser : ${flaggedWords.slice(0, 3).join(', ')}` : ''
+  ].join('\n');
+
+  const { data } = await generateStructuredJson({ systemInstruction, prompt, temperature: 0.7, timeoutMs: 8500 });
+  return {
+    lineFr: data.lineFr || `Quelle belle journée à Monpazier, ${playerName || ''} ! Tu profites bien de ta balade ?`,
+    glossary: Array.isArray(data.glossary) ? data.glossary : []
+  };
 }

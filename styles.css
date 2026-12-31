@@ -1386,7 +1386,7 @@ button:disabled {
 .painted-title-bg {
   background:
     linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
-    url('./assets/scenes/place_aerial.webp?v=6') center / cover no-repeat;
+    url('./assets/scenes/place_aerial.webp?v=7') center / cover no-repeat;
 }
 
 /* Expressive Mood Rim Glow on Real Oil Portraits */
@@ -1796,4 +1796,49 @@ button:disabled {
 }
 .bookmark-card.bookmark-guided-dim {
   opacity: 0.42;
+}
+
+
+/* =========================================================
+   CHAPTER 1 PASS 1: BUTTERFLY EFFECT & OPTIONAL CHAT (v7)
+   ========================================================= */
+
+.dlg-mode-badge.badge-optional {
+  background: rgba(56, 178, 172, 0.22);
+  border-color: rgba(107, 224, 196, 0.65);
+  color: #a6f5e3;
+}
+
+.bookmark-card.bookmark-butterfly {
+  border-color: rgba(196, 134, 245, 0.72);
+  background: linear-gradient(135deg, rgba(64, 34, 96, 0.36), rgba(32, 26, 52, 0.72));
+}
+
+.butterfly-pill {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  background: rgba(196, 134, 245, 0.24);
+  border: 1px solid rgba(214, 166, 255, 0.65);
+  color: #e8c8ff;
+  vertical-align: middle;
+}
+
+.btn-butterfly-go {
+  border-color: rgba(214, 166, 255, 0.7) !important;
+  background: rgba(142, 74, 204, 0.32) !important;
+  color: #f0dbff !important;
+}
+
+.time-skip-opt {
+  width: 100%;
+  text-align: left;
+  transition: border-color 0.14s, background 0.14s;
+}
+.time-skip-opt:hover {
+  border-color: var(--gold);
+  background: rgba(235, 192, 108, 0.12);
 }

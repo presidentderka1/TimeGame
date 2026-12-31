@@ -10,6 +10,10 @@ import {
   listAllProfiles,
   createBookmark,
   rewindToBookmark,
+  jumpForwardToBookmark,
+  addItem,
+  hasItem,
+  addMemoryNote,
   transitionPrologueToMonpazier,
   resetToPrologue,
   hasMemory,
@@ -38,7 +42,7 @@ import { AudioManager } from './audio.js';
 import { formatClock, getTimeBand, getTimeBandLabelFr } from './clock.js';
 import { renderTappableFrench, resolveTokenDefinition, flagWord } from './vocab.js';
 import { DialogueController } from './dialogue.js';
-import { PaintedMonpazierEngine } from './painted_world.js';
+import { PaintedMonpazierEngine, getNpcScheduleInWorld } from './painted_world.js';
 import { renderMapModal } from './map.js';
 import { renderTimelineModal, playRewindAnimation } from './timeline.js';
 import { applyUiLanguage, t } from './i18n.js';
@@ -130,10 +134,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=6'),
-    fetch('./data/prologue/scenes.json?v=6'),
-    fetch('./data/monpazier/world.json?v=6'),
-    fetch('./data/monpazier/scenes.json?v=6')
+    fetch('./data/prologue/world.json?v=7'),
+    fetch('./data/prologue/scenes.json?v=7'),
+    fetch('./data/monpazier/world.json?v=7'),
+    fetch('./data/monpazier/scenes.json?v=7')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -198,18 +202,29 @@ function openSetupModal() {
 function resolveNpcScene(npcId) {
   const npc = worldData?.npcs?.[npcId];
   if (!npc) return null;
-  // Support conditional scenesByFlag (requiresFlag, requiresMemory, beforeMinutes)
+  const mins = state?.day?.clockMinutes ?? 580;
+
   if (Array.isArray(npc.scenesByFlag)) {
     for (const rule of npc.scenesByFlag) {
       if (rule.requiresFlag && !state?.day?.dayFlags?.[rule.requiresFlag]) continue;
       if (rule.requiresCompletedScene && !state?.day?.completedScenes?.[rule.requiresCompletedScene]) continue;
+      if (rule.requiresItem && !hasItem(state, rule.requiresItem)) continue;
       if (rule.requiresMemory && !hasMemory(state, rule.requiresMemory)) continue;
-      if (typeof rule.beforeMinutes === 'number' && (state?.day?.clockMinutes ?? 9999) >= rule.beforeMinutes) continue;
+      if (typeof rule.afterMinutes === 'number' && mins < rule.afterMinutes) continue;
+      if (typeof rule.beforeMinutes === 'number' && mins >= rule.beforeMinutes) continue;
       if (scenesData?.[rule.sceneId]) return scenesData[rule.sceneId];
     }
   }
   const key = npc.sceneKey;
   return key ? scenesData?.[key] || null : null;
+}
+
+function isNpcInOptionalSmallTalkMode(npc) {
+  if (!npc || state?.act !== 'monpazier') return false;
+  const sc = resolveNpcScene(npc.id);
+  if (!sc) return true;
+  // Once the active story beat for this NPC's current time window is completed, switch cleanly to tagged Optional Small Talk!
+  return Boolean(state?.day?.completedScenes?.[sc.id]);
 }
 
 function enterGameWithCurrentSlot() {
@@ -239,7 +254,13 @@ function enterGameWithCurrentSlot() {
       worldData,
       getState: () => state,
       isBlockedByUi: () => isAnyModalOpen(),
+      isNpcOptionalChat: (npc) => isNpcInOptionalSmallTalkMode(npc),
       onTalkNpc: (npc) => {
+        if (isNpcInOptionalSmallTalkMode(npc)) {
+          const slot = getNpcScheduleInWorld(npc, state?.day?.clockMinutes ?? 580);
+          dialogue.startOptionalSmallTalk(npc, slot?.activity || '', formatClock(state?.day?.clockMinutes ?? 580));
+          return;
+        }
         const sc = resolveNpcScene(npc.id);
         if (sc) dialogue.startScene(sc);
       },
@@ -402,6 +423,21 @@ function openChronoModal({ guidedTargetId = null } = {}) {
     worldData,
     state,
     guidedRewindTargetId: guidedTargetId,
+    onJumpForward: (bm) => {
+      closeModal('modal-timeline');
+      const fromMins = state.day.clockMinutes;
+      audio.playTimeRewindTransitionSfx();
+      playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
+        jumpForwardToBookmark(state, bm.id);
+        if (worldEngine) {
+          const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
+          worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+        }
+        audio.startAmbient(getTimeBand(state.day.clockMinutes));
+        refreshHud();
+        showToast(`⏩ Saut en avant vers ${bm.timeLabel} — tes discussions déjà réussies sont conservées !`, 'good');
+      }, state.uiLang);
+    },
     onRewind: (bm) => {
       closeModal('modal-timeline');
       const fromMins = state.day.clockMinutes;
@@ -520,12 +556,74 @@ function handleHotspot(hs) {
     openGiteReportModal();
     return;
   }
+  if (hs.action === 'time_skip') {
+    openSmartTimeSkipModal();
+    return;
+  }
+  if (hs.addsItem) {
+    const got = addItem(state, hs.addsItem);
+    if (got) {
+      audio.playSfx('best');
+      showToast(`🎒 Trouvé : ${hs.addsItem.icon} ${hs.addsItem.name}`, 'good');
+    }
+  }
+  if (hs.addsMemory) {
+    const added = addMemoryNote(state, hs.addsMemory);
+    if (added) {
+      audio.playSfx('memory');
+      showToast(`🧠 Indice noté : ${hs.addsMemory.title}`, 'memory');
+    }
+  }
   if (hs.advancesMinutes) {
     advanceClockMinutes(hs.advancesMinutes);
   }
   if (hs.description) {
     showToast(`${hs.icon} ${hs.description}`);
   }
+}
+
+function openSmartTimeSkipModal() {
+  const titleEl = document.getElementById('sleep-modal-title');
+  const bodyEl = document.getElementById('sleep-modal-body');
+  if (!titleEl || !bodyEl || !state || !worldData) return;
+
+  const curMin = state.day.clockMinutes;
+  const upcoming = (worldData.timeSkipWindows || []).filter((w) => w.minutes > curMin);
+
+  titleEl.textContent = '⏳ Passer le temps à Monpazier';
+  const listHtml = upcoming.length
+    ? upcoming.map((w) => `
+        <button class="bookmark-card time-skip-opt" data-mins="${w.minutes}" data-label="${escapeHtml(w.label)}">
+          <div class="bookmark-time">${formatClock(w.minutes)}</div>
+          <div class="bookmark-info">
+            <div class="bookmark-title">${escapeHtml(w.label)}</div>
+            <div class="bookmark-sub">Sauter directement à ce moment de la journée</div>
+          </div>
+          <span class="btn-mini-gold">Avancer ⏩</span>
+        </button>
+      `).join('')
+    : '<p class="modal-intro">Tu as atteint la fin de la tranche Matin/Midi du Pass 1 (14h30+). Rembobine (⏳ Chrono) pour explorer les autres événements en parallèle !</p>';
+
+  bodyEl.innerHTML = `
+    <p class="modal-intro">Choisis directement le prochain créneau qui t'intéresse au lieu d'attendre minute par minute :</p>
+    <div class="timeline-list">${listHtml}</div>
+    <div class="settings-row" style="margin-top:8px;">
+      <button class="btn-secondary" id="btn-skip-plus15">+15 min</button>
+      <button class="btn-secondary" id="btn-skip-plus30">+30 min</button>
+    </div>
+  `;
+
+  bodyEl.querySelectorAll('.time-skip-opt').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const m = parseInt(btn.getAttribute('data-mins'), 10);
+      const lbl = btn.getAttribute('data-label') || formatClock(m);
+      closeModal('modal-sleep');
+      jumpTimeBand(m, lbl);
+    });
+  });
+  bodyEl.querySelector('#btn-skip-plus15')?.addEventListener('click', () => { closeModal('modal-sleep'); advanceClockMinutes(15); });
+  bodyEl.querySelector('#btn-skip-plus30')?.addEventListener('click', () => { closeModal('modal-sleep'); advanceClockMinutes(30); });
+  openModal('modal-sleep');
 }
 
 function openPrologueSleepConfirmModal() {
@@ -888,7 +986,7 @@ function bindGlobalUi() {
   // Canvas overlay controls
   document.getElementById('btn-zoom-in')?.addEventListener('click', () => worldEngine?.adjustZoom(0.14));
   document.getElementById('btn-zoom-out')?.addEventListener('click', () => worldEngine?.adjustZoom(-0.14));
-  document.getElementById('btn-wait-30')?.addEventListener('click', () => advanceClockMinutes(30));
+  document.getElementById('btn-wait-30')?.addEventListener('click', () => state?.act === 'monpazier' ? openSmartTimeSkipModal() : advanceClockMinutes(30));
   document.getElementById('btn-time-morning')?.addEventListener('click', () => jumpTimeBand(580, 'Matin au marché'));
   document.getElementById('btn-time-afternoon')?.addEventListener('click', () => jumpTimeBand(840, 'Après-midi en terrasse'));
   document.getElementById('btn-time-sunset')?.addEventListener('click', () => jumpTimeBand(1110, 'Heure dorée'));

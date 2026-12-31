@@ -14,8 +14,8 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop 
 
   containerEl.innerHTML = '';
   const fallbackSvg = buildPortraitSvg(npcId, mood);
-  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=6`;
-  const basePath = `./assets/portraits/${npcId}.webp?v=6`;
+  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=7`;
+  const basePath = `./assets/portraits/${npcId}.webp?v=7`;
 
   const img = document.createElement('img');
   img.alt = npcId;
@@ -78,6 +78,46 @@ function buildPortraitSvg(npcId, mood = 'neutral') {
       hair: '#cfd3dc', hairHi: '#eef2f7', hairStyle: 'swept-silver',
       outfit: '#453559', collar: '#e8e2d8', scarf: '#6ea8cf',
       beard: 'neat', glasses: true, hat: 'none', eyeColor: '#35495c'
+    },
+    elodie: {
+      name: 'Élodie',
+      bgTop: '#4a2b3f', bgBot: '#1b111c', rim: '#f7c59f',
+      skin: '#f2c7ac', skinShade: '#d49d7e',
+      hair: '#2a1a1c', hairHi: '#5c383d', hairStyle: 'bob-waves',
+      outfit: '#9e4736', collar: '#f7ebd9', scarf: '#d9a452',
+      beard: 'none', glasses: false, hat: 'none', eyeColor: '#4c3228'
+    },
+    julien: {
+      name: 'Julien',
+      bgTop: '#243c38', bgBot: '#111c1a', rim: '#8ce0c8',
+      skin: '#e7b996', skinShade: '#c48f6b',
+      hair: '#3b281c', hairHi: '#6b4a35', hairStyle: 'curly-tousled',
+      outfit: '#34524a', collar: '#ede4d2', scarf: '#c46c3f',
+      beard: 'stubble', glasses: false, hat: 'none', eyeColor: '#364d3f'
+    },
+    sabine: {
+      name: 'Sabine',
+      bgTop: '#3e334d', bgBot: '#171221', rim: '#e8c487',
+      skin: '#ecc2a6', skinShade: '#c99878',
+      hair: '#b9b4b0', hairHi: '#e6e2de', hairStyle: 'messy-bun',
+      outfit: '#543c5e', collar: '#f5ead6', scarf: '#4f7c78',
+      beard: 'none', glasses: true, hat: 'none', eyeColor: '#3d4c5c'
+    },
+    marc: {
+      name: 'Marc',
+      bgTop: '#4d3a24', bgBot: '#1c150e', rim: '#f0b65b',
+      skin: '#e5b18c', skinShade: '#c28862',
+      hair: '#694e36', hairHi: '#947254', hairStyle: 'wavy-short',
+      outfit: '#634d35', collar: '#d9cfb8', scarf: '#993d35',
+      beard: 'neat', glasses: false, hat: 'none', eyeColor: '#453528'
+    },
+    nadia: {
+      name: 'Nadia',
+      bgTop: '#4d3926', bgBot: '#1e1610', rim: '#fae0a2',
+      skin: '#d9a17a', skinShade: '#b57d56',
+      hair: '#1e1614', hairHi: '#42312c', hairStyle: 'messy-bun',
+      outfit: '#2e4e6e', collar: '#f7f0e2', scarf: '#d98f46',
+      beard: 'none', glasses: false, hat: 'none', eyeColor: '#2e2018'
     }
   };
   const s = specs[npcId] || specs.claire;

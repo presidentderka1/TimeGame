@@ -5,6 +5,7 @@
 import {
   evaluateSpokenOrTypedReply,
   simplifyFrenchLine,
+  generateOptionalSmallTalk,
   getGeminiKey
 } from './api.js';
 import { renderPortrait } from './art.js';
@@ -19,6 +20,7 @@ import {
   addSeenEvent,
   addLinguisticXp,
   createBookmark,
+  propagateButterflyChange,
   hasMemory,
   pushDialogueLog,
   saveProfile,
@@ -167,7 +169,7 @@ export class DialogueController {
     const overlay = document.getElementById('dialogue-overlay');
     const modeBadge = document.getElementById('dlg-mode-badge');
     const secPortrait = document.getElementById('dlg-portrait-secondary-wrap');
-    if (modeBadge) modeBadge.classList.add('hidden');
+    if (modeBadge) { modeBadge.classList.add('hidden'); modeBadge.classList.remove('badge-optional'); modeBadge.textContent = '👂 Écoute discrète'; }
     if (secPortrait) secPortrait.classList.add('hidden');
     if (overlay) overlay.classList.remove('hidden');
 
@@ -279,8 +281,111 @@ export class DialogueController {
     this.close(true);
   }
 
+
+  // ==================== TAGGED OPTIONAL SMALL TALK (☕ PRATIQUE LIBRE) ====================
+  async startOptionalSmallTalk(npc, activity = '', timeLabel = '') {
+    this.stopMic();
+    this.audio.stopVoice();
+    this.conversationId += 1;
+    const myConv = this.conversationId;
+    this.active = true;
+    this.mode = 'optional_chat';
+    this.currentScene = null;
+    this.currentEavesdrop = null;
+    this.pendingCutscene = null;
+    this.inputLocked = false;
+
+    this.hideNuanceCoach();
+    this.hideSimpleBox();
+    this.hideFreeInput();
+
+    const overlay = document.getElementById('dialogue-overlay');
+    const modeBadge = document.getElementById('dlg-mode-badge');
+    const secPortrait = document.getElementById('dlg-portrait-secondary-wrap');
+    if (secPortrait) secPortrait.classList.add('hidden');
+    if (modeBadge) {
+      modeBadge.textContent = '☕ Discussion libre · Pratique (Optionnel)';
+      modeBadge.classList.add('badge-optional');
+      modeBadge.classList.remove('hidden');
+    }
+    if (overlay) overlay.classList.remove('hidden');
+
+    const st = this.getState();
+    const mood = st.day.npcMoods[npc.id] || 'warm';
+    const p1 = document.getElementById('dlg-portrait-primary');
+    p1?.classList.remove('dimmed');
+    renderPortrait(p1, npc.id, mood, true);
+    const p1Cap = document.getElementById('dlg-portrait-primary-caption');
+    if (p1Cap) p1Cap.textContent = `${npc.name} · Pratique libre`;
+    this.renderSpeakerHeader(npc, mood, 'fr-FR');
+
+    const area = document.getElementById('dlg-response-area');
+    if (area) area.innerHTML = '<div class="field-hint">☕ Préparation d\'un petit bavardage en français…</div>';
+
+    let openingFr = `Quelle belle journée à Monpazier, ${st.displayName || ''} ! Tu profites bien du village ?`;
+    let glossary = [];
+
+    if (getGeminiKey()) {
+      try {
+        const res = await generateOptionalSmallTalk({
+          npcName: npc.name,
+          npcRole: npc.role,
+          personaHint: npc.personaHint || '',
+          register: npc.register || 'vous',
+          activity,
+          timeLabel,
+          playerName: st.displayName,
+          flaggedWords: getActiveFlaggedWords(st, 4)
+        });
+        if (myConv !== this.conversationId || !this.active) return;
+        openingFr = res.lineFr;
+        glossary = res.glossary || [];
+      } catch (_) {
+        // Clean offline fallback
+      }
+    } else {
+      const offlinePrompts = [
+        `Tu profites bien de ton jeudi à Monpazier, ${st.displayName || ''} ? Qu'est-ce qui te plaît le plus ici ?`,
+        `Avec ce beau soleil sur la bastide, c'est agréable de flâner un peu ! Tu as déjà goûté les spécialités du Périgord ?`,
+        `Ça fait plaisir de te recroiser ! Tu penses faire quoi en attendant le concert de ce soir ?`
+      ];
+      openingFr = offlinePrompts[Math.floor(Math.random() * offlinePrompts.length)];
+    }
+
+    if (myConv !== this.conversationId || !this.active) return;
+    this.presentAudioFirstLine(npc, openingFr, glossary, false, 'fr-FR');
+    pushDialogueLog(st, { speaker: `${npc.name} (☕)`, npcId: npc.id, lang: 'fr-FR', text: openingFr, isPlayer: false, isEavesdrop: false });
+
+    if (area) {
+      area.innerHTML = '';
+      const closeBtn = document.createElement('button');
+      closeBtn.className = 'btn-ghost-sm';
+      closeBtn.textContent = 'Terminer le bavardage ✓';
+      closeBtn.addEventListener('click', () => this.close(false));
+      area.appendChild(closeBtn);
+    }
+
+    this.openFreeInputBox({
+      promptFr: `☕ Bavardage libre avec ${npc.name} (🎤 ou clavier — aucune conséquence sur l'histoire) :`,
+      onSubmit: async (playerText) => {
+        await this.evaluateAndContinueFreeReply({
+          npc,
+          npcLineFr: openingFr,
+          playerText,
+          sceneContext: `Casual optional French small talk with ${npc.name} (${npc.role}) in Monpazier. Activity: ${activity}. No plot clues.`,
+          offlineFallbackReply: `Haha, c'est super sympa de discuter avec toi, ${st.displayName || ''} ! Profite bien de ta journée à Monpazier !`,
+          fallbackNext: '__END_OPTIONAL__',
+          bestNext: '__END_OPTIONAL__',
+          badNext: '__END_OPTIONAL__',
+          isCalibrationPoint: false
+        });
+      }
+    });
+  }
+
   // ==================== SHOW SCENE NODE ====================
   showNode(nodeId) {
+    if (nodeId === '__END_OPTIONAL__') { this.close(false); return; }
     const scene = this.currentScene;
     const world = this.getWorldData();
     const st = this.getState();
@@ -605,6 +710,27 @@ export class DialogueController {
           isEavesdrop: false
         });
 
+        if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
+        if (choice.causalFlag) {
+          const rippled = propagateButterflyChange(st, choice.causalFlag, true);
+          if (rippled > 0 && this.onToast) {
+            this.onToast(`🦋 Effet papillon : ${rippled} moment(s) plus tard dans la journée ont été modifiés !`, 'memory');
+          }
+        }
+        if (choice.addsItem) {
+          const got = addItem(st, choice.addsItem);
+          if (got && this.onToast) {
+            this.audio.playSfx('best');
+            this.onToast(`🎒 Reçu : ${choice.addsItem.icon} ${choice.addsItem.name}`, 'good');
+          }
+        }
+        if (choice.addsMemory) {
+          const added = addMemoryNote(st, choice.addsMemory);
+          if (added && this.onToast) {
+            this.audio.playSfx('memory');
+            this.onToast(`🧠 Mémoire ajoutée : ${choice.addsMemory.title}`, 'memory');
+          }
+        }
         if (choice.why) {
           this.showNuanceCoach({ tier: choice.tier, why: choice.why });
         } else {
@@ -864,9 +990,15 @@ export class DialogueController {
         st.calibration.openEvaluations.push({ score: 0.72, levelEstimate: 'B1', excerpt: playerText.slice(0, 60) });
         saveProfile(st);
       }
+      const wordCount = (playerText || '').trim().split(/\s+/).filter(Boolean).length;
+      const offlineTier = wordCount >= 3 ? 'best' : 'good';
+      if (offlineTier === 'best') st.calibration.nuanceBest += 1;
+      else st.calibration.nuanceGood += 1;
       this.showNuanceCoach({
-        tier: 'good',
-        why: 'Nice job producing your own French! Add a Gemini API key in ⚙️ Réglages for personalized AI nuance feedback & reformulations.'
+        tier: offlineTier,
+        why: offlineTier === 'best'
+          ? 'Great job expressing yourself in French! (Add a Gemini API key in ⚙️ Réglages for live AI reformulations.)'
+          : 'Good start! Try writing a full short sentence in French next time.'
       });
       if (offlineFallbackReply) {
         this.presentAudioFirstLine(npc, offlineFallbackReply, [], false);
@@ -1060,7 +1192,7 @@ export class DialogueController {
         st.day.clockMinutes = scene.forceClockMinAtLeast;
       }
       if (scene.bookmarkLabel) {
-        createBookmark(st, scene.bookmarkLabel);
+        createBookmark(st, scene.bookmarkLabel, false, scene.dependsOnFlags || []);
       }
       saveProfile(st);
     }

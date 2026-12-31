@@ -89,7 +89,7 @@ export class CutscenePlayer {
 export const PROLOGUE_CUTSCENES = {
   rewind_watch_reveal: [
     {
-      image: './assets/scenes/cutscene_rewind.webp?v=6',
+      image: './assets/scenes/cutscene_rewind.webp?v=7',
       motion: 'kb-rewind-swirl',
       kicker: '12:10 PM · THE WATCH',
       caption: 'Too late to call her cousin… unless it isn’t noon yet. You lift your wrist and press the brass crown—the sunlit coffee shop shimmers and bends backward around you.',
@@ -99,7 +99,7 @@ export const PROLOGUE_CUTSCENES = {
   ],
   airplane_to_france: [
     {
-      image: './assets/scenes/cutscene_plane_clouds.webp?v=6',
+      image: './assets/scenes/cutscene_plane_clouds.webp?v=7',
       motion: 'kb-pan-right',
       kicker: '5:30 AM → OVER THE ATLANTIC',
       caption: 'Aunt Sylvie dropped you at departures with a hug and one last « Bon voyage ! ». High above a golden sea of clouds, English fades into the steady hum of the engines.',
@@ -107,7 +107,7 @@ export const PROLOGUE_CUTSCENES = {
       buttonLabel: 'Descend into France →'
     },
     {
-      image: './assets/scenes/cutscene_plane_dordogne.webp?v=6',
+      image: './assets/scenes/cutscene_plane_dordogne.webp?v=7',
       motion: 'kb-zoom-in',
       kicker: 'DORDOGNE, FRANCE · THURSDAY MORNING',
       caption: 'Rolling green valleys, honey limestone, terracotta rooftops—Monpazier gleams in the morning light below. From this moment on, it’s all in French.',

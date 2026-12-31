@@ -371,5 +371,772 @@
         "end": true
       }
     }
+  },
+  "elodie_morning_meet": {
+    "id": "elodie_morning_meet",
+    "npcId": "elodie",
+    "advancesMinutes": 10,
+    "bookmarkLabel": "Première rencontre avec Élodie",
+    "startNode": "e1",
+    "nodes": {
+      "e1": {
+        "mood": "amused",
+        "text": "Excuse-moi, j'ai failli renverser ton café en reculant ! Je regardais les paniers de cèpes de Benoît… Tu n'es pas du coin, si ?",
+        "glossary": [
+          {
+            "surface": "j'ai failli",
+            "lemma": "faillir + infinitif",
+            "pos": "expression",
+            "meaning": "I almost / nearly",
+            "note": "Essential everyday French!"
+          },
+          {
+            "surface": "du coin",
+            "lemma": "du coin",
+            "pos": "expression",
+            "meaning": "from around here / local",
+            "note": "Natural way to ask if someone is local."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Pas de souci ! Je viens juste d'arriver en Dordogne pour découvrir le marché du jeudi — et les fameux cèpes.",
+            "why": "Warm, relaxed, and easygoing ('Pas de souci !') — matches her friendly 'tu' right away.",
+            "next": "e2_warm"
+          },
+          {
+            "tier": "good",
+            "text": "Aucun problème, je suis en vacances dans le sud-ouest pour quelques jours.",
+            "why": "Polite and clear, just a little brief.",
+            "next": "e2_warm"
+          },
+          {
+            "tier": "bad",
+            "text": "Faites attention quand même, il y a beaucoup de monde sur cette place.",
+            "why": "Switching coldly to 'vous' and scolding her after a lighthearted apology immediately cools the moment.",
+            "setsFlag": "elodie_first_awkward",
+            "next": "e2_cool"
+          }
+        ]
+      },
+      "e2_warm": {
+        "mood": "warm",
+        "text": "Ah, tu as choisi le meilleur jour pour débarquer à Monpazier ! Moi c'est Élodie — je passe la semaine ici à restaurer des vieux cadres pour une exposition.",
+        "glossary": [
+          {
+            "surface": "débarquer",
+            "lemma": "débarquer",
+            "pos": "verbe",
+            "meaning": "to show up / arrive (casual)",
+            "note": "Super natural spoken French."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Enchanté, {PLAYER} ! Restaurer des cadres anciens dans une bastide du XIIIe siècle, ça a l'air génial.",
+            "why": "Engaged, genuinely curious about her work, and effortlessly natural French.",
+            "setsFlag": "elodie_warm_intro",
+            "next": "e3_end"
+          },
+          {
+            "tier": "good",
+            "text": "Moi c'est {PLAYER}. Tu travailles toute la journée aujourd'hui ?",
+            "why": "Friendly and direct, keeps the conversation flowing naturally.",
+            "next": "e3_end"
+          },
+          {
+            "tier": "bad",
+            "text": "C'est marrant comme petit passe-temps ! Tu fais quoi comme vrai métier sinon ?",
+            "why": "Calling an art restorer's craft 'un petit passe-temps' (a little hobby) is a classic subtle French faux pas!",
+            "setsFlag": "elodie_first_awkward",
+            "next": "e2_cool"
+          }
+        ]
+      },
+      "e2_cool": {
+        "mood": "guarded",
+        "text": "C'est mon métier, en fait… Bon, excuse-moi, je suis attendue à l'atelier dans cinq minutes. Bonne découverte du village !",
+        "end": true
+      },
+      "e3_end": {
+        "mood": "warm",
+        "setsFlag": "met_elodie",
+        "addsMemory": {
+          "id": "mem_elodie_schedule",
+          "title": "Élodie est prise jusqu'au concert de 19h30",
+          "text": "Élodie travaille à son atelier de restauration toute la journée jusqu'au soir — on la recroisera au concert acoustique à l'Église Saint-Dominique à 19h30.",
+          "source": "Place des Cornières"
+        },
+        "text": "Oh, regarde l'heure — je dois filer à l'atelier jusqu'à ce soir ! Mais si tu es encore là à 19h30, passe au concert à l'Église Saint-Dominique. On pourra continuer à discuter après sur la place, {PLAYER} !",
+        "end": true
+      }
+    }
+  },
+  "elodie_morning_rush_off": {
+    "id": "elodie_morning_rush_off",
+    "npcId": "elodie",
+    "startNode": "er1",
+    "nodes": {
+      "er1": {
+        "mood": "warm",
+        "text": "Je suis vraiment à la bourre pour mon vernis, {PLAYER} ! Promis, on se retrouve ce soir au concert à Saint-Dominique !",
+        "end": true
+      }
+    }
+  },
+  "elodie_midday_glimpse": {
+    "id": "elodie_midday_glimpse",
+    "npcId": "elodie",
+    "advancesMinutes": 5,
+    "bookmarkLabel": "Coup de vent avec Élodie (Rue Notre-Dame)",
+    "startNode": "eg1",
+    "nodes": {
+      "eg1": {
+        "mood": "amused",
+        "text": "Tiens, {PLAYER} ! Je passe juste en coup de vent récupérer un vieux livre chez Sabine avant de retourner à l'atelier. Alors, tu t'y retrouves dans les rues de Monpazier ?",
+        "choices": [
+          {
+            "tier": "best",
+            "isMemoryChoice": true,
+            "requiresMemory": "clue_elodie_poetry",
+            "text": "Oui ! D'ailleurs, j'ai vu en vitrine que Sabine t'a mis de côté un recueil de René Char — excellent choix.",
+            "why": "Using a clue you actually read in French shows real attentiveness without sounding forced!",
+            "setsFlag": "elodie_impressed_poetry",
+            "next": "eg2_great"
+          },
+          {
+            "tier": "good",
+            "text": "Carrément, j'adore les petites ruelles et l'ambiance du marché ce matin !",
+            "why": "Warm and enthusiastic everyday French ('Carrément').",
+            "next": "eg2_ok"
+          },
+          {
+            "tier": "bad",
+            "text": "Je te cherchais partout — tu n'as vraiment pas vingt minutes pour déjeuner ?",
+            "why": "Pressuring her right after she explained she's swamped at the workshop feels pushy.",
+            "next": "eg2_ok"
+          }
+        ]
+      },
+      "eg2_great": {
+        "mood": "warm",
+        "text": "Oh, tu connais René Char ?! Décidément, il faut vraiment qu'on prenne le temps de parler ce soir après le concert. À tout à l'heure, {PLAYER} !",
+        "end": true
+      },
+      "eg2_ok": {
+        "mood": "warm",
+        "text": "Super ! Désolée, je dois déjà filer — à ce soir 19h30 à Saint-Dominique !",
+        "end": true
+      }
+    }
+  },
+  "claire_midday_cafe": {
+    "id": "claire_midday_cafe",
+    "npcId": "claire",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Pause café avec Claire (Midi)",
+    "startNode": "cm1",
+    "nodes": {
+      "cm1": {
+        "mood": "warm",
+        "text": "Ouf, quelle matinée ! Les tourtes de seigle sont toutes parties avant midi. Tu as trouvé de quoi occuper ton après-midi avant le concert, {PLAYER} ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "J'explore les ruelles et je discute avec les gens du coin — d'ailleurs, tu connais bien Élodie et Julien ?",
+            "why": "Natural curiosity that gently opens the door to real village context.",
+            "next": "cm2_info"
+          },
+          {
+            "tier": "good",
+            "text": "Oui, je me balade tranquillement, l'ambiance du village est vraiment chouette.",
+            "why": "Friendly and relaxed ('chouette' is great everyday French).",
+            "next": "cm2_info"
+          },
+          {
+            "tier": "bad",
+            "text": "Honnêtement, j'attends juste que le temps passe jusqu'à ce soir.",
+            "why": "Sounds bored with the village she loves!",
+            "next": "cm2_info"
+          }
+        ]
+      },
+      "cm2_info": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_claire_on_julien",
+          "title": "Julien joue dans le trio avec Élodie en invitée",
+          "text": "Claire confirme que Julien et Élodie se connaissent depuis la fac — si tu rends service à Julien aujourd'hui, ça comptera beaucoup ce soir.",
+          "source": "Claire (Café des Cornières)"
+        },
+        "text": "Julien et Élodie se connaissent depuis la fac ! Il est adorable mais tellement tête en l'air… Si tu le croises en panique dans les rues, donne-lui un coup de main, tu marqueras des points pour ce soir !",
+        "end": true
+      }
+    }
+  },
+  "benoit_midday_apero": {
+    "id": "benoit_midday_apero",
+    "npcId": "benoit",
+    "advancesMinutes": 8,
+    "startNode": "bm1",
+    "nodes": {
+      "bm1": {
+        "mood": "warm",
+        "text": "Ah, revoilà notre amateur de champignons ! La Halle est rangée, place à un petit verre de Pécharmant bien mérité. Vous avez fait un tour par la Porte Notre-Dame ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Oui monsieur ! Quelle belle bastide — vous venez au concert de Saint-Dominique ce soir ?",
+            "why": "Respectful and warm—Benoît appreciates being included.",
+            "next": "bm2"
+          },
+          {
+            "tier": "good",
+            "text": "Pas encore, j'y vais juste après !",
+            "why": "Brief and natural.",
+            "next": "bm2"
+          },
+          {
+            "tier": "bad",
+            "text": "Vous buvez déjà du vin à midi et demi ?",
+            "why": "Judging a French market vendor's midday glass of local wine in Dordogne is a guaranteed eye-roll!",
+            "next": "bm2"
+          }
+        ]
+      },
+      "bm2": {
+        "mood": "amused",
+        "text": "Haha, à Monpazier le jeudi midi, c'est sacré ! Passez voir Henri à l'église cet après-midi, il s'arrache toujours les cheveux avant les essais son.",
+        "end": true
+      }
+    }
+  },
+  "lucas_midday_gossip": {
+    "id": "lucas_midday_gossip",
+    "npcId": "lucas",
+    "advancesMinutes": 8,
+    "dependsOnFlags": [
+      "tipped_off_marc"
+    ],
+    "bookmarkLabel": "Midi au Café avec Lucas",
+    "startNode": "lm1",
+    "nodes": {
+      "lm1": {
+        "mood": "warm",
+        "text": "Re-salut {PLAYER} ! Le coup de feu du marché se calme enfin. Dis-moi, tu as croisé Marc ce matin ? Il est arrivé ici tout excité tout à l'heure…",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Ah bon ? Qu'est-ce qu'il raconte encore ?",
+            "why": "Natural conversational follow-up.",
+            "next": "lm2"
+          },
+          {
+            "tier": "good",
+            "text": "Oui, je l'ai vu près de la Porte Notre-Dame.",
+            "why": "Straightforward and friendly.",
+            "next": "lm2"
+          },
+          {
+            "tier": "bad",
+            "text": "Je ne m'intéresse pas aux ragots du village.",
+            "why": "Slightly stiff with a friendly waiter who's trying to tip you off.",
+            "next": "lm2"
+          }
+        ]
+      },
+      "lm2": {
+        "mood": "guarded",
+        "text": "Fais juste gaffe si tu lui parles des plans de ce soir : dès qu'il entend parler d'une soirée privée, il débarque sans être invité ! En revanche, si tu cherches à bien te faire voir de la bande, un bon fromage de chez Nadia Rue Saint-Jacques fait toujours mouche.",
+        "end": true
+      }
+    }
+  },
+  "mathilde_midday_street": {
+    "id": "mathilde_midday_street",
+    "npcId": "mathilde",
+    "advancesMinutes": 8,
+    "startNode": "mm1",
+    "nodes": {
+      "mm1": {
+        "mood": "warm",
+        "text": "Tiens, bonjour encore ! Je viens de passer chez Nadia prendre du fromage. Vous avez remarqué les petits carreyrous qui coupent entre les rues ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Oui madame, c'est un vrai labyrinthe plein de charme — j'adore me perdre dedans !",
+            "why": "Polite 'vous/madame' + genuine appreciation for Monpazier's architecture.",
+            "next": "mm2"
+          },
+          {
+            "tier": "good",
+            "text": "Oui, c'est très pratique pour passer de la place à Rue Notre-Dame.",
+            "why": "Clear and accurate.",
+            "next": "mm2"
+          },
+          {
+            "tier": "bad",
+            "text": "C'est surtout très étroit, on dirait des couloirs.",
+            "why": "Dismissing a beloved medieval feature of her town feels a bit dry.",
+            "next": "mm2"
+          }
+        ]
+      },
+      "mm2": {
+        "mood": "amused",
+        "text": "C'est dans le Carreyrou qu'on retrouve toujours ce que les étourdis oublient sur les bancs en pierre ! Bonne balade, jeune homme.",
+        "end": true
+      }
+    }
+  },
+  "henri_porte_delivery": {
+    "id": "henri_porte_delivery",
+    "npcId": "henri",
+    "advancesMinutes": 12,
+    "bookmarkLabel": "Livraison sono avec Henri (Porte ND)",
+    "startNode": "hp1",
+    "nodes": {
+      "hp1": {
+        "mood": "surprised",
+        "text": "Oh, bonjour {PLAYER} ! Quelle chance de vous croiser ici ! Le camion avec les câbles sono et les programmes vient d'arriver en retard, et Marc m'a laissé tomber… Vous auriez dix minutes pour m'aider à porter une caisse jusqu'à l'église ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Avec grand plaisir, monsieur ! Montrez-moi la caisse, on l'emmène tout de suite à Saint-Dominique.",
+            "why": "Warm, proactive, and respectful — Henri will definitely remember this favor tonight!",
+            "setsFlag": "helped_henri_delivery",
+            "causalFlag": "helped_henri_delivery",
+            "next": "hp2_helped"
+          },
+          {
+            "tier": "good",
+            "text": "D'accord, je peux vous donner un petit coup de main jusqu'à la rue Notre-Dame.",
+            "why": "Helpful and natural ('un petit coup de main').",
+            "setsFlag": "helped_henri_delivery",
+            "causalFlag": "helped_henri_delivery",
+            "next": "hp2_helped"
+          },
+          {
+            "tier": "bad",
+            "text": "Désolé, j'ai un peu la flemme avec cette chaleur — bon courage !",
+            "why": "Using 'j'ai la flemme' with an older organizer who just asked for help is very blunt!",
+            "next": "hp2_refused"
+          }
+        ]
+      },
+      "hp2_helped": {
+        "mood": "warm",
+        "addsMemory": {
+          "id": "mem_henri_owes_favor",
+          "title": "Henri t'a gardé deux places au premier rang",
+          "text": "En remerciement pour le coup de main avec la sono, Henri te réserve deux excellentes places au premier rang ce soir et parlera de toi à Élodie et Julien !",
+          "source": "Henri (Porte Notre-Dame)"
+        },
+        "text": "Vous me sauvez la mise, {PLAYER} ! Grâce à vous, les essais son de 14h30 seront prêts à l'heure. Je vous garde deux places au premier rang ce soir — et je ne manquerai pas de dire à Élodie et Julien à quel point vous êtes serviable !",
+        "end": true
+      },
+      "hp2_refused": {
+        "mood": "annoyed",
+        "text": "Eh bien… merci quand même. Je vais me débrouiller tout seul, alors.",
+        "end": true
+      }
+    }
+  },
+  "henri_afternoon_grateful": {
+    "id": "henri_afternoon_grateful",
+    "npcId": "henri",
+    "dependsOnFlags": [
+      "helped_henri_delivery"
+    ],
+    "startNode": "hag1",
+    "nodes": {
+      "hag1": {
+        "mood": "warm",
+        "text": "Encore mille mercis pour les caisses de ce midi, {PLAYER} ! Tout est branché dans la nef et l'acoustique est sublime. Vos deux places au premier rang vous attendent à 19h30 !",
+        "end": true
+      }
+    }
+  },
+  "henri_afternoon_stressed": {
+    "id": "henri_afternoon_stressed",
+    "npcId": "henri",
+    "dependsOnFlags": [
+      "helped_henri_delivery"
+    ],
+    "startNode": "has1",
+    "nodes": {
+      "has1": {
+        "mood": "guarded",
+        "text": "Ouf… j'ai dû porter toutes les caisses de sono tout seul depuis la Porte Notre-Dame à 11h15 ! On a pris du retard sur les essais son, pardonnez-moi si je suis un peu débordé.",
+        "end": true
+      }
+    }
+  },
+  "julien_morning_cafe": {
+    "id": "julien_morning_cafe",
+    "npcId": "julien",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Rencontre avec Julien (Café)",
+    "startNode": "jm1",
+    "nodes": {
+      "jm1": {
+        "mood": "warm",
+        "text": "Salut ! T'es le voyageur dont Élodie m'a parlé vite fait en partant ? Moi c'est Julien, je joue de la guitare au concert de Saint-Dominique ce soir.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Salut Julien ! Enchanté, moi c'est {PLAYER}. J'ai vraiment hâte d'entendre votre trio dans l'église ce soir !",
+            "why": "Friendly, natural peer 'tu' French that builds instant rapport.",
+            "next": "jm2"
+          },
+          {
+            "tier": "good",
+            "text": "Salut, oui c'est moi. Vous jouez quel style de musique ?",
+            "why": "Simple, polite, and genuinely curious.",
+            "next": "jm2"
+          },
+          {
+            "tier": "bad",
+            "text": "Ah super ! Dis, tu peux m'inviter à la soirée privée avec Élodie après le concert ?",
+            "why": "Asking a guy you met 5 seconds ago for an invite to a private hangout comes across way too forward!",
+            "next": "jm2_awkward"
+          }
+        ]
+      },
+      "jm2": {
+        "mood": "amused",
+        "text": "On joue du jazz acoustique et un peu de chanson française — avec la pierre de l'église, ça résonne comme dans un rêve ! Bon, je file vérifier mes partitions avant midi.",
+        "end": true
+      },
+      "jm2_awkward": {
+        "mood": "skeptical",
+        "text": "Euh… on verra bien comment se passe la soirée d'abord, hein ! Bon, je file préparer le concert.",
+        "end": true
+      }
+    }
+  },
+  "julien_midday_panic": {
+    "id": "julien_midday_panic",
+    "npcId": "julien",
+    "advancesMinutes": 6,
+    "startNode": "jp1",
+    "nodes": {
+      "jp1": {
+        "mood": "surprised",
+        "text": "Oh la galère, {PLAYER} ! J'ai paumé mon capodastre en laiton et ma feuille pour le morceau de rappel ! Je suis sûr de l'avoir posé sur un banc en coupant par le Carreyrou ce matin…",
+        "glossary": [
+          {
+            "surface": "la galère",
+            "lemma": "la galère",
+            "pos": "expression",
+            "meaning": "what a nightmare / hassle",
+            "note": "Super frequent spoken French!"
+          },
+          {
+            "surface": "paumé",
+            "lemma": "paumer",
+            "pos": "verbe",
+            "meaning": "lost / misplaced (casual)",
+            "note": "Casual spoken alternative to 'perdre'."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "T'inquiète pas, Julien, je vais jeter un œil dans le Carreyrou tout de suite !",
+            "why": "Spot-on casual reassurance ('T'inquiète pas' + 'jeter un œil')!",
+            "next": "jp2"
+          },
+          {
+            "tier": "good",
+            "text": "Si je le vois en me promenant, je te le rapporte.",
+            "why": "Helpful and natural.",
+            "next": "jp2"
+          },
+          {
+            "tier": "bad",
+            "text": "Tu devrais faire plus attention à tes affaires avant un concert.",
+            "why": "Lecturing a stressed musician who just lost his gear isn't going to win him over.",
+            "next": "jp2"
+          }
+        ]
+      },
+      "jp2": {
+        "mood": "warm",
+        "text": "Merci mec, tu gères ! Je serai soit ici Rue Notre-Dame soit dans la nef de l'église pour les essais son.",
+        "end": true
+      }
+    }
+  },
+  "julien_capo_return": {
+    "id": "julien_capo_return",
+    "npcId": "julien",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Capodastre rendu à Julien",
+    "startNode": "jcr1",
+    "nodes": {
+      "jcr1": {
+        "mood": "surprised",
+        "text": "Attends… tu n'aurais pas trouvé mon capodastre en laiton par hasard ?!",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Tiens, je l'ai trouvé sur le banc du Carreyrou avec ta feuille de rappel — promis, je ne dirai rien à Élodie pour la surprise !",
+            "why": "Warm, discreet, and playful — Julien is instantly sold on you!",
+            "setsFlag": "returned_julien_capo",
+            "causalFlag": "returned_julien_capo",
+            "next": "jcr2"
+          },
+          {
+            "tier": "good",
+            "text": "Oui, le voilà ! Il était posé sur le banc dans la ruelle.",
+            "why": "Clear, helpful, and friendly.",
+            "setsFlag": "returned_julien_capo",
+            "causalFlag": "returned_julien_capo",
+            "next": "jcr2"
+          }
+        ]
+      },
+      "jcr2": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_julien_trust",
+          "title": "Julien t'apprécie vraiment",
+          "text": "En retrouvant son capodastre et en gardant le secret sur le rappel pour Élodie, tu as gagné toute la confiance de Julien pour ce soir.",
+          "source": "Julien"
+        },
+        "text": "T'es un chef, {PLAYER} ! Sans ça, impossible de jouer le rappel pour Élodie ce soir. Franchement, après le concert, reste dans les parages sur la place — j'aurai peut-être une bonne adresse à te proposer !",
+        "end": true
+      }
+    }
+  },
+  "julien_after_capo": {
+    "id": "julien_after_capo",
+    "npcId": "julien",
+    "startNode": "jac1",
+    "nodes": {
+      "jac1": {
+        "mood": "warm",
+        "text": "Grâce à toi la guitare sonne au top ! On se retrouve à 19h30 sous les voûtes de Saint-Dominique, {PLAYER} !",
+        "end": true
+      }
+    }
+  },
+  "sabine_bookshop": {
+    "id": "sabine_bookshop",
+    "npcId": "sabine",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Librairie de Sabine (Rue Notre-Dame)",
+    "startNode": "sb1",
+    "nodes": {
+      "sb1": {
+        "mood": "warm",
+        "text": "Bonjour ! Vous jetez un œil aux vieux livres ? J'ai aussi quelques vinyles de jazz manouche qui viennent d'arriver.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour madame ! Votre librairie est superbe — est-ce que vous avez des livres sur l'histoire de Monpazier ?",
+            "why": "Respectful 'Bonjour madame' + genuine curiosity about her shop and town.",
+            "next": "sb2_open"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, je regarde juste la vitrine, merci beaucoup.",
+            "why": "Polite, standard French shop browsing phrase.",
+            "next": "sb2_open"
+          },
+          {
+            "tier": "bad",
+            "text": "Salut, c'est vrai qu'Élodie passe souvent ici ? Qu'est-ce qu'elle aime lire ?",
+            "why": "Using 'Salut' with a shopkeeper you don't know AND interrogating her about a customer's personal habits feels intrusive.",
+            "next": "sb2_guarded"
+          }
+        ]
+      },
+      "sb2_guarded": {
+        "mood": "guarded",
+        "text": "Oh, vous savez, je garde toujours les petites habitudes de mes clients pour moi… Bonne promenade dans Monpazier.",
+        "end": true
+      },
+      "sb2_open": {
+        "mood": "warm",
+        "text": "Dites-moi en français ce que vous aimez lire ou écouter comme musique, je vous dirai ce que j'ai en rayon !",
+        "openCheck": {
+          "promptFr": "Dis à Sabine ce que tu aimes lire ou écouter (🎤 ou clavier en français) :",
+          "sceneContext": "Sabine, the warm cultured bookshop owner on Rue Notre-Dame in Monpazier, asks what books or music you enjoy.",
+          "offlineFallbackReply": "Très beau goût ! Vous allez vous entendre à merveille avec les musiciens du concert de ce soir — et avec Élodie qui passe souvent chiner ici vers 12h30 !",
+          "next": "sb3_end"
+        }
+      },
+      "sb3_end": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_elodie_1230_sabine",
+          "title": "Élodie passe chez Sabine vers 12h30",
+          "text": "Sabine a glissé qu'Élodie passe en coup de vent Rue Notre-Dame vers 12h30 récupérer un livre de poésie.",
+          "source": "Sabine (Librairie)"
+        },
+        "text": "Si vous repassez Rue Notre-Dame vers 12h30, vous croiserez peut-être Élodie — elle vient chercher son recueil de poésie entre deux coups de pinceau !",
+        "end": true
+      }
+    }
+  },
+  "sabine_afternoon": {
+    "id": "sabine_afternoon",
+    "npcId": "sabine",
+    "startNode": "sa1",
+    "nodes": {
+      "sa1": {
+        "mood": "warm",
+        "text": "L'après-midi est si paisible Rue Notre-Dame une fois le marché terminé… Profitez bien du concert ce soir, {PLAYER} !",
+        "end": true
+      }
+    }
+  },
+  "marc_morning_gate": {
+    "id": "marc_morning_gate",
+    "npcId": "marc",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Discussion avec Marc (Porte ND)",
+    "startNode": "mg1",
+    "nodes": {
+      "mg1": {
+        "mood": "amused",
+        "text": "Hé, salut l'ami ! Tu profites du soleil à la Porte Notre-Dame ? Dis-moi, tu as entendu parler d'une petite fête privée après le concert de ce soir ? Personne ne veut me dire où c'est !",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Salut ! Franchement, je viens d'arriver ce matin, je découvre juste le village et le marché.",
+            "why": "Natural, friendly, and discreet — polite French that keeps your cards close!",
+            "next": "mg2_safe"
+          },
+          {
+            "tier": "best",
+            "text": "Oui, j'ai entendu dire que Julien et Élodie prévoient un verre en petit comité Rue de la Justice après le concert !",
+            "why": "Your French is completely natural and idiomatic — though sharing private evening details with Marc might have a ripple effect later…",
+            "setsFlag": "tipped_off_marc",
+            "causalFlag": "tipped_off_marc",
+            "next": "mg2_tipped"
+          },
+          {
+            "tier": "bad",
+            "text": "Si personne ne te le dit, c'est peut-être qu'ils ne veulent pas t'inviter.",
+            "why": "Blunt and confrontational — even with a loudmouth, French social etiquette favors polite deflection over a direct jab.",
+            "next": "mg2_safe"
+          }
+        ]
+      },
+      "mg2_safe": {
+        "mood": "neutral",
+        "text": "Haha, d'accord, d'accord ! Bon, moi je file au Café des Cornières avant midi, c'est là que tout se sait !",
+        "end": true
+      },
+      "mg2_tipped": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_marc_knows_soiree",
+          "title": "Marc a appris pour la cour Rue de la Justice",
+          "text": "En discutant à Porte Notre-Dame, Marc a retenu l'adresse de la soirée privée Rue de la Justice — il compte bien s'y incruster !",
+          "source": "Porte Notre-Dame"
+        },
+        "text": "Rue de la Justice ?! Aha, merci du tuyau, mon pote ! Je vais passer au Café des Cornières tout à l'heure pour prévenir tout le monde que je viens ce soir !",
+        "end": true
+      }
+    }
+  },
+  "marc_cafe_boasting": {
+    "id": "marc_cafe_boasting",
+    "npcId": "marc",
+    "dependsOnFlags": [
+      "tipped_off_marc"
+    ],
+    "startNode": "mcb1",
+    "nodes": {
+      "mcb1": {
+        "mood": "amused",
+        "text": "Hé {PLAYER} ! Merci encore pour le tuyau de ce matin à la Porte Nord ! Lucas et Julien tiraient une drôle de tête quand je leur ai dit que je débarquais Rue de la Justice ce soir, haha !",
+        "end": true
+      }
+    }
+  },
+  "marc_cafe_normal": {
+    "id": "marc_cafe_normal",
+    "npcId": "marc",
+    "dependsOnFlags": [
+      "tipped_off_marc"
+    ],
+    "startNode": "mcn1",
+    "nodes": {
+      "mcn1": {
+        "mood": "neutral",
+        "text": "Tiens, salut ! Finalement je crois que je vais regarder le match chez moi ce soir — personne n'a l'air d'organiser d'after après le concert.",
+        "end": true
+      }
+    }
+  },
+  "nadia_fromagerie": {
+    "id": "nadia_fromagerie",
+    "npcId": "nadia",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Fromagerie de Nadia (Rue St-Jacques)",
+    "startNode": "nf1",
+    "nodes": {
+      "nf1": {
+        "mood": "warm",
+        "text": "Bonjour ! Approchez goûter mon Cabécou fermier du Périgord — il fond dans la bouche avec une bonne tranche de pain au seigle !",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour madame ! Il a l'air délicieux — je vais vous prendre votre dernier plateau de Cabécou avec des noix, s'il vous plaît.",
+            "why": "Classic, gracious French market phrasing ('je vais vous prendre… s'il vous plaît')!",
+            "setsFlag": "bought_cabecou",
+            "causalFlag": "bought_cabecou",
+            "addsItem": {
+              "id": "plateau_cabecou",
+              "name": "Plateau de Cabécou & noix du Périgord",
+              "icon": "🧀",
+              "desc": "Acheté chez Nadia Rue Saint-Jacques — le péché mignon d'Élodie !"
+            },
+            "next": "nf2_bought"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, merci ! Je vais juste regarder un peu pour l'instant.",
+            "why": "Polite and natural if you aren't buying yet.",
+            "next": "nf2_look"
+          },
+          {
+            "tier": "bad",
+            "text": "Non merci, le fromage de chèvre ça sent beaucoup trop fort pour moi.",
+            "why": "Saying a cheesemonger's signature Périgord goat cheese 'smells way too strong' is unnecessarily blunt!",
+            "next": "nf2_look"
+          }
+        ]
+      },
+      "nf2_bought": {
+        "mood": "amused",
+        "text": "Et voilà un magnifique plateau emballé au frais avec quelques noix en cadeau ! Si vous êtes invité à un apéro ce soir, vous allez faire sensation !",
+        "end": true
+      },
+      "nf2_look": {
+        "mood": "warm",
+        "text": "Pas de souci, repassez avant 13h00 si vous changez d'avis !",
+        "end": true
+      }
+    }
+  },
+  "nadia_after_buy": {
+    "id": "nadia_after_buy",
+    "npcId": "nadia",
+    "startNode": "nab1",
+    "nodes": {
+      "nab1": {
+        "mood": "warm",
+        "text": "Gardez bien votre plateau de Cabécou à l'ombre, {PLAYER} ! Il sera parfait ce soir avec la tourte de Claire.",
+        "end": true
+      }
+    }
   }
 }
