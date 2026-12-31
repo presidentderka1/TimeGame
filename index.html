@@ -5,28 +5,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#181424" />
   <title>Contretemps — Prologue &amp; Monpazier</title>
-  <link rel="manifest" href="./manifest.json?v=5" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=5" />
+  <link rel="manifest" href="./manifest.json?v=6" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=6" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=5" />
+  <link rel="stylesheet" href="./styles.css?v=6" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=5",
-      "./src/art.js": "./src/art.js?v=5",
-      "./src/audio.js": "./src/audio.js?v=5",
-      "./src/clock.js": "./src/clock.js?v=5",
-      "./src/dialogue.js": "./src/dialogue.js?v=5",
-      "./src/main.js": "./src/main.js?v=5",
-      "./src/map.js": "./src/map.js?v=5",
-      "./src/state.js": "./src/state.js?v=5",
-      "./src/timeline.js": "./src/timeline.js?v=5",
-      "./src/vocab.js": "./src/vocab.js?v=5",
-      "./src/painted_world.js": "./src/painted_world.js?v=5",
-      "./src/i18n.js": "./src/i18n.js?v=5",
-      "./src/cutscenes.js": "./src/cutscenes.js?v=5"
+      "./src/api.js": "./src/api.js?v=6",
+      "./src/art.js": "./src/art.js?v=6",
+      "./src/audio.js": "./src/audio.js?v=6",
+      "./src/clock.js": "./src/clock.js?v=6",
+      "./src/dialogue.js": "./src/dialogue.js?v=6",
+      "./src/main.js": "./src/main.js?v=6",
+      "./src/map.js": "./src/map.js?v=6",
+      "./src/state.js": "./src/state.js?v=6",
+      "./src/timeline.js": "./src/timeline.js?v=6",
+      "./src/vocab.js": "./src/vocab.js?v=6",
+      "./src/painted_world.js": "./src/painted_world.js?v=6",
+      "./src/i18n.js": "./src/i18n.js?v=6",
+      "./src/cutscenes.js": "./src/cutscenes.js?v=6"
     }
   }
   </script>
@@ -65,12 +65,49 @@
     </div>
   </div>
 
-  <!-- Rewind visual transition overlay -->
+  <!-- Cinematic Time-Rewind Transition Overlay -->
   <div id="rewind-fx" class="rewind-fx-overlay hidden" aria-hidden="true">
+    <div id="rewind-fx-flash" class="rewind-fx-flash"></div>
+    <div class="rewind-ripple-wave wave-1"></div>
+    <div class="rewind-ripple-wave wave-2"></div>
+    <div class="rewind-ripple-wave wave-3"></div>
     <div class="rewind-fx-inner">
-      <div class="rewind-watch-ring">⏪</div>
-      <div id="rewind-fx-time" class="rewind-fx-time">09:40</div>
-      <div id="rewind-fx-label" class="rewind-fx-label">Retour en arrière…</div>
+      <div class="rewind-watch-dial-wrap">
+        <svg class="rewind-watch-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <radialGradient id="rwFace" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stop-color="#2c2445"/>
+              <stop offset="100%" stop-color="#120e1e"/>
+            </radialGradient>
+            <linearGradient id="rwBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fae0a2"/>
+              <stop offset="50%" stop-color="#d49e46"/>
+              <stop offset="100%" stop-color="#8c5f1f"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="72" fill="none" stroke="#7ccbf5" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 7" class="rw-outer-orbit"/>
+          <circle cx="80" cy="80" r="62" fill="url(#rwFace)" stroke="url(#rwBrass)" stroke-width="7"/>
+          <circle cx="80" cy="80" r="53" fill="none" stroke="#fae0a2" stroke-opacity="0.3" stroke-width="1.2"/>
+          <!-- Hour tick marks -->
+          <g stroke="#fae0a2" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+            <line x1="80" y1="30" x2="80" y2="37"/>
+            <line x1="80" y1="123" x2="80" y2="130"/>
+            <line x1="30" y1="80" x2="37" y2="80"/>
+            <line x1="123" y1="80" x2="130" y2="80"/>
+          </g>
+          <!-- Counter-clockwise spinning hour & minute hands -->
+          <g class="rw-hand-hour">
+            <line x1="80" y1="80" x2="80" y2="52" stroke="#ee8964" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+          <g class="rw-hand-min">
+            <line x1="80" y1="80" x2="80" y2="36" stroke="#fae0a2" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+          <circle cx="80" cy="80" r="5" fill="#fae0a2"/>
+        </svg>
+      </div>
+      <div id="rewind-fx-time" class="rewind-fx-time">12:10</div>
+      <div id="rewind-fx-label" class="rewind-fx-label">Rewinding…</div>
+      <div id="rewind-fx-sub" class="rewind-fx-sub">🧠 Your Memory Notebook stays intact</div>
     </div>
   </div>
 
@@ -111,7 +148,8 @@
 
       <div class="title-actions">
         <button id="btn-start-game" class="btn-primary btn-lg">▶ Play Profile</button>
-        <button id="btn-new-profile-setup" class="btn-secondary">✨ New Game / Rename</button>
+        <button id="btn-title-replay-prologue" class="btn-secondary">🔄 Restart Prologue</button>
+        <button id="btn-new-profile-setup" class="btn-secondary">✨ New / Rename</button>
       </div>
       <p id="boot-status" class="boot-status">⏳ Loading game engine…</p>
     </div>
@@ -514,7 +552,7 @@
   <!-- Boot Script -->
   <script type="module">
     const bootEl = document.getElementById('boot-status');
-    import('./src/main.js?v=5')
+    import('./src/main.js?v=6')
       .then(() => {
         window.__TIMEGAME_BOOTED__ = true;
         if (bootEl) {

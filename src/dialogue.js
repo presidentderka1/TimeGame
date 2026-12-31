@@ -276,12 +276,7 @@ export class DialogueController {
       addLinguisticXp(st, 10);
       saveProfile(st);
     }
-    const cut = this.pendingCutscene;
-    this.pendingCutscene = null;
     this.close(true);
-    if (cut && this.onCutsceneRequested) {
-      this.onCutsceneRequested(cut);
-    }
   }
 
   // ==================== SHOW SCENE NODE ====================
@@ -1078,7 +1073,12 @@ export class DialogueController {
     this.conversationId += 1;
     this.active = false;
     this.pendingOpenCallback = null;
+    const cut = this.pendingCutscene;
+    this.pendingCutscene = null;
     document.getElementById('dialogue-overlay')?.classList.add('hidden');
     if (this.onSceneFinished) this.onSceneFinished(completed);
+    if (cut && this.onCutsceneRequested) {
+      this.onCutsceneRequested(cut);
+    }
   }
 }

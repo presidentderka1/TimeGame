@@ -13,7 +13,7 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Marché du jeudi matin · Arcades médiévales et halle en bois",
-      "bgImage": "./assets/scenes/place_cornieres.webp?v=5",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=6",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.48,
@@ -312,7 +312,7 @@
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Rue Notre-Dame · Portail gothique et clocher carré",
-      "bgImage": "./assets/scenes/eglise_parvis.webp?v=5",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=6",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -465,7 +465,7 @@
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp?v=5",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=6",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -594,8 +594,8 @@
       "register": "tu",
       "sceneKey": "claire_boulangerie",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp?v=5",
-        "walk": "./assets/sprites/claire_walk1.webp?v=5"
+        "idle": "./assets/sprites/claire_idle.webp?v=6",
+        "walk": "./assets/sprites/claire_walk1.webp?v=6"
       },
       "accentColor": "#d67458",
       "schedule": [
@@ -635,6 +635,12 @@
           "facing": 1,
           "activity": "Soirée d'après-concert sur la place"
         }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresCompletedScene": "claire_boulangerie",
+          "sceneId": "claire_followup"
+        }
       ]
     },
     "benoit": {
@@ -646,7 +652,7 @@
       "register": "vous/tu",
       "sceneKey": "benoit_market",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp?v=5"
+        "idle": "./assets/sprites/benoit_idle.webp?v=6"
       },
       "accentColor": "#c98b44",
       "schedule": [
@@ -677,6 +683,12 @@
           "facing": 1,
           "activity": "Prend l'apéro près des arcades"
         }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresCompletedScene": "benoit_market",
+          "sceneId": "benoit_followup"
+        }
       ]
     },
     "mathilde": {
@@ -688,7 +700,7 @@
       "register": "vous",
       "sceneKey": "mathilde_market",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp?v=5"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=6"
       },
       "accentColor": "#b89c4a",
       "schedule": [
@@ -728,6 +740,12 @@
           "facing": -1,
           "activity": "Discute après le concert"
         }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresCompletedScene": "mathilde_market",
+          "sceneId": "mathilde_followup"
+        }
       ]
     },
     "lucas": {
@@ -739,7 +757,7 @@
       "register": "tu",
       "sceneKey": "lucas_cafe",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp?v=5"
+        "idle": "./assets/sprites/lucas_idle.webp?v=6"
       },
       "accentColor": "#5b89b8",
       "schedule": [
@@ -752,6 +770,12 @@
           "facing": 1,
           "activity": "Sert en terrasse sous les arcades"
         }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresCompletedScene": "lucas_cafe",
+          "sceneId": "lucas_followup"
+        }
       ]
     },
     "henri": {
@@ -763,7 +787,7 @@
       "register": "vous",
       "sceneKey": "henri_concert",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp?v=5"
+        "idle": "./assets/sprites/henri_idle.webp?v=6"
       },
       "accentColor": "#7c72b8",
       "schedule": [
@@ -802,6 +826,12 @@
           "y": 385,
           "facing": 1,
           "activity": "Fête le concert sur la place"
+        }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresCompletedScene": "henri_concert",
+          "sceneId": "henri_followup"
         }
       ]
     }

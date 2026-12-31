@@ -545,5 +545,86 @@
         "end": true
       }
     }
+  },
+  "hannah_morning_followup": {
+    "id": "hannah_morning_followup",
+    "npcId": "hannah",
+    "startNode": "hmf1",
+    "nodes": {
+      "hmf1": {
+        "lang": "en-US",
+        "mood": "amused",
+        "text": "Still hanging around? Aunt Sylvie's waiting by the bookshelf with her French quiz, and Camille's saving you a table at The Corner Roast!",
+        "end": true
+      }
+    }
+  },
+  "hannah_goodnight_followup": {
+    "id": "hannah_goodnight_followup",
+    "npcId": "hannah",
+    "startNode": "hgf1",
+    "nodes": {
+      "hgf1": {
+        "lang": "en-US",
+        "mood": "warm",
+        "text": "Seriously, go get some sleep! 5:30 AM comes fast, and Aunt Sylvie does not wait around.",
+        "end": true
+      }
+    }
+  },
+  "sam_cafe_followup": {
+    "id": "sam_cafe_followup",
+    "npcId": "sam",
+    "startNode": "smf1",
+    "nodes": {
+      "smf1": {
+        "lang": "en-US",
+        "mood": "warm",
+        "text": "Enjoy that espresso, {PLAYER}! Camille's right over by the sunny window whenever you're ready.",
+        "end": true
+      }
+    }
+  },
+  "sam_cafe_after_win": {
+    "id": "sam_cafe_after_win",
+    "npcId": "sam",
+    "startNode": "smw1",
+    "nodes": {
+      "smw1": {
+        "lang": "en-US",
+        "mood": "amused",
+        "text": "Glad you got that room in France sorted out! Have an amazing trip, {PLAYER}—and don't forget my postcard from Monpazier!",
+        "end": true
+      }
+    }
+  },
+  "camille_after_snag": {
+    "id": "camille_after_snag",
+    "npcId": "camille",
+    "startNode": "cas1",
+    "nodes": {
+      "cas1": {
+        "lang": "fr-FR",
+        "mood": "guarded",
+        "text": "Il est déjà midi dix, {PLAYER}… Ma cousine a déjà donné la chambre pour aujourd'hui, à moins que tu aies vraiment un tour de magie dans ta manche !",
+        "glossary": [
+          {
+            "surface": "à moins que",
+            "lemma": "à moins que",
+            "pos": "expression",
+            "meaning": "unless",
+            "note": "Useful spoken French connector."
+          },
+          {
+            "surface": "tour de magie",
+            "lemma": "tour de magie",
+            "pos": "nom m.",
+            "meaning": "magic trick",
+            "note": "Dans ta manche = up your sleeve."
+          }
+        ],
+        "end": true
+      }
+    }
   }
 }

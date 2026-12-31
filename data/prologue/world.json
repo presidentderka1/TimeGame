@@ -13,7 +13,7 @@
       "name": "Home · Living Room",
       "shortName": "Home",
       "subtitle": "Wednesday — Packing for tomorrow's flight to France",
-      "bgImage": "./assets/scenes/prologue_home.webp?v=5",
+      "bgImage": "./assets/scenes/prologue_home.webp?v=6",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -146,7 +146,7 @@
       "name": "The Corner Roast · Coffee Shop",
       "shortName": "Coffee Shop",
       "subtitle": "Wednesday — Last morning coffee before France",
-      "bgImage": "./assets/scenes/prologue_cafe.webp?v=5",
+      "bgImage": "./assets/scenes/prologue_cafe.webp?v=6",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -301,12 +301,20 @@
       "voiceName": "en-US-Chirp3-HD-Kore",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/hannah_idle.webp?v=5"
+        "idle": "./assets/sprites/hannah_idle.webp?v=6"
       },
       "scenesByFlag": [
         {
+          "requiresFlag": "hannah_said_goodnight",
+          "sceneId": "hannah_goodnight_followup"
+        },
+        {
           "requiresFlag": "prologue_resolved",
           "sceneId": "hannah_evening"
+        },
+        {
+          "requiresFlag": "met_hannah",
+          "sceneId": "hannah_morning_followup"
         }
       ],
       "sceneKey": "hannah_morning",
@@ -331,7 +339,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Vindemiatrix",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/sylvie_idle.webp?v=5"
+        "idle": "./assets/sprites/sylvie_idle.webp?v=6"
       },
       "scenesByFlag": [
         {
@@ -361,7 +369,7 @@
       "voiceName": "en-US-Chirp3-HD-Puck",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/sam_idle.webp?v=5"
+        "idle": "./assets/sprites/sam_idle.webp?v=6"
       },
       "sceneKey": "sam_cafe",
       "schedule": [
@@ -374,6 +382,16 @@
           "facing": 1,
           "activity": "Pouring lattes by the pastry counter"
         }
+      ],
+      "scenesByFlag": [
+        {
+          "requiresFlag": "prologue_resolved",
+          "sceneId": "sam_cafe_after_win"
+        },
+        {
+          "requiresFlag": "met_sam",
+          "sceneId": "sam_cafe_followup"
+        }
       ]
     },
     "camille": {
@@ -385,7 +403,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Aoede",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/camille_idle.webp?v=5"
+        "idle": "./assets/sprites/camille_idle.webp?v=6"
       },
       "scenesByFlag": [
         {
@@ -396,6 +414,10 @@
           "requiresMemory": "code_bastide_1284",
           "beforeMinutes": 720,
           "sceneId": "camille_rewind_fix"
+        },
+        {
+          "requiresFlag": "hit_noon_snag",
+          "sceneId": "camille_after_snag"
         }
       ],
       "sceneKey": "camille_first_meet",
@@ -469,6 +491,10 @@
             }
           ]
         }
+      ],
+      "hideIfFlags": [
+        "hit_noon_snag",
+        "prologue_resolved"
       ]
     }
   ],

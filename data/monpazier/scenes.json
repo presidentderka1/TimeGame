@@ -306,5 +306,70 @@
         "end": true
       }
     }
+  },
+  "claire_followup": {
+    "id": "claire_followup",
+    "npcId": "claire",
+    "startNode": "f1",
+    "nodes": {
+      "f1": {
+        "lang": "fr-FR",
+        "mood": "warm",
+        "text": "J'espère que la tourte de seigle te plaît, {PLAYER} ! Profite bien du marché, on se recroise au concert ce soir ?",
+        "end": true
+      }
+    }
+  },
+  "benoit_followup": {
+    "id": "benoit_followup",
+    "npcId": "benoit",
+    "startNode": "f1",
+    "nodes": {
+      "f1": {
+        "lang": "fr-FR",
+        "mood": "warm",
+        "text": "Alors, ces girolles et ce beau cèpe ? Un peu d'ail, du persil frais, et vous allez vous régaler ce soir !",
+        "end": true
+      }
+    }
+  },
+  "lucas_followup": {
+    "id": "lucas_followup",
+    "npcId": "lucas",
+    "startNode": "f1",
+    "nodes": {
+      "f1": {
+        "lang": "fr-FR",
+        "mood": "warm",
+        "text": "Prends ton temps sous les arcades, {PLAYER} ! Si tu veux un autre café plus tard, fais-moi signe.",
+        "end": true
+      }
+    }
+  },
+  "mathilde_followup": {
+    "id": "mathilde_followup",
+    "npcId": "mathilde",
+    "startNode": "f1",
+    "nodes": {
+      "f1": {
+        "lang": "fr-FR",
+        "mood": "warm",
+        "text": "Bonne balade dans les rues de Monpazier ! N'oubliez pas de passer voir l'Église Saint-Dominique avant ce soir.",
+        "end": true
+      }
+    }
+  },
+  "henri_followup": {
+    "id": "henri_followup",
+    "npcId": "henri",
+    "startNode": "f1",
+    "nodes": {
+      "f1": {
+        "lang": "fr-FR",
+        "mood": "warm",
+        "text": "On a hâte de vous voir à 19h30 sous les voûtes de Saint-Dominique, {PLAYER} ! L'acoustique va être superbe.",
+        "end": true
+      }
+    }
   }
 }

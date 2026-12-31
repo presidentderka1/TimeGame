@@ -261,6 +261,77 @@ export class AudioManager {
     this.duckBgm(false);
   }
 
+
+  playTimeRewindTransitionSfx() {
+    this.unlock();
+    if (!this.ctx) return;
+    this.duckBgm(true);
+    const now = this.ctx.currentTime;
+
+    // 1. Rapid reverse mechanical watch ticks accelerating across 1.5 seconds
+    let t = now + 0.04;
+    for (let i = 0; i < 20; i++) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = i % 2 === 0 ? 'triangle' : 'sine';
+      o.frequency.setValueAtTime(1450 - i * 38, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.065, t + 0.006);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + 0.055);
+      t += Math.max(0.042, 0.11 - i * 0.0036);
+    }
+
+    // 2. Ethereal reverse-time whoosh sweep (filtered noise + harmonic swell)
+    const sr = this.ctx.sampleRate;
+    const len = Math.floor(sr * 1.9);
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const w = Math.random() * 2 - 1;
+      last = (last + 0.04 * w) / 1.04;
+      data[i] = last * 2.8;
+    }
+    const noise = this.ctx.createBufferSource();
+    noise.buffer = buf;
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(2.4, now);
+    filter.frequency.setValueAtTime(1400, now);
+    filter.frequency.exponentialRampToValueAtTime(260, now + 1.25);
+    filter.frequency.exponentialRampToValueAtTime(920, now + 1.75);
+    const ng = this.ctx.createGain();
+    ng.gain.setValueAtTime(0.0001, now);
+    ng.gain.linearRampToValueAtTime(0.11, now + 0.75);
+    ng.gain.exponentialRampToValueAtTime(0.0001, now + 1.85);
+    noise.connect(filter);
+    filter.connect(ng);
+    ng.connect(this.ctx.destination);
+    noise.start(now);
+
+    // 3. Crisp golden arrival chord when time locks back in at 1.55s
+    [523.25, 659.25, 783.99, 1046.5].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      const st = now + 1.48 + idx * 0.04;
+      o.frequency.setValueAtTime(freq, st);
+      g.gain.setValueAtTime(0.0001, st);
+      g.gain.linearRampToValueAtTime(0.055, st + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, st + 0.65);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(st);
+      o.stop(st + 0.7);
+    });
+
+    setTimeout(() => this.duckBgm(false), 2100);
+  }
+
   playRewindCutsceneSfx() {
     this.unlock();
     this.stopCutsceneSfx();

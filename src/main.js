@@ -130,10 +130,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=5'),
-    fetch('./data/prologue/scenes.json?v=5'),
-    fetch('./data/monpazier/world.json?v=5'),
-    fetch('./data/monpazier/scenes.json?v=5')
+    fetch('./data/prologue/world.json?v=6'),
+    fetch('./data/prologue/scenes.json?v=6'),
+    fetch('./data/monpazier/world.json?v=6'),
+    fetch('./data/monpazier/scenes.json?v=6')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -202,6 +202,7 @@ function resolveNpcScene(npcId) {
   if (Array.isArray(npc.scenesByFlag)) {
     for (const rule of npc.scenesByFlag) {
       if (rule.requiresFlag && !state?.day?.dayFlags?.[rule.requiresFlag]) continue;
+      if (rule.requiresCompletedScene && !state?.day?.completedScenes?.[rule.requiresCompletedScene]) continue;
       if (rule.requiresMemory && !hasMemory(state, rule.requiresMemory)) continue;
       if (typeof rule.beforeMinutes === 'number' && (state?.day?.clockMinutes ?? 9999) >= rule.beforeMinutes) continue;
       if (scenesData?.[rule.sceneId]) return scenesData[rule.sceneId];
@@ -286,6 +287,11 @@ function enterGameWithCurrentSlot() {
   preloadPresentCastLines();
   syncSettingsUi();
   refreshHud();
+
+  // Seamless recovery if loading an earlier save where the 12:10 PM snag fired before the Watch unlocked
+  if (state.act === 'prologue' && state.day.dayFlags.hit_noon_snag && !state.watchUnlocked) {
+    setTimeout(() => handleCutsceneTrigger('rewind_watch_reveal'), 380);
+  }
 }
 
 function preloadPresentCastLines() {
@@ -356,16 +362,82 @@ function updateProximityButton(prompt) {
 }
 
 // ==================== CUTSCENE TRIGGERS & ACT TRANSITION ====================
+function ensurePreNoonCafeBookmark() {
+  if (!state) return null;
+  let target = (state.bookmarks || []).find((b) => b.locationId === 'cafe' && b.clockMinutes < 720);
+  if (!target) {
+    // Guarantee a valid pre-noon Coffee Shop bookmark so the guided first rewind can NEVER dead-end!
+    const snap = JSON.parse(JSON.stringify(state.day));
+    snap.clockMinutes = 10 * 60 + 15; // 10:15 AM
+    snap.sceneId = 'cafe';
+    snap.locationId = 'cafe';
+    snap.heroX = 540;
+    snap.heroY = 565;
+    delete snap.dayFlags.hit_noon_snag;
+    delete snap.dayFlags.prologue_resolved;
+    delete snap.completedScenes.camille_first_meet;
+    target = {
+      id: `bm_guided_${Date.now()}`,
+      clockMinutes: snap.clockMinutes,
+      timeLabel: formatClock(snap.clockMinutes),
+      locationId: 'cafe',
+      label: 'Coffee Shop · Meeting Camille',
+      snapshot: snap
+    };
+    state.bookmarks.push(target);
+    state.bookmarks.sort((a, b) => a.clockMinutes - b.clockMinutes);
+    saveProfile(state);
+  }
+  return target;
+}
+
+function openChronoModal({ guidedTargetId = null } = {}) {
+  if (!state?.watchUnlocked) return;
+  // Switch back to Bookmarks tab cleanly when opening
+  const modal = document.getElementById('modal-timeline');
+  modal?.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === 'timeline-bookmarks'));
+  modal?.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-timeline-bookmarks'));
+
+  renderTimelineModal({
+    worldData,
+    state,
+    guidedRewindTargetId: guidedTargetId,
+    onRewind: (bm) => {
+      closeModal('modal-timeline');
+      const fromMins = state.day.clockMinutes;
+      audio.playTimeRewindTransitionSfx();
+      playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
+        rewindToBookmark(state, bm.id);
+        if (worldEngine) {
+          const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
+          worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+        }
+        audio.startAmbient(getTimeBand(state.day.clockMinutes));
+        refreshHud();
+        showToast(
+          state.uiLang === 'en'
+            ? `⏪ Back to ${bm.timeLabel} — you still remember BASTIDE-1284! Talk to Camille now.`
+            : `⏪ Revenu à ${bm.timeLabel} — toute la place est revenue en arrière !`,
+          'memory'
+        );
+      }, state.uiLang);
+    }
+  });
+  openModal('modal-timeline');
+}
+
 function handleCutsceneTrigger(cutId) {
   if (cutId === 'rewind_watch_reveal') {
     cutscenes.play({
       panels: PROLOGUE_CUTSCENES.rewind_watch_reveal,
       onDone: () => {
         state.watchUnlocked = true;
+        const guidedBm = ensurePreNoonCafeBookmark();
         saveProfile(state);
         audio.playSfx('memory');
         refreshHud();
-        showToast('⏳ Timeline Watch unlocked! Open ⏳ Timeline above to rewind before noon.', 'memory');
+        // Guided first-time Watch demonstration: immediately open the Watch highlighting the pre-noon Coffee Shop bookmark!
+        openChronoModal({ guidedTargetId: guidedBm?.id || null });
       }
     });
   } else if (cutId === 'airplane_to_france') {
@@ -786,6 +858,14 @@ function bindGlobalUi() {
 
   document.getElementById('btn-start-game')?.addEventListener('click', () => enterGameWithCurrentSlot());
   document.getElementById('btn-new-profile-setup')?.addEventListener('click', () => openSetupModal());
+  document.getElementById('btn-title-replay-prologue')?.addEventListener('click', () => {
+    const existing = loadProfile(selectedSlotId);
+    if (!existing.initialized) { openSetupModal(); return; }
+    resetToPrologue(existing);
+    renderProfileSlots();
+    enterGameWithCurrentSlot();
+    showToast('🔄 Starting fresh Prologue from 09:30 AM!', 'good');
+  });
   document.getElementById('btn-title-settings')?.addEventListener('click', () => { syncSettingsUi(); refreshErrorLogUi(); openModal('modal-settings'); });
 
   document.getElementById('btn-setup-confirm')?.addEventListener('click', () => {
@@ -840,35 +920,17 @@ function bindGlobalUi() {
     openModal('modal-map');
   });
 
-  const openChrono = () => {
+  const handleHudWatchClick = () => {
     if (!state?.watchUnlocked) return;
-    renderTimelineModal({
-      worldData,
-      state,
-      onRewind: (bm) => {
-        closeModal('modal-timeline');
-        audio.playSfx('rewind');
-        playRewindAnimation(bm.clockMinutes, bm.label, () => {
-          rewindToBookmark(state, bm.id);
-          if (worldEngine) {
-            const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
-            worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
-          }
-          audio.startAmbient(getTimeBand(state.day.clockMinutes));
-          refreshHud();
-          showToast(
-            state.uiLang === 'en'
-              ? `⏪ Rewound to ${bm.timeLabel} — your Memory Notebook stayed intact!`
-              : `⏪ Revenu à ${bm.timeLabel} — toute la place est revenue en arrière !`,
-            'memory'
-          );
-        }, state.uiLang);
-      }
-    });
-    openModal('modal-timeline');
+    // If still in the first guided Prologue rewind window, keep highlighting the pre-noon Coffee Shop bookmark!
+    let guidedId = null;
+    if (state.act === 'prologue' && state.day.dayFlags.hit_noon_snag && !state.day.dayFlags.prologue_resolved) {
+      guidedId = ensurePreNoonCafeBookmark()?.id || null;
+    }
+    openChronoModal({ guidedTargetId: guidedId });
   };
-  document.getElementById('btn-hud-watch')?.addEventListener('click', openChrono);
-  document.getElementById('btn-hud-timeline')?.addEventListener('click', openChrono);
+  document.getElementById('btn-hud-watch')?.addEventListener('click', handleHudWatchClick);
+  document.getElementById('btn-hud-timeline')?.addEventListener('click', handleHudWatchClick);
   document.getElementById('btn-hud-bag')?.addEventListener('click', () => openBagModal());
   document.getElementById('btn-hud-journal')?.addEventListener('click', () => openJournalModal());
   document.getElementById('btn-hud-settings')?.addEventListener('click', () => { syncSettingsUi(); refreshErrorLogUi(); openModal('modal-settings'); });
