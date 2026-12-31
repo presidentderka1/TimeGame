@@ -20,9 +20,15 @@ function pointInPoly(x, y, poly) {
   return inside;
 }
 
-export function getNpcScheduleInWorld(npc, clockMinutes) {
+export function getNpcScheduleInWorld(npc, clockMinutes, state = null) {
   const list = npc.schedule || [];
-  return list.find((s) => isWithinWindow(clockMinutes, s.start, s.end)) || list[0] || null;
+  const flags = state?.day?.dayFlags || {};
+  for (const s of list) {
+    if (!isWithinWindow(clockMinutes, s.start, s.end)) continue;
+    if (s.requiresFlag && !flags[s.requiresFlag]) continue;
+    return s;
+  }
+  return null;
 }
 
 export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, state = null) {
@@ -38,10 +44,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=8',
-  './assets/sprites/shopper2.webp?v=8',
-  './assets/sprites/shopper3.webp?v=8',
-  './assets/sprites/shopper4.webp?v=8'
+  './assets/sprites/shopper1.webp?v=9',
+  './assets/sprites/shopper2.webp?v=9',
+  './assets/sprites/shopper3.webp?v=9',
+  './assets/sprites/shopper4.webp?v=9'
 ];
 
 export class PaintedMonpazierEngine {
@@ -58,6 +64,7 @@ export class PaintedMonpazierEngine {
     onProximityChanged,
     onLockedToast,
     onPortalBookmark,
+    onWorldTimeChanged,
     isNpcOptionalChat
   }) {
     this.canvas = canvas;
@@ -73,6 +80,7 @@ export class PaintedMonpazierEngine {
     this.onProximityChanged = onProximityChanged;
     this.onLockedToast = onLockedToast;
     this.onPortalBookmark = onPortalBookmark;
+    this.onWorldTimeChanged = onWorldTimeChanged;
     this.isNpcOptionalChat = isNpcOptionalChat;
 
     this.sceneId = worldData.startSceneId || 'place_cornieres';
@@ -82,11 +90,11 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=8',
-      './assets/sprites/hero_walk1.webp?v=8',
-      './assets/sprites/hero_walk2.webp?v=8',
-      './assets/sprites/hero_back_idle.webp?v=8',
-      './assets/sprites/hero_back_walk1.webp?v=8',
+      './assets/sprites/hero_idle.webp?v=9',
+      './assets/sprites/hero_walk1.webp?v=9',
+      './assets/sprites/hero_walk2.webp?v=9',
+      './assets/sprites/hero_back_idle.webp?v=9',
+      './assets/sprites/hero_back_walk1.webp?v=9',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -177,8 +185,11 @@ export class PaintedMonpazierEngine {
   isHotspotVisible(hs) {
     if (!hs) return false;
     const st = this.getState();
+    const mins = st?.day?.clockMinutes ?? 0;
     if (hs.requiresFlag && !st?.day?.dayFlags?.[hs.requiresFlag]) return false;
-    if (typeof hs.minMinutes === 'number' && (st?.day?.clockMinutes ?? 0) < hs.minMinutes) return false;
+    if (hs.hideIfFlag && st?.day?.dayFlags?.[hs.hideIfFlag]) return false;
+    if (typeof hs.minMinutes === 'number' && mins < hs.minMinutes) return false;
+    if (typeof hs.maxMinutes === 'number' && mins > hs.maxMinutes) return false;
     return true;
   }
 
@@ -531,9 +542,13 @@ export class PaintedMonpazierEngine {
     const st = this.getState();
     const mins = st?.day?.clockMinutes ?? 580;
     Object.values(this.worldData.npcs).forEach((npc) => {
-      const slot = getNpcScheduleInWorld(npc, mins);
       const rt = this.npcRuntime[npc.id];
-      if (!slot || !rt) return;
+      if (!rt) return;
+      const slot = getNpcScheduleInWorld(npc, mins, st);
+      if (!slot) {
+        rt.sceneId = null;
+        return;
+      }
       const changedScene = rt.sceneId !== slot.sceneId;
       rt.sceneId = slot.sceneId;
       rt.targetX = slot.x;
@@ -725,7 +740,8 @@ export class PaintedMonpazierEngine {
         return;
       }
       if (st?.day && p.travelMinutes) {
-        st.day.clockMinutes = Math.min(22 * 60 + 30, st.day.clockMinutes + p.travelMinutes);
+        st.day.clockMinutes = Math.min(23 * 60 + 50, st.day.clockMinutes + p.travelMinutes);
+        if (this.onWorldTimeChanged) this.onWorldTimeChanged();
       }
       this.enterScene(p.targetScene, p.spawnX, p.spawnY, true);
       if (p.bookmarkLabel && this.onPortalBookmark) {
@@ -773,9 +789,11 @@ export class PaintedMonpazierEngine {
     const band = getTimeBand(st?.day?.clockMinutes ?? 580);
     const blocked = this.isBlockedByUi && this.isBlockedByUi();
 
-    // Perspective-aware walk speed tuned to the realistic ~50% smaller scale
-    const heightRatio = this.getActorHeightAtY(this.hero.y) / 92;
-    const speed = 112 * Math.max(0.62, Math.min(1.22, heightRatio));
+    // Per-location perspective-aware walk speed (normalized to each scene's midpoint height + moveSpeedMultiplier)
+    const midH = ((this.scene.heightMin || 70) + (this.scene.heightMax || 120)) * 0.5;
+    const localPersp = Math.max(0.75, Math.min(1.25, this.getActorHeightAtY(this.hero.y) / Math.max(30, midH)));
+    const locMult = typeof this.scene.moveSpeedMultiplier === 'number' ? this.scene.moveSpeedMultiplier : 1.0;
+    const speed = 124 * locMult * localPersp;
 
     let dx = 0, dy = 0;
     this.hero.isMoving = false;
@@ -1145,18 +1163,18 @@ export class PaintedMonpazierEngine {
       if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=8'
-          : './assets/sprites/hero_back_idle.webp?v=8');
+          ? './assets/sprites/hero_back_walk1.webp?v=9'
+          : './assets/sprites/hero_back_idle.webp?v=9');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=8',
-          './assets/sprites/hero_idle.webp?v=8',
-          './assets/sprites/hero_walk2.webp?v=8'
+          './assets/sprites/hero_walk1.webp?v=9',
+          './assets/sprites/hero_idle.webp?v=9',
+          './assets/sprites/hero_walk2.webp?v=9'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=8');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=9');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);

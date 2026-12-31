@@ -1386,7 +1386,7 @@ button:disabled {
 .painted-title-bg {
   background:
     linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
-    url('./assets/scenes/place_aerial.webp?v=8') center / cover no-repeat;
+    url('./assets/scenes/place_aerial.webp?v=9') center / cover no-repeat;
 }
 
 /* Expressive Mood Rim Glow on Real Oil Portraits */

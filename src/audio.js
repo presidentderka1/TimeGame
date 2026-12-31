@@ -163,7 +163,8 @@ export class AudioManager {
       morning: [261.63, 329.63, 392.00, 493.88],
       afternoon: [293.66, 369.99, 440.00, 523.25],
       sunset: [220.00, 261.63, 329.63, 392.00],
-      night: [196.00, 246.94, 293.66, 369.99]
+      night: [196.00, 246.94, 293.66, 369.99],
+      concert: [220.00, 277.18, 329.63, 440.00]
     };
     const freqs = chords[band] || chords.morning;
     const filter = this.ctx.createBiquadFilter();
@@ -250,6 +251,30 @@ export class AudioManager {
     } else {
       playTone(520, now, 0.06, 0.04, 'sine');
     }
+  }
+
+
+  playChurchBellSfx() {
+    this.unlock();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    // Warm resonant distant stone church bell (Église Saint-Dominique)
+    [0, 0.95].forEach((offset) => {
+      const t = now + offset;
+      [392.0, 784.0, 587.33].forEach((freq, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(idx === 0 ? 0.075 : 0.028, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 1.65);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(t);
+        o.stop(t + 1.7);
+      });
+    });
   }
 
   stopCutsceneSfx() {

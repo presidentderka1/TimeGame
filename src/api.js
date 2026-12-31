@@ -408,6 +408,7 @@ export async function evaluateSpokenOrTypedReply({
   npcLastLine,
   playerText,
   sceneContext,
+  worldStateBlock = '',
   flaggedWords = []
 }) {
   const systemInstruction = [
@@ -421,12 +422,13 @@ export async function evaluateSpokenOrTypedReply({
   ].join(' ');
 
   const prompt = [
+    worldStateBlock || '',
     `Personnage : ${npcName} (${npcRole}), registre attendu : ${register}.`,
     `Contexte de scène : ${sceneContext}`,
     `Dernière phrase du PNJ : "${npcLastLine}"`,
     `Réponse du joueur : "${playerText}"`,
     flaggedWords.length ? `Mots à réutiliser naturellement si possible : ${flaggedWords.slice(0, 4).join(', ')}` : ''
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   const { data } = await generateStructuredJson({ systemInstruction, prompt, temperature: 0.55, timeoutMs: 10500 });
   return {
@@ -509,22 +511,31 @@ export async function generateOptionalSmallTalk({
   register,
   activity,
   timeLabel,
+  worldStateBlock = '',
+  recentPhaseHistory = [],
   playerName,
   flaggedWords = []
 }) {
   const systemInstruction = [
     "Tu génères une courte ouverture de bavardage optionnel (1 à 2 phrases) en français moderne quotidien à Monpazier (Dordogne).",
+    "RÈGLE TEMPORELLE ABSOLUE : Respecte STRICTEMENT le bloc [CURRENT WORLD STATE] ci-dessous (heure actuelle, phase, concert fini ou à venir). Ne parle JAMAIS au futur d'un événement déjà passé !",
     "RÈGLE STRICTE : C'est de la pratique libre (small talk). N'invente AUCUN nouvel indice d'intrigue, aucun secret, aucun rendez-vous.",
     "Reste 100% fidèle à ce que fait le personnage à cette heure-là et termine par une question légère pour faire pratiquer le joueur.",
     "Retourne STRICTEMENT ce JSON : {\"lineFr\":\"...\",\"glossary\":[{\"surface\":\"...\",\"lemma\":\"...\",\"pos\":\"...\",\"meaning\":\"...\"}]}"
   ].join(' ');
 
+  const histLine = recentPhaseHistory.length
+    ? `Échanges récents dans cette phase : ${recentPhaseHistory.map((h) => `[${h.time}] ${h.speaker}: ${h.text}`).join(' | ')}`
+    : '';
+
   const prompt = [
+    worldStateBlock || `Heure actuelle : ${timeLabel}`,
     `Personnage : ${npcName} (${npcRole}). ${personaHint || ''}`,
-    `Registre : ${register || 'vous'}. Heure : ${timeLabel}. Activité actuelle : ${activity || 'sur la place'}.`,
+    `Registre : ${register || 'vous'}. Activité actuelle : ${activity || 'sur la place'}.`,
     `Prénom du joueur : ${playerName || 'Voyageur'}.`,
+    histLine,
     flaggedWords.length ? `Si c'est naturel, glisse un de ces mots à réviser : ${flaggedWords.slice(0, 3).join(', ')}` : ''
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 
   const { data } = await generateStructuredJson({ systemInstruction, prompt, temperature: 0.7, timeoutMs: 8500 });
   return {

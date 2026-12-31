@@ -13,7 +13,7 @@
       "name": "Home · Living Room",
       "shortName": "Home",
       "subtitle": "Wednesday — Packing for tomorrow's flight to France",
-      "bgImage": "./assets/scenes/prologue_home.webp?v=8",
+      "bgImage": "./assets/scenes/prologue_home.webp?v=9",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -21,8 +21,8 @@
       "maxZoom": 1.5,
       "scaleYMin": 340,
       "scaleYMax": 725,
-      "heightMin": 122,
-      "heightMax": 190,
+      "heightMin": 195,
+      "heightMax": 295,
       "mapPin": {
         "x": 28,
         "y": 54
@@ -139,14 +139,15 @@
           "requiresFlag": "prologue_resolved",
           "minMinutes": 1140
         }
-      ]
+      ],
+      "moveSpeedMultiplier": 1.15
     },
     "cafe": {
       "id": "cafe",
       "name": "The Corner Roast · Coffee Shop",
       "shortName": "Coffee Shop",
       "subtitle": "Wednesday — Last morning coffee before France",
-      "bgImage": "./assets/scenes/prologue_cafe.webp?v=8",
+      "bgImage": "./assets/scenes/prologue_cafe.webp?v=9",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -154,8 +155,8 @@
       "maxZoom": 1.5,
       "scaleYMin": 295,
       "scaleYMax": 720,
-      "heightMin": 118,
-      "heightMax": 188,
+      "heightMin": 190,
+      "heightMax": 290,
       "mapPin": {
         "x": 72,
         "y": 46
@@ -270,7 +271,8 @@
           "y": 455,
           "description": "Warm almond croissants and scones. Not quite a Dordogne boulangerie yet, though Sam swears they hold their own."
         }
-      ]
+      ],
+      "moveSpeedMultiplier": 1.15
     }
   },
   "zones": [
@@ -301,7 +303,7 @@
       "voiceName": "en-US-Chirp3-HD-Kore",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/hannah_idle.webp?v=8"
+        "idle": "./assets/sprites/hannah_idle.webp?v=9"
       },
       "scenesByFlag": [
         {
@@ -339,7 +341,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Vindemiatrix",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/sylvie_idle.webp?v=8"
+        "idle": "./assets/sprites/sylvie_idle.webp?v=9"
       },
       "scenesByFlag": [
         {
@@ -369,7 +371,7 @@
       "voiceName": "en-US-Chirp3-HD-Puck",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/sam_idle.webp?v=8"
+        "idle": "./assets/sprites/sam_idle.webp?v=9"
       },
       "sceneKey": "sam_cafe",
       "schedule": [
@@ -403,7 +405,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Aoede",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/camille_idle.webp?v=8"
+        "idle": "./assets/sprites/camille_idle.webp?v=9"
       },
       "scenesByFlag": [
         {

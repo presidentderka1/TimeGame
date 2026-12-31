@@ -3,7 +3,7 @@
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 7;
+export const SCHEMA_VERSION = 8;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -17,7 +17,10 @@ export const CAUSAL_FLAGS = [
   'elodie_first_awkward',
   'elodie_warm_intro',
   'elodie_impressed_poetry',
-  'invited_to_soiree'
+  'invited_to_soiree',
+  'concert_attended',
+  'saw_julien_encore',
+  'ch1_evening_complete'
 ];
 
 export function getActiveProfileId() {
@@ -32,7 +35,7 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v7`;
+  return `timegame_save_${profileId}_v8`;
 }
 
 export function createFreshPrologueDay() {
@@ -50,7 +53,8 @@ export function createFreshPrologueDay() {
     npcMoods: { hannah: 'warm', sylvie: 'warm', sam: 'warm', camille: 'warm' },
     npcRapport: { hannah: 0, sylvie: 0, sam: 0, camille: 0 },
     completedScenes: {},
-    heardEavesdrops: {}
+    heardEavesdrops: {},
+    triggeredEvents: []
   };
 }
 
@@ -77,7 +81,8 @@ export function createFreshMonpazierDay() {
       henri: 0, julien: 0, sabine: 0, marc: 0, nadia: 0
     },
     completedScenes: {},
-    heardEavesdrops: {}
+    heardEavesdrops: {},
+    triggeredEvents: []
   };
 }
 
@@ -158,7 +163,8 @@ export function hydrateSave(raw, profileId = 'profile_1') {
       npcMoods: { ...freshDay.npcMoods, ...(rawDay.npcMoods || {}) },
       npcRapport: { ...freshDay.npcRapport, ...(rawDay.npcRapport || {}) },
       completedScenes: { ...(rawDay.completedScenes || {}) },
-      heardEavesdrops: { ...(rawDay.heardEavesdrops || {}) }
+      heardEavesdrops: { ...(rawDay.heardEavesdrops || {}) },
+      triggeredEvents: Array.isArray(rawDay.triggeredEvents) ? rawDay.triggeredEvents : []
     },
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
     sealedPrologueBookmarks: Array.isArray(raw.sealedPrologueBookmarks) ? raw.sealedPrologueBookmarks : []
@@ -170,7 +176,8 @@ export function loadProfile(profileId) {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
       // Seamless migration from v6/v5/v4: preserves name, phonetic override, vocab, XP, and act!
-      const prev = localStorage.getItem(`timegame_save_${profileId}_v5`) ||
+      const prev = localStorage.getItem(`timegame_save_${profileId}_v7`) ||
+                   localStorage.getItem(`timegame_save_${profileId}_v5`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v4`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v3`);
       if (prev) {
@@ -354,6 +361,16 @@ export function transitionPrologueToMonpazier(state) {
   state.day = createFreshMonpazierDay();
   state.bookmarks = [];
   createBookmark(state, 'Arrivée Place des Cornières (Jeudi matin)', true);
+  saveProfile(state);
+  return profile;
+}
+
+
+export function lockChapter1AndSleep(state) {
+  const profile = computeFrenchProfile(state);
+  state.chapterCompleted.chapter1 = true;
+  state.chapterCompleted.chapter1EndedWithSoiree = Boolean(state.day?.dayFlags?.invited_to_soiree);
+  state.day.dayFlags.chapter1_slept = true;
   saveProfile(state);
   return profile;
 }

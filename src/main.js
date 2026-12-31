@@ -15,6 +15,7 @@ import {
   hasItem,
   addMemoryNote,
   transitionPrologueToMonpazier,
+  lockChapter1AndSleep,
   resetToPrologue,
   hasMemory,
   getTierInfo,
@@ -39,7 +40,7 @@ import {
   runApiDiagnostics
 } from './api.js';
 import { AudioManager } from './audio.js';
-import { formatClock, getTimeBand, getTimeBandLabelFr } from './clock.js';
+import { formatClock, getTimeBand, getTimeBandLabelFr, deriveWorldPhase } from './clock.js';
 import { renderTappableFrench, resolveTokenDefinition, flagWord } from './vocab.js';
 import { DialogueController } from './dialogue.js';
 import { PaintedMonpazierEngine, getNpcScheduleInWorld } from './painted_world.js';
@@ -74,6 +75,13 @@ const dialogue = new DialogueController({
     audio.startAmbient(getTimeBand(state.day.clockMinutes));
   },
   onCutsceneRequested: (cutId) => handleCutsceneTrigger(cutId),
+  onWorldTimeChanged: () => evaluateWorldEvents({ silent: false }),
+  onLaunchConcert: () => launchConcertExperience(),
+  onTeleportRequested: (tp) => {
+    if (worldEngine && tp?.sceneId) {
+      worldEngine.enterScene(tp.sceneId, tp.x, tp.y, true);
+    }
+  },
   onHudRefresh: () => refreshHud(),
   onToast: (msg, kind) => showToast(msg, kind)
 });
@@ -134,10 +142,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=8'),
-    fetch('./data/prologue/scenes.json?v=8'),
-    fetch('./data/monpazier/world.json?v=8'),
-    fetch('./data/monpazier/scenes.json?v=8')
+    fetch('./data/prologue/world.json?v=9'),
+    fetch('./data/prologue/scenes.json?v=9'),
+    fetch('./data/monpazier/world.json?v=9'),
+    fetch('./data/monpazier/scenes.json?v=9')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -207,6 +215,7 @@ function resolveNpcScene(npcId) {
   if (Array.isArray(npc.scenesByFlag)) {
     for (const rule of npc.scenesByFlag) {
       if (rule.requiresFlag && !state?.day?.dayFlags?.[rule.requiresFlag]) continue;
+      if (rule.inScene && (state?.day?.sceneId || '') !== rule.inScene) continue;
       if (rule.requiresCompletedScene && !state?.day?.completedScenes?.[rule.requiresCompletedScene]) continue;
       if (rule.requiresItem && !hasItem(state, rule.requiresItem)) continue;
       if (rule.requiresMemory && !hasMemory(state, rule.requiresMemory)) continue;
@@ -257,7 +266,7 @@ function enterGameWithCurrentSlot() {
       isNpcOptionalChat: (npc) => isNpcInOptionalSmallTalkMode(npc),
       onTalkNpc: (npc) => {
         if (isNpcInOptionalSmallTalkMode(npc)) {
-          const slot = getNpcScheduleInWorld(npc, state?.day?.clockMinutes ?? 580);
+          const slot = getNpcScheduleInWorld(npc, state?.day?.clockMinutes ?? 580, state);
           dialogue.startOptionalSmallTalk(npc, slot?.activity || '', formatClock(state?.day?.clockMinutes ?? 580));
           return;
         }
@@ -277,6 +286,9 @@ function enterGameWithCurrentSlot() {
       },
       onPortalBookmark: (label) => {
         createBookmark(state, label);
+      },
+      onWorldTimeChanged: () => {
+        evaluateWorldEvents({ silent: false });
       },
       onSceneChanged: () => {
         refreshHud();
@@ -304,6 +316,7 @@ function enterGameWithCurrentSlot() {
   }
 
   applyUiLanguage(state.uiLang, false);
+  evaluateWorldEvents({ silent: true });
   audio.startAmbient(getTimeBand(state.day.clockMinutes));
   preloadPresentCastLines();
   syncSettingsUi();
@@ -366,8 +379,24 @@ function computeBreadcrumbText() {
     return 'All packed for France · Walk to 🌙 Get Some Sleep near the living room rug to turn in for the night.';
   }
 
-  // Monpazier act
+  // Monpazier act: live phase-aware whisper
   const sc = worldData.scenes[state.day.sceneId || 'place_cornieres'];
+  const ph = deriveWorldPhase(state.day.clockMinutes, state.day.dayFlags, state.day.triggeredEvents);
+  if (state.day.dayFlags?.ch1_evening_complete) {
+    return '🌙 Fin de soirée à Monpazier — Rentre à ton gîte (Rue de la Justice) pour dormir et clôturer le Chapitre 1.';
+  }
+  if (state.day.dayFlags?.invited_to_soiree && state.day.sceneId !== 'soiree_maison') {
+    return '✨ Invité à la soirée privée ! Passe par la Rue de la Justice jusqu\'à la porte en bois au fond de la rue.';
+  }
+  if (ph.concertStatus === 'concert_live' && !state.day.dayFlags?.concert_attended) {
+    return '🎻 19h30 — Le concert acoustique est EN COURS à l\'Église Saint-Dominique ! Entre dans la nef pour y assister.';
+  }
+  if (ph.concertStatus === 'pre_concert_imminent') {
+    return '🔔 19h15 — Les portes de l\'Église Saint-Dominique sont ouvertes pour le concert de 19h30 !';
+  }
+  if (ph.concertStatus === 'post_concert' && !state.day.dayFlags?.invited_to_soiree) {
+    return '🌙 Après-concert — Retrouve Élodie et les habitants sous les lanternes de Place des Cornières & du Café.';
+  }
   return sc ? `${sc.name} — ${sc.subtitle}` : 'Monpazier · Marché du jeudi';
 }
 
@@ -429,6 +458,7 @@ function openChronoModal({ guidedTargetId = null } = {}) {
       audio.playTimeRewindTransitionSfx();
       playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
         jumpForwardToBookmark(state, bm.id);
+        evaluateWorldEvents({ silent: true });
         if (worldEngine) {
           const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
           worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
@@ -444,6 +474,7 @@ function openChronoModal({ guidedTargetId = null } = {}) {
       audio.playTimeRewindTransitionSfx();
       playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
         rewindToBookmark(state, bm.id);
+        evaluateWorldEvents({ silent: true });
         if (worldEngine) {
           const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
           worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
@@ -460,6 +491,60 @@ function openChronoModal({ guidedTargetId = null } = {}) {
     }
   });
   openModal('modal-timeline');
+}
+
+
+// ==================== CENTRALIZED CLOCKWORK EVENT & CONCERT RUNNER ====================
+function evaluateWorldEvents({ silent = false } = {}) {
+  if (!state || !worldData || state.act !== 'monpazier') return;
+  const events = worldData.worldEvents || [];
+  if (!events.length) return;
+  if (!Array.isArray(state.day.triggeredEvents)) state.day.triggeredEvents = [];
+
+  const curMin = Number(state.day.clockMinutes) || 580;
+  let firedAny = false;
+  let playBell = false;
+  let lastToast = '';
+
+  // Threshold sweep (currentMinutes >= triggerMinutes) so room transitions, dialogue jumps, or time skips NEVER skip events!
+  for (const ev of events) {
+    if (curMin < ev.triggerMinutes) continue;
+    if (state.day.triggeredEvents.includes(ev.id)) continue;
+
+    // Optional gate check with clear debug logging (mandatory clockwork events have no requiresFlag so they NEVER deadlock!)
+    if (ev.requiresFlag && !state.day.dayFlags?.[ev.requiresFlag]) {
+      console.debug(`[WorldEvents] Event '${ev.id}' waiting on missing flag '${ev.requiresFlag}' at ${formatClock(curMin)}`);
+      continue;
+    }
+
+    state.day.triggeredEvents.push(ev.id);
+    firedAny = true;
+    if (ev.bell) playBell = true;
+    if (ev.toast) lastToast = ev.toast;
+    if (ev.bookmarkLabel && !silent) {
+      createBookmark(state, ev.bookmarkLabel, false);
+    }
+    console.debug(`[WorldEvents] Triggered '${ev.id}' at ${formatClock(curMin)} (threshold ${ev.triggerMinutes})`);
+  }
+
+  if (firedAny) {
+    saveProfile(state);
+    if (!silent) {
+      if (playBell) audio.playChurchBellSfx();
+      if (lastToast) showToast(lastToast, 'memory');
+    }
+  }
+}
+
+function launchConcertExperience() {
+  if (!state || !scenesData?.concert_saint_dominique) return;
+  if (state.day.clockMinutes < 1170) {
+    state.day.clockMinutes = 1170;
+    saveProfile(state);
+  }
+  evaluateWorldEvents({ silent: true });
+  audio.startAmbient('concert');
+  dialogue.startScene(scenesData.concert_saint_dominique);
 }
 
 function handleCutsceneTrigger(cutId) {
@@ -560,6 +645,10 @@ function handleHotspot(hs) {
     openSmartTimeSkipModal();
     return;
   }
+  if (hs.action === 'start_concert') {
+    launchConcertExperience();
+    return;
+  }
   if (hs.addsItem) {
     const got = addItem(state, hs.addsItem);
     if (got) {
@@ -602,7 +691,7 @@ function openSmartTimeSkipModal() {
           <span class="btn-mini-gold">Avancer ⏩</span>
         </button>
       `).join('')
-    : '<p class="modal-intro">Tu as atteint la fin de la tranche Matin/Midi du Pass 1 (14h30+). Rembobine (⏳ Chrono) pour explorer les autres événements en parallèle !</p>';
+    : '<p class="modal-intro">Il est déjà tard dans la soirée ! Rentre à ton gîte Rue de la Justice pour dormir, ou ouvre ⏳ Chrono pour rembobiner plus tôt dans la journée.</p>';
 
   bodyEl.innerHTML = `
     <p class="modal-intro">Choisis directement le prochain créneau qui t'intéresse au lieu d'attendre minute par minute :</p>
@@ -651,8 +740,9 @@ function openPrologueSleepConfirmModal() {
 
 function advanceClockMinutes(mins) {
   if (!state) return;
-  state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + mins);
+  state.day.clockMinutes = Math.min(23 * 60 + 50, state.day.clockMinutes + mins);
   saveProfile(state);
+  evaluateWorldEvents({ silent: false });
   audio.playSfx('tap');
   audio.startAmbient(getTimeBand(state.day.clockMinutes));
   if (worldEngine) worldEngine.syncSchedules(false);
@@ -671,6 +761,7 @@ function jumpTimeBand(targetMinutes, label) {
   const sc = worldData.scenes[state.day.sceneId || worldData.startSceneId];
   createBookmark(state, `${label} · ${sc?.shortName || 'Monpazier'}`);
   saveProfile(state);
+  evaluateWorldEvents({ silent: false });
   audio.playSfx('tap');
   audio.startAmbient(getTimeBand(targetMinutes));
   if (worldEngine) worldEngine.syncSchedules(false);
@@ -732,8 +823,16 @@ function openGiteReportModal() {
   const bodyEl = document.getElementById('sleep-modal-body');
   if (!titleEl || !bodyEl) return;
   const profile = computeFrenchProfile(state);
+  const canSleep = (state.day.clockMinutes >= 1245) || Boolean(state.day.dayFlags?.ch1_evening_complete);
+  const gotSoiree = Boolean(state.day.dayFlags?.invited_to_soiree);
 
-  titleEl.textContent = '🏠 Ton Gîte à Monpazier · Bilan du jeudi';
+  titleEl.textContent = canSleep ? '🏠 Ton Gîte · Fin du Jeudi à Monpazier' : '🏠 Ton Gîte à Monpazier · Bilan du jeudi';
+  const sleepHint = !canSleep
+    ? `<p class="modal-intro">La journée ne fait que commencer ! Profite du marché, des ruelles et du concert de 19h30 à l'Église Saint-Dominique avant de venir dormir ce soir.</p>`
+    : gotSoiree
+    ? `<div class="memory-card"><div class="memory-card-title">✨ Une soirée inoubliable sous les guirlandes</div><div class="memory-card-body">Tu as navigué toute la journée à Monpazier et terminé la soirée en petit comité. <strong>Attention :</strong> dormir clôt définitivement le Chapitre 1 et scelle ce jeudi derrière la barrière du sommeil.</div></div>`
+    : `<div class="memory-card"><div class="memory-card-title">⏳ Dormir maintenant ou rembobiner ?</div><div class="memory-card-body">Tu peux dormir pour clôturer le Chapitre 1 tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono</strong> pour rembobiner plus tôt dans la journée et découvrir si la soirée pouvait encore mieux tourner !</div></div>`;
+
   bodyEl.innerHTML = `
     <div class="profile-report">
       <div class="report-hero">
@@ -747,13 +846,42 @@ function openGiteReportModal() {
         <div class="stat-tile"><div class="stat-tile-val">${state.rewindCount || 0}</div><div class="stat-tile-lbl">Retours en arrière</div></div>
         <div class="stat-tile"><div class="stat-tile-val">${state.memoryNotes.length}</div><div class="stat-tile-lbl">Notes de mémoire</div></div>
       </div>
-      <p class="modal-intro">Le Chapitre 1 complet (toute la journée de jeudi à Monpazier, les sorties en coin sous les arcades, le cast complet et la musique) sera notre prochaine étape !</p>
+      ${sleepHint}
       <div class="modal-actions-end">
-        <button class="btn-primary" id="btn-gite-close">Retourner sur la place</button>
+        <button class="btn-secondary" id="btn-gite-close">Continuer à explorer</button>
+        ${canSleep ? '<button class="btn-primary" id="btn-gite-sleep-ch1">🌙 Dormir &amp; Clôturer le Chapitre 1</button>' : ''}
       </div>
     </div>
   `;
   bodyEl.querySelector('#btn-gite-close')?.addEventListener('click', () => closeModal('modal-sleep'));
+  bodyEl.querySelector('#btn-gite-sleep-ch1')?.addEventListener('click', () => {
+    const finalProfile = lockChapter1AndSleep(state);
+    audio.playSfx('best');
+    titleEl.textContent = '🌟 Chapitre 1 Terminé — Vendredi matin…';
+    bodyEl.innerHTML = `
+      <div class="profile-report">
+        <div class="report-hero">
+          <div style="font-size:0.76rem;color:#6be0a4;font-weight:700;text-transform:uppercase;">Chapitre 1 verrouillé par le sommeil ✓</div>
+          <div class="report-level">${escapeHtml(finalProfile.cefr)}</div>
+          <p style="margin:6px 0 0;font-size:0.9rem;line-height:1.5;">
+            ${gotSoiree
+              ? 'Tu t'endors sous les toits de Monpazier avec le sourire et un rendez-vous demain matin sous les arcades. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !'
+              : 'Tu t'endors paisiblement dans ton gîte de Monpazier. Jeudi est désormais verrouillé derrière ton sommeil — tu peux encore rejouer depuis un nouveau profil ou attendre le Chapitre 2 !'}
+          </p>
+        </div>
+        <div class="report-stats-grid">
+          <div class="stat-tile"><div class="stat-tile-val">🎧 ×${state.bestListenStreak || 0}</div><div class="stat-tile-lbl">Meilleure série audio</div></div>
+          <div class="stat-tile"><div class="stat-tile-val">${Object.values(state.flaggedVocab || {}).filter((v) => v.mastered).length}</div><div class="stat-tile-lbl">Mots maîtrisés (3/3)</div></div>
+          <div class="stat-tile"><div class="stat-tile-val">${state.linguisticXp} XP</div><div class="stat-tile-lbl">XP Linguistique</div></div>
+          <div class="stat-tile"><div class="stat-tile-val">${state.rewindCount || 0}</div><div class="stat-tile-lbl">Allers-retours montre</div></div>
+        </div>
+        <div class="modal-actions-end">
+          <button class="btn-primary" id="btn-ch1-done-close">Rester en mode balade libre</button>
+        </div>
+      </div>
+    `;
+    bodyEl.querySelector('#btn-ch1-done-close')?.addEventListener('click', () => closeModal('modal-sleep'));
+  });
   openModal('modal-sleep');
 }
 
@@ -989,8 +1117,8 @@ function bindGlobalUi() {
   document.getElementById('btn-wait-30')?.addEventListener('click', () => state?.act === 'monpazier' ? openSmartTimeSkipModal() : advanceClockMinutes(30));
   document.getElementById('btn-time-morning')?.addEventListener('click', () => jumpTimeBand(580, 'Matin au marché'));
   document.getElementById('btn-time-afternoon')?.addEventListener('click', () => jumpTimeBand(840, 'Après-midi en terrasse'));
-  document.getElementById('btn-time-sunset')?.addEventListener('click', () => jumpTimeBand(1110, 'Heure dorée'));
-  document.getElementById('btn-time-night')?.addEventListener('click', () => jumpTimeBand(1230, 'Soirée concert'));
+  document.getElementById('btn-time-sunset')?.addEventListener('click', () => jumpTimeBand(1160, '19h20 · Concert St-Dominique'));
+  document.getElementById('btn-time-night')?.addEventListener('click', () => jumpTimeBand(1250, '20h50 · Après-concert'));
 
   // HUD Modals
   document.getElementById('btn-hud-map')?.addEventListener('click', () => {

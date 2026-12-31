@@ -9,6 +9,7 @@ import {
   getGeminiKey
 } from './api.js';
 import { renderPortrait } from './art.js';
+import { deriveWorldPhase } from './clock.js';
 import {
   renderTappableFrench,
   recordCleanEncounters,
@@ -78,7 +79,7 @@ function shuffleArray(arr) {
 }
 
 export class DialogueController {
-  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onCutsceneRequested, onHudRefresh, onToast }) {
+  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onCutsceneRequested, onWorldTimeChanged, onLaunchConcert, onTeleportRequested, onHudRefresh, onToast }) {
     this.audio = audio;
     this.getState = getState;
     this.getWorldData = getWorldData;
@@ -86,6 +87,12 @@ export class DialogueController {
     this.onOpenJournal = onOpenJournal;
     this.onSceneFinished = onSceneFinished;
     this.onCutsceneRequested = onCutsceneRequested;
+    this.onWorldTimeChanged = onWorldTimeChanged;
+    this.onLaunchConcert = onLaunchConcert;
+    this.onTeleportRequested = onTeleportRequested;
+    this.pendingLaunchConcert = false;
+    this.pendingTeleport = null;
+    this.sceneScore = 0;
     this.pendingCutscene = null;
     this.currentLineLang = 'fr-FR';
     this.onHudRefresh = onHudRefresh;
@@ -160,6 +167,9 @@ export class DialogueController {
     this.currentScene = scene;
     this.currentEavesdrop = null;
     this.pendingCutscene = null;
+    this.pendingLaunchConcert = false;
+    this.pendingTeleport = null;
+    this.sceneScore = 0;
     this.inputLocked = false;
 
     this.hideNuanceCoach();
@@ -293,6 +303,9 @@ export class DialogueController {
     this.currentScene = null;
     this.currentEavesdrop = null;
     this.pendingCutscene = null;
+    this.pendingLaunchConcert = false;
+    this.pendingTeleport = null;
+    this.sceneScore = 0;
     this.inputLocked = false;
 
     this.hideNuanceCoach();
@@ -327,6 +340,11 @@ export class DialogueController {
 
     if (getGeminiKey()) {
       try {
+        const phaseInfo = deriveWorldPhase(st?.day?.clockMinutes ?? 580, st?.day?.dayFlags, st?.day?.triggeredEvents);
+        // Filter recent log to only same-phase entries so stale morning/pre-concert turns never bleed into 22:00 chat!
+        const recentPhaseHistory = (st.dialogueLog || [])
+          .filter((h) => h.npcId === npc.id && (!h.worldPhase || h.worldPhase === phaseInfo.phase))
+          .slice(0, 3);
         const res = await generateOptionalSmallTalk({
           npcName: npc.name,
           npcRole: npc.role,
@@ -334,6 +352,8 @@ export class DialogueController {
           register: npc.register || 'vous',
           activity,
           timeLabel,
+          worldStateBlock: phaseInfo.stateBlock,
+          recentPhaseHistory,
           playerName: st.displayName,
           flaggedWords: getActiveFlaggedWords(st, 4)
         });
@@ -344,17 +364,28 @@ export class DialogueController {
         // Clean offline fallback
       }
     } else {
-      const offlinePrompts = [
-        `Tu profites bien de ton jeudi à Monpazier, ${st.displayName || ''} ? Qu'est-ce qui te plaît le plus ici ?`,
-        `Avec ce beau soleil sur la bastide, c'est agréable de flâner un peu ! Tu as déjà goûté les spécialités du Périgord ?`,
-        `Ça fait plaisir de te recroiser ! Tu penses faire quoi en attendant le concert de ce soir ?`
-      ];
+      const phaseInfo = deriveWorldPhase(st?.day?.clockMinutes ?? 580, st?.day?.dayFlags, st?.day?.triggeredEvents);
+      const offlinePrompts = phaseInfo.concertStatus === 'post_concert'
+        ? [
+            `Quelle belle soirée après ce concert à Saint-Dominique, ${st.displayName || ''} ! Tu as aimé la musique ?`,
+            `L'ambiance sur la place sous les lanternes est magique ce soir, non ?`
+          ]
+        : phaseInfo.concertStatus === 'concert_live'
+        ? [
+            `Le concert vient de commencer à Saint-Dominique ! Tu vas écouter le trio ?`
+          ]
+        : [
+            `Tu profites bien de ton jeudi à Monpazier, ${st.displayName || ''} ? Qu'est-ce qui te plaît le plus ici ?`,
+            `Avec ce beau soleil sur la bastide, c'est agréable de flâner un peu ! Tu as déjà goûté les spécialités du Périgord ?`,
+            `Ça fait plaisir de te recroiser ! Tu comptes aller au concert de 19h30 ce soir ?`
+          ];
       openingFr = offlinePrompts[Math.floor(Math.random() * offlinePrompts.length)];
     }
 
     if (myConv !== this.conversationId || !this.active) return;
     this.presentAudioFirstLine(npc, openingFr, glossary, false, 'fr-FR');
-    pushDialogueLog(st, { speaker: `${npc.name} (☕)`, npcId: npc.id, lang: 'fr-FR', text: openingFr, isPlayer: false, isEavesdrop: false });
+    const curPhase = deriveWorldPhase(st?.day?.clockMinutes ?? 580, st?.day?.dayFlags, st?.day?.triggeredEvents).phase;
+    pushDialogueLog(st, { speaker: `${npc.name} (☕)`, npcId: npc.id, lang: 'fr-FR', worldPhase: curPhase, text: openingFr, isPlayer: false, isEavesdrop: false });
 
     if (area) {
       area.innerHTML = '';
@@ -406,10 +437,15 @@ export class DialogueController {
 
     // Apply node-level flags / memories immediately on reaching the node
     if (node.setsFlag) st.day.dayFlags[node.setsFlag] = true;
+    if (node.causalFlag) propagateButterflyChange(st, node.causalFlag, true);
     if (typeof node.setClockMinutes === 'number') {
       st.day.clockMinutes = node.setClockMinutes;
       saveProfile(st);
+      if (this.onWorldTimeChanged) this.onWorldTimeChanged();
       if (this.onHudRefresh) this.onHudRefresh();
+    }
+    if (node.afterSceneTeleport) {
+      this.pendingTeleport = node.afterSceneTeleport;
     }
     if (node.triggerCutscene) {
       this.pendingCutscene = node.triggerCutscene;
@@ -711,6 +747,8 @@ export class DialogueController {
         });
 
         if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
+        if (typeof choice.sceneScoreDelta === 'number') this.sceneScore += choice.sceneScoreDelta;
+        if (choice.launchConcert) this.pendingLaunchConcert = true;
         if (choice.causalFlag) {
           const rippled = propagateButterflyChange(st, choice.causalFlag, true);
           if (rippled > 0 && this.onToast) {
@@ -992,8 +1030,8 @@ export class DialogueController {
       }
       const wordCount = (playerText || '').trim().split(/\s+/).filter(Boolean).length;
       const offlineTier = wordCount >= 3 ? 'best' : 'good';
-      if (offlineTier === 'best') st.calibration.nuanceBest += 1;
-      else st.calibration.nuanceGood += 1;
+      if (offlineTier === 'best') { st.calibration.nuanceBest += 1; this.sceneScore += 2; }
+      else { st.calibration.nuanceGood += 1; this.sceneScore += 1; }
       this.showNuanceCoach({
         tier: offlineTier,
         why: offlineTier === 'best'
@@ -1010,6 +1048,7 @@ export class DialogueController {
     }
 
     try {
+      const phaseInfo = deriveWorldPhase(st?.day?.clockMinutes ?? 580, st?.day?.dayFlags, st?.day?.triggeredEvents);
       const ev = await evaluateSpokenOrTypedReply({
         npcName: npc.name,
         npcRole: npc.role,
@@ -1017,11 +1056,14 @@ export class DialogueController {
         npcLastLine: npcLineFr,
         playerText,
         sceneContext,
+        worldStateBlock: phaseInfo.stateBlock,
         flaggedWords: getActiveFlaggedWords(st, 5)
       });
       if (myConv !== this.conversationId || !this.active) return;
 
       this.audio.playSfx(ev.tier);
+      if (ev.tier === 'best') this.sceneScore += 2;
+      else if (ev.tier === 'good') this.sceneScore += 1;
       addLinguisticXp(st, ev.tier === 'best' ? 24 : ev.tier === 'good' ? 16 : 10);
       if (isCalibrationPoint) {
         st.calibration.openEvaluations.push({
@@ -1163,7 +1205,29 @@ export class DialogueController {
     btn.addEventListener('click', () => {
       if (!node.end) {
         if (!String(lineLang || 'fr-FR').startsWith('en')) this.recordTurnCompletion(false);
-        this.showNode(node.next);
+        let targetNode = node.next;
+        if (node.branchByFlag) {
+          const bf = node.branchByFlag;
+          targetNode = st?.day?.dayFlags?.[bf.flag] ? bf.ifTrue : bf.ifFalse;
+        } else if (node.branchByConvergence) {
+          const bc = node.branchByConvergence;
+          const flags = st?.day?.dayFlags || {};
+          if (bc.marcCrashFlag && flags[bc.marcCrashFlag]) {
+            targetNode = bc.marcCrashNode;
+          } else {
+            let total = this.sceneScore || 0;
+            if (flags.returned_julien_capo) total += 2;
+            if (flags.helped_henri_delivery) total += 2;
+            if (flags.bought_cabecou) total += 2;
+            if (flags.elodie_warm_intro) total += 1;
+            if (flags.elodie_impressed_poetry) total += 2;
+            if (flags.concert_attended) total += 2;
+            if (flags.elodie_first_awkward) total -= 2;
+            console.debug('[Chapter1 Convergence]', { sceneScore: this.sceneScore, total, needed: bc.minScore });
+            targetNode = total >= (bc.minScore || 7) ? bc.winNode : bc.almostNode;
+          }
+        }
+        this.showNode(targetNode);
       } else {
         if (!String(lineLang || 'fr-FR').startsWith('en')) this.recordTurnCompletion(false);
         this.finishScene();
@@ -1186,7 +1250,8 @@ export class DialogueController {
         }
       }
       if (scene.advancesMinutes) {
-        st.day.clockMinutes = Math.min(22 * 60 + 30, st.day.clockMinutes + scene.advancesMinutes);
+        st.day.clockMinutes = Math.min(23 * 60 + 50, st.day.clockMinutes + scene.advancesMinutes);
+        if (this.onWorldTimeChanged) this.onWorldTimeChanged();
       }
       if (scene.forceClockMinAtLeast && st.day.clockMinutes < scene.forceClockMinAtLeast) {
         st.day.clockMinutes = scene.forceClockMinAtLeast;
@@ -1206,11 +1271,20 @@ export class DialogueController {
     this.active = false;
     this.pendingOpenCallback = null;
     const cut = this.pendingCutscene;
+    const doConcert = this.pendingLaunchConcert;
+    const tp = this.pendingTeleport;
     this.pendingCutscene = null;
+    this.pendingLaunchConcert = false;
+    this.pendingTeleport = null;
     document.getElementById('dialogue-overlay')?.classList.add('hidden');
+    if (tp && this.onTeleportRequested) {
+      this.onTeleportRequested(tp);
+    }
     if (this.onSceneFinished) this.onSceneFinished(completed);
     if (cut && this.onCutsceneRequested) {
       this.onCutsceneRequested(cut);
+    } else if (doConcert && this.onLaunchConcert) {
+      this.onLaunchConcert();
     }
   }
 }
