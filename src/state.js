@@ -20,7 +20,9 @@ export const CAUSAL_FLAGS = [
   'invited_to_soiree',
   'concert_attended',
   'saw_julien_encore',
-  'ch1_evening_complete'
+  'ch1_evening_complete',
+  'impressed_talia',
+  'talia_unimpressed'
 ];
 
 export function getActiveProfileId() {
@@ -74,11 +76,11 @@ export function createFreshMonpazierDay() {
     npcMoods: {
       elodie: 'warm', claire: 'warm', benoit: 'warm', lucas: 'warm',
       mathilde: 'warm', henri: 'warm', julien: 'warm', sabine: 'warm',
-      marc: 'neutral', nadia: 'warm'
+      marc: 'neutral', nadia: 'warm', talia: 'skeptical'
     },
     npcRapport: {
       elodie: 0, claire: 0, benoit: 0, lucas: 0, mathilde: 0,
-      henri: 0, julien: 0, sabine: 0, marc: 0, nadia: 0
+      henri: 0, julien: 0, sabine: 0, marc: 0, nadia: 0, talia: 0
     },
     completedScenes: {},
     heardEavesdrops: {},

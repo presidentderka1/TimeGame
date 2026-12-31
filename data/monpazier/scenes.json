@@ -1669,7 +1669,9 @@
       "returned_julien_capo",
       "helped_henri_delivery",
       "bought_cabecou",
-      "elodie_impressed_poetry"
+      "elodie_impressed_poetry",
+      "impressed_talia",
+      "talia_unimpressed"
     ],
     "bookmarkLabel": "Discussion du soir avec Élodie",
     "startNode": "eb1",
@@ -1851,7 +1853,7 @@
           "text": "Élodie et Julien t'ont invité à la petite soirée en comité restreint (5–6 personnes) dans la cour privée au bout de la Rue de la Justice !",
           "source": "Élodie (Place des Cornières)"
         },
-        "text": "Écoute… Julien, Claire, Sabine et Lucas prolongent la soirée en tout petit comité dans une cour cachée au bout de la Rue de la Justice — juste cinq ou six personnes, du vin, du fromage et une guitare. Tu voudrais venir avec nous, {PLAYER} ?",
+        "text": "Écoute… Talia vient de me jurer que tu étais génial, et Julien, Claire, Sabine et Lucas prolongent la soirée en tout petit comité dans une cour cachée au bout de la Rue de la Justice — juste quelques amis, du vin, du fromage et une guitare. Tu voudrais venir avec nous, {PLAYER} ?",
         "choices": [
           {
             "tier": "best",
@@ -1929,6 +1931,286 @@
       "esa1": {
         "mood": "warm",
         "text": "Bonne nuit {PLAYER}… Ton gîte est juste à deux pas Rue de la Justice. À demain matin sous les arcades !",
+        "end": true
+      }
+    }
+  },
+  "talia_morning_market": {
+    "id": "talia_morning_market",
+    "npcId": "talia",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Rencontre avec Talia (Marché)",
+    "startNode": "tm1",
+    "nodes": {
+      "tm1": {
+        "mood": "skeptical",
+        "text": "Tiens… tu dois être {PLAYER}, le voyageur américain qui a failli faire tomber son café devant Élodie ! Moi c'est Talia, je voyage avec elle cette semaine. Alors, dis-moi franchement : tu es venu à Monpazier juste pour cocher un « joli village » sur Instagram, ou tu t'intéresses vraiment à l'endroit ?",
+        "glossary": [
+          {
+            "surface": "cocher",
+            "lemma": "cocher",
+            "pos": "verbe",
+            "meaning": "to check off (a list)",
+            "note": "Cocher une case = to check a box."
+          },
+          {
+            "surface": "l'endroit",
+            "lemma": "endroit",
+            "pos": "nom m.",
+            "meaning": "the place / spot",
+            "note": "Very common natural French word."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Haha, pris en flagrant délit ! Pas d'Instagram pour moi — je préfère prendre le temps de parler aux artisans et me perdre dans les vieux carreyrous.",
+            "why": "Playful, self-aware, and genuinely curious ('pris en flagrant délit' = caught red-handed!) — Talia immediately warms up!",
+            "setsFlag": "impressed_talia",
+            "causalFlag": "impressed_talia",
+            "next": "tm2_impressed"
+          },
+          {
+            "tier": "good",
+            "text": "Enchanté Talia ! J'essaie surtout de pratiquer mon français pour de vrai et de découvrir la Dordogne.",
+            "why": "Honest and polite — Talia respects the sincerity, though she's still reserving her full verdict.",
+            "next": "tm2_neutral"
+          },
+          {
+            "tier": "bad",
+            "text": "Honnêtement, j'ai surtout suivi Élodie parce qu'elle avait l'air sympa — le reste du village, on verra.",
+            "why": "Saying you don't care about the village and only followed her best friend raises every protective alarm Talia has!",
+            "setsFlag": "talia_unimpressed",
+            "causalFlag": "talia_unimpressed",
+            "next": "tm2_unimpressed"
+          }
+        ]
+      },
+      "tm2_impressed": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_talia_impressed",
+          "title": "Tu as marqué de gros points auprès de Talia !",
+          "text": "Talia a adoré ton humour et ta vraie curiosité pour Monpazier — elle compte bien glisser un très bon mot à Élodie et Julien pour ce soir.",
+          "source": "Talia (Place des Cornières)"
+        },
+        "text": "Aha ! Là, tu marques des points, {PLAYER} ! Les vrais trésors ici, c'est les gens sous la Halle et la lumière dans les ruelles. Continue comme ça aujourd'hui, et je glisserai un très bon mot à Élodie ce soir !",
+        "end": true
+      },
+      "tm2_neutral": {
+        "mood": "warm",
+        "text": "Pas mal comme réponse ! On verra si tu tiens le rythme jusqu'au concert de 19h30… Passe me recroiser au café vers midi ou Rue Notre-Dame cet après-midi !",
+        "end": true
+      },
+      "tm2_unimpressed": {
+        "mood": "annoyed",
+        "text": "Eh bien, au moins tu es direct… mais à ta place, je prendrais quand même le temps de découvrir les habitants avant ce soir. À plus tard.",
+        "end": true
+      }
+    }
+  },
+  "talia_midday_cafe_test": {
+    "id": "talia_midday_cafe_test",
+    "npcId": "talia",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Déjeuner au Café avec Talia",
+    "startNode": "tmc1",
+    "nodes": {
+      "tmc1": {
+        "mood": "skeptical",
+        "text": "Re-bonjour {PLAYER} ! Alors, tu as déjà découvert des coins sympas en dehors de la grande place, ou tu tournes en rond ?",
+        "choices": [
+          {
+            "tier": "best",
+            "isMemoryChoice": true,
+            "requiresMemory": "mem_talia_gatekeeper",
+            "text": "J'ai adoré la lumière dans le Carreyrou et les petites boutiques Rue Notre-Dame — c'est loin des clichés touristiques.",
+            "why": "Specific, observant, and right up Talia's alley as a photographer!",
+            "setsFlag": "impressed_talia",
+            "causalFlag": "impressed_talia",
+            "next": "tmc2_win"
+          },
+          {
+            "tier": "best",
+            "text": "Je viens de faire le tour jusqu'à la Porte Notre-Dame et Rue Saint-Jacques — on dirait un décor de cinéma à chaque coin de rue.",
+            "why": "Warm, observant, and visual — speaks directly to her photographer's eye!",
+            "setsFlag": "impressed_talia",
+            "causalFlag": "impressed_talia",
+            "next": "tmc2_win"
+          },
+          {
+            "tier": "good",
+            "text": "J'ai un peu marché dans les rues autour, c'est vraiment joli.",
+            "why": "Friendly and polite, just a bit vague for someone as observant as Talia.",
+            "next": "tmc2_ok"
+          },
+          {
+            "tier": "bad",
+            "text": "Franchement tout se ressemble un peu ici, c'est que de la pierre beige.",
+            "why": "Calling medieval Périgord honey limestone 'all the same beige stone' in front of a photographer is a quick way to lose her!",
+            "setsFlag": "talia_unimpressed",
+            "causalFlag": "talia_unimpressed",
+            "next": "tmc2_bad"
+          }
+        ]
+      },
+      "tmc2_win": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_talia_impressed",
+          "title": "Tu as marqué de gros points auprès de Talia !",
+          "text": "Talia a adoré ton regard sur Monpazier et ton aisance en français — elle te soutient totalement pour la soirée privée.",
+          "source": "Talia (Café des Cornières)"
+        },
+        "text": "OK, j'avoue, tu as l'œil ! Claire avait raison : tu n'es pas un touriste comme les autres. Je valide officiellement ton entrée dans la bande pour ce soir, {PLAYER} !",
+        "end": true
+      },
+      "tmc2_ok": {
+        "mood": "neutral",
+        "text": "Mouais, va falloir faire mieux pour m'impressionner ! Passe me voir Rue Notre-Dame cet après-midi quand tu auras exploré un peu plus.",
+        "end": true
+      },
+      "tmc2_bad": {
+        "mood": "annoyed",
+        "text": "De la « pierre beige » ?! Ouh là… je crois que tu as encore du boulot avant de convaincre Élodie et moi ce soir.",
+        "end": true
+      }
+    }
+  },
+  "talia_midday_warm": {
+    "id": "talia_midday_warm",
+    "npcId": "talia",
+    "startNode": "tmw1",
+    "nodes": {
+      "tmw1": {
+        "mood": "amused",
+        "text": "Toujours aussi curieux, {PLAYER} ! J'ai déjà dit à Claire que tu avais brillamment passé mon fameux examen ce matin. On se retrouve Rue Notre-Dame ou à l'église à 19h30 !",
+        "end": true
+      }
+    }
+  },
+  "talia_afternoon_second_chance": {
+    "id": "talia_afternoon_second_chance",
+    "npcId": "talia",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Séance photo avec Talia (Rue Notre-Dame)",
+    "startNode": "tas1",
+    "nodes": {
+      "tas1": {
+        "mood": "warm",
+        "text": "Chut… ne bouge pas, la lumière sur l'arche de Saint-Dominique est parfaite ! Ah, c'est toi, {PLAYER}. Dis-moi en français : si tu devais prendre UNE seule photo de ta journée à Monpazier, tu photographierais quoi ?",
+        "openCheck": {
+          "promptFr": "Réponds à Talia en français (🎤 ou clavier — décris le moment ou le lieu qui t'a le plus plu aujourd'hui) :",
+          "sceneContext": "Talia, Élodie's sharp-witted photographer best friend, gives you a chance to impress her on Rue Notre-Dame by asking what single photo you would take of your day in Monpazier.",
+          "offlineFallbackReply": "Oh, superbe idée de cadrage ! Tu vois, quand tu parles avec sincérité comme ça, tu marques vraiment des points !",
+          "next": "tas2_win"
+        }
+      },
+      "tas2_win": {
+        "mood": "amused",
+        "setsFlag": "impressed_talia",
+        "causalFlag": "impressed_talia",
+        "addsMemory": {
+          "id": "mem_talia_impressed",
+          "title": "Tu as impressionné Talia !",
+          "text": "Votre discussion photo Rue Notre-Dame a complètement conquis Talia — elle te recommande chaudement auprès d'Élodie et Julien pour la soirée !",
+          "source": "Talia (Rue Notre-Dame)"
+        },
+        "text": "Franchement, chapeau {PLAYER} — tu as un vrai regard et ton français est super naturel ! Ne t'inquiète pas pour ce soir, je dirai à Élodie et Julien que tu mérites largement ta place parmi nous.",
+        "end": true
+      }
+    }
+  },
+  "talia_afternoon_friendly": {
+    "id": "talia_afternoon_friendly",
+    "npcId": "talia",
+    "startNode": "taf1",
+    "nodes": {
+      "taf1": {
+        "mood": "amused",
+        "text": "J'adore la lumière de l'après-midi sur la pierre de Rue Notre-Dame ! J'ai hâte d'entendre Julien jouer à 19h30 — on se retrouve dans la nef, {PLAYER} !",
+        "end": true
+      }
+    }
+  },
+  "talia_pre_concert": {
+    "id": "talia_pre_concert",
+    "npcId": "talia",
+    "startNode": "tpre1",
+    "nodes": {
+      "tpre1": {
+        "mood": "warm",
+        "text": "Bonsoir {PLAYER} ! Je garde une place juste à côté d'Élodie pour le concert de 19h30 — clique sur 🎻 devant le chœur dès que tu es prêt à écouter le trio !",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Merci Talia ! Allons écouter le concert tout de suite.",
+            "why": "Warm and appreciative — launches right into the 19:30 concert!",
+            "launchConcert": true,
+            "next": "tpre2"
+          },
+          {
+            "tier": "good",
+            "text": "J'arrive dans une petite seconde !",
+            "why": "Friendly and casual.",
+            "next": "tpre2"
+          }
+        ]
+      },
+      "tpre2": {
+        "mood": "amused",
+        "text": "Chut… les musiciens prennent place !",
+        "end": true
+      }
+    }
+  },
+  "talia_post_concert_impressed": {
+    "id": "talia_post_concert_impressed",
+    "npcId": "talia",
+    "dependsOnFlags": [
+      "impressed_talia"
+    ],
+    "startNode": "tpci1",
+    "nodes": {
+      "tpci1": {
+        "mood": "amused",
+        "text": "Incroyable ce concert à Saint-Dominique, non {PLAYER} ?! Au fait, j'ai déjà glissé à Élodie que tu avais passé mon test haut la main aujourd'hui. Va lui parler sous les lanternes — tu pars avec une sacrée avance !",
+        "glossary": [
+          {
+            "surface": "haut la main",
+            "lemma": "haut la main",
+            "pos": "expression",
+            "meaning": "hands down / with flying colors",
+            "note": "Passer un test haut la main = pass with flying colors!"
+          }
+        ],
+        "end": true
+      }
+    }
+  },
+  "talia_post_concert_skeptical": {
+    "id": "talia_post_concert_skeptical",
+    "npcId": "talia",
+    "dependsOnFlags": [
+      "impressed_talia"
+    ],
+    "startNode": "tpcs1",
+    "nodes": {
+      "tpcs1": {
+        "mood": "guarded",
+        "text": "Beau concert ce soir, hein ? Écoute, Élodie est juste là sur la place, mais entre nous… je ne te connais pas encore très bien, alors il va falloir assurer si tu veux convaincre toute la bande ce soir !",
+        "end": true
+      }
+    }
+  },
+  "talia_soiree": {
+    "id": "talia_soiree",
+    "npcId": "talia",
+    "startNode": "ts1",
+    "nodes": {
+      "ts1": {
+        "mood": "amused",
+        "text": "Bienvenue dans le club très fermé de la cour secrète, {PLAYER} ! Santé ! Franchement, c'est rare que quelqu'un passe mon examen du premier coup — profite bien de ta discussion avec Élodie sous les guirlandes !",
         "end": true
       }
     }

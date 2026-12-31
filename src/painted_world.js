@@ -44,10 +44,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=9',
-  './assets/sprites/shopper2.webp?v=9',
-  './assets/sprites/shopper3.webp?v=9',
-  './assets/sprites/shopper4.webp?v=9'
+  './assets/sprites/shopper1.webp?v=10',
+  './assets/sprites/shopper2.webp?v=10',
+  './assets/sprites/shopper3.webp?v=10',
+  './assets/sprites/shopper4.webp?v=10'
 ];
 
 export class PaintedMonpazierEngine {
@@ -90,11 +90,11 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=9',
-      './assets/sprites/hero_walk1.webp?v=9',
-      './assets/sprites/hero_walk2.webp?v=9',
-      './assets/sprites/hero_back_idle.webp?v=9',
-      './assets/sprites/hero_back_walk1.webp?v=9',
+      './assets/sprites/hero_idle.webp?v=10',
+      './assets/sprites/hero_walk1.webp?v=10',
+      './assets/sprites/hero_walk2.webp?v=10',
+      './assets/sprites/hero_back_idle.webp?v=10',
+      './assets/sprites/hero_back_walk1.webp?v=10',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -1163,18 +1163,18 @@ export class PaintedMonpazierEngine {
       if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=9'
-          : './assets/sprites/hero_back_idle.webp?v=9');
+          ? './assets/sprites/hero_back_walk1.webp?v=10'
+          : './assets/sprites/hero_back_idle.webp?v=10');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=9',
-          './assets/sprites/hero_idle.webp?v=9',
-          './assets/sprites/hero_walk2.webp?v=9'
+          './assets/sprites/hero_walk1.webp?v=10',
+          './assets/sprites/hero_idle.webp?v=10',
+          './assets/sprites/hero_walk2.webp?v=10'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=9');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=10');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);

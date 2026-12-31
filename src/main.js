@@ -142,10 +142,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=9'),
-    fetch('./data/prologue/scenes.json?v=9'),
-    fetch('./data/monpazier/world.json?v=9'),
-    fetch('./data/monpazier/scenes.json?v=9')
+    fetch('./data/prologue/world.json?v=10'),
+    fetch('./data/prologue/scenes.json?v=10'),
+    fetch('./data/monpazier/world.json?v=10'),
+    fetch('./data/monpazier/scenes.json?v=10')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -865,8 +865,8 @@ function openGiteReportModal() {
           <div class="report-level">${escapeHtml(finalProfile.cefr)}</div>
           <p style="margin:6px 0 0;font-size:0.9rem;line-height:1.5;">
             ${gotSoiree
-              ? 'Tu t'endors sous les toits de Monpazier avec le sourire et un rendez-vous demain matin sous les arcades. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !'
-              : 'Tu t'endors paisiblement dans ton gîte de Monpazier. Jeudi est désormais verrouillé derrière ton sommeil — tu peux encore rejouer depuis un nouveau profil ou attendre le Chapitre 2 !'}
+              ? "Tu t'endors sous les toits de Monpazier avec le sourire et un rendez-vous demain matin sous les arcades. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !"
+              : "Tu t'endors paisiblement dans ton gîte de Monpazier. Jeudi est désormais verrouillé derrière ton sommeil — tu peux encore rejouer depuis un nouveau profil ou attendre le Chapitre 2 !"}
           </p>
         </div>
         <div class="report-stats-grid">

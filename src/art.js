@@ -14,8 +14,8 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop 
 
   containerEl.innerHTML = '';
   const fallbackSvg = buildPortraitSvg(npcId, mood);
-  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=9`;
-  const basePath = `./assets/portraits/${npcId}.webp?v=9`;
+  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=10`;
+  const basePath = `./assets/portraits/${npcId}.webp?v=10`;
 
   const img = document.createElement('img');
   img.alt = npcId;
@@ -118,6 +118,14 @@ function buildPortraitSvg(npcId, mood = 'neutral') {
       hair: '#1e1614', hairHi: '#42312c', hairStyle: 'messy-bun',
       outfit: '#2e4e6e', collar: '#f7f0e2', scarf: '#d98f46',
       beard: 'none', glasses: false, hat: 'none', eyeColor: '#2e2018'
+    },
+    talia: {
+      name: 'Talia',
+      bgTop: '#54353a', bgBot: '#1c1216', rim: '#f5b8a4',
+      skin: '#f0c6ab', skinShade: '#d09b7c',
+      hair: '#3d2720', hairHi: '#6b4638', hairStyle: 'bob-waves',
+      outfit: '#b85c4a', collar: '#f7ece0', scarf: '#d48a78',
+      beard: 'none', glasses: false, hat: 'none', eyeColor: '#3a251c'
     }
   };
   const s = specs[npcId] || specs.claire;

@@ -1,5 +1,5 @@
 {
-  "chapterId": "monpazier_ch1_complete_v8",
+  "chapterId": "monpazier_ch1_complete_v8_1",
   "title": "Contretemps — Chapitre 1 : Un Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
@@ -51,7 +51,7 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Cœur de la bastide · Arcades sur les 4 côtés & Halle au sud",
-      "bgImage": "./assets/scenes/place_cornieres.webp?v=9",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.65,
@@ -309,7 +309,7 @@
       "name": "Rue Notre-Dame",
       "shortName": "Rue Notre-Dame",
       "subtitle": "Du coin NE de la place vers l'Église Saint-Dominique et la Porte Nord",
-      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=9",
+      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -489,7 +489,7 @@
       "name": "Porte Notre-Dame & Foirail Nord",
       "shortName": "Porte Notre-Dame",
       "subtitle": "Entrée nord de la bastide · Tour médiévale au blason de Monpazier",
-      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=9",
+      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.22,
@@ -629,7 +629,7 @@
       "name": "Café des Cornières (Bar & Arcades)",
       "shortName": "Café des Cornières",
       "subtitle": "Comptoir en zinc & terrasse fraîche sous les voûtes en pierre",
-      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=9",
+      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -771,7 +771,7 @@
       "name": "Rue Saint-Jacques & Porte Nord-Ouest",
       "shortName": "Rue Saint-Jacques",
       "subtitle": "Commerces artisanaux, fromagerie & Porte de Saint-Jacques",
-      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=9",
+      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -903,7 +903,7 @@
       "name": "Le Carreyrou (Ruelle Médiévale)",
       "shortName": "Le Carreyrou",
       "subtitle": "Raccourci pavé entre la place et Rue Notre-Dame",
-      "bgImage": "./assets/scenes/carreyrou.webp?v=9",
+      "bgImage": "./assets/scenes/carreyrou.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -1028,7 +1028,7 @@
       "name": "Rue de la Justice & Ton Gîte",
       "shortName": "Rue de la Justice",
       "subtitle": "Côté sud de la place · Porte de ton gîte (Chambre BASTIDE-1284)",
-      "bgImage": "./assets/scenes/rue_justice.webp?v=9",
+      "bgImage": "./assets/scenes/rue_justice.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -1161,7 +1161,7 @@
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Portail gothique · Arrivée par Rue Notre-Dame",
-      "bgImage": "./assets/scenes/eglise_parvis.webp?v=9",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -1313,7 +1313,7 @@
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp?v=9",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -1423,7 +1423,7 @@
       "name": "Soirée chez un ami · Salon & Cour",
       "shortName": "Cour privée",
       "subtitle": "Guirlandes dorées, vin du Périgord & petit comité",
-      "bgImage": "./assets/scenes/soiree_maison.webp?v=9",
+      "bgImage": "./assets/scenes/soiree_maison.webp?v=10",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.1,
@@ -1601,7 +1601,7 @@
       "register": "tu",
       "personaHint": "Warm, observant, witty young French art restorer visiting Monpazier for the week; loves René Char poetry, acoustic jazz, and authentic people; busy with restoration work from 10:30 until the 19:30 church concert.",
       "spriteSet": {
-        "idle": "./assets/sprites/elodie_idle.webp?v=9"
+        "idle": "./assets/sprites/elodie_idle.webp?v=10"
       },
       "sceneKey": "elodie_morning_meet",
       "scenesByFlag": [
@@ -1699,8 +1699,8 @@
       "register": "tu",
       "personaHint": "Friendly young wood-fired baker in Monpazier, knows everyone's morning routine and loves talking sourdough and village life.",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp?v=9",
-        "walk": "./assets/sprites/claire_walk1.webp?v=9"
+        "idle": "./assets/sprites/claire_idle.webp?v=10",
+        "walk": "./assets/sprites/claire_walk1.webp?v=10"
       },
       "sceneKey": "claire_boulangerie",
       "scenesByFlag": [
@@ -1796,7 +1796,7 @@
       "register": "vous",
       "personaHint": "Proud veteran Périgord mushroom forager, protective of his secret woods, generous with polite newcomers.",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp?v=9"
+        "idle": "./assets/sprites/benoit_idle.webp?v=10"
       },
       "sceneKey": "benoit_market",
       "scenesByFlag": [
@@ -1863,7 +1863,7 @@
       "register": "tu",
       "personaHint": "Relaxed, observant 25-year-old waiter at Café des Cornières who overhears half the village's plans.",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp?v=9"
+        "idle": "./assets/sprites/lucas_idle.webp?v=10"
       },
       "sceneKey": "lucas_cafe",
       "scenesByFlag": [
@@ -1927,7 +1927,7 @@
       "register": "vous",
       "personaHint": "Sharp-eyed Monpazier local who knows every alley, every rumor, and who gets along with whom.",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp?v=9"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=10"
       },
       "sceneKey": "mathilde_market",
       "scenesByFlag": [
@@ -2003,7 +2003,7 @@
       "register": "vous",
       "personaHint": "Warm, slightly flustered 60s cultural organizer running tonight's 19:30 acoustic concert at Église Saint-Dominique.",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp?v=9"
+        "idle": "./assets/sprites/henri_idle.webp?v=10"
       },
       "sceneKey": "henri_concert",
       "scenesByFlag": [
@@ -2090,7 +2090,7 @@
       "register": "tu",
       "personaHint": "Easygoing 26-year-old acoustic guitarist playing tonight's concert; close friend of Élodie; absent-minded about his guitar gear.",
       "spriteSet": {
-        "idle": "./assets/sprites/julien_idle.webp?v=9"
+        "idle": "./assets/sprites/julien_idle.webp?v=10"
       },
       "sceneKey": "julien_morning_cafe",
       "scenesByFlag": [
@@ -2182,7 +2182,7 @@
       "register": "vous",
       "personaHint": "Cultured, warm bookshop owner on Rue Notre-Dame; knows Élodie well and appreciates genuine curiosity about Dordogne culture.",
       "spriteSet": {
-        "idle": "./assets/sprites/sabine_idle.webp?v=9"
+        "idle": "./assets/sprites/sabine_idle.webp?v=10"
       },
       "sceneKey": "sabine_bookshop",
       "scenesByFlag": [
@@ -2255,7 +2255,7 @@
       "register": "tu",
       "personaHint": "Boisterous local know-it-all who loves gossip and tries to impress Élodie's circle; if you overshare with him, he repeats it around town!",
       "spriteSet": {
-        "idle": "./assets/sprites/marc_idle.webp?v=9"
+        "idle": "./assets/sprites/marc_idle.webp?v=10"
       },
       "sceneKey": "marc_morning_gate",
       "scenesByFlag": [
@@ -2329,7 +2329,7 @@
       "register": "vous",
       "personaHint": "Energetic Périgord cheesemonger on Rue Saint-Jacques, loves sharing tasting tips and village gossip.",
       "spriteSet": {
-        "idle": "./assets/sprites/nadia_idle.webp?v=9"
+        "idle": "./assets/sprites/nadia_idle.webp?v=10"
       },
       "sceneKey": "nadia_fromagerie",
       "scenesByFlag": [
@@ -2370,6 +2370,119 @@
           "y": 468,
           "facing": -1,
           "activity": "Félicite les musiciens sur la place"
+        }
+      ]
+    },
+    "talia": {
+      "id": "talia",
+      "name": "Talia",
+      "role": "Amie proche d'Élodie · Photographe en voyage",
+      "gender": "FEMALE",
+      "voiceName": "fr-FR-Chirp3-HD-Callirrhoe",
+      "register": "tu",
+      "personaHint": "Sharp-witted, warm, observant 25-year-old best friend of Élodie traveling in Monpazier with a film camera; protective of Élodie's circle, immediately spots people who are genuine versus trying too hard; loves candid village stories, Périgord food, and good humor.",
+      "spriteSet": {
+        "idle": "./assets/sprites/talia_idle.webp?v=10"
+      },
+      "sceneKey": "talia_morning_market",
+      "scenesByFlag": [
+        {
+          "requiresFlag": "invited_to_soiree",
+          "inScene": "soiree_maison",
+          "sceneId": "talia_soiree"
+        },
+        {
+          "afterMinutes": 1245,
+          "requiresFlag": "impressed_talia",
+          "sceneId": "talia_post_concert_impressed"
+        },
+        {
+          "afterMinutes": 1245,
+          "sceneId": "talia_post_concert_skeptical"
+        },
+        {
+          "afterMinutes": 1140,
+          "beforeMinutes": 1245,
+          "sceneId": "talia_pre_concert"
+        },
+        {
+          "afterMinutes": 810,
+          "beforeMinutes": 1140,
+          "requiresFlag": "impressed_talia",
+          "sceneId": "talia_afternoon_friendly"
+        },
+        {
+          "afterMinutes": 810,
+          "beforeMinutes": 1140,
+          "sceneId": "talia_afternoon_second_chance"
+        },
+        {
+          "afterMinutes": 675,
+          "beforeMinutes": 810,
+          "requiresFlag": "impressed_talia",
+          "sceneId": "talia_midday_warm"
+        },
+        {
+          "afterMinutes": 675,
+          "beforeMinutes": 810,
+          "sceneId": "talia_midday_cafe_test"
+        }
+      ],
+      "schedule": [
+        {
+          "start": 540,
+          "end": 675,
+          "sceneId": "place_cornieres",
+          "x": 528,
+          "y": 502,
+          "facing": 1,
+          "activity": "Observe le marché et prend des notes photo"
+        },
+        {
+          "start": 675,
+          "end": 810,
+          "sceneId": "cafe_cornieres",
+          "x": 850,
+          "y": 525,
+          "facing": -1,
+          "activity": "Discute avec Claire sous les voûtes du café"
+        },
+        {
+          "start": 810,
+          "end": 1140,
+          "sceneId": "rue_notre_dame",
+          "x": 655,
+          "y": 585,
+          "facing": -1,
+          "activity": "Photographie les arches de Rue Notre-Dame"
+        },
+        {
+          "start": 1140,
+          "end": 1244,
+          "sceneId": "eglise_interieur",
+          "x": 580,
+          "y": 502,
+          "facing": 1,
+          "activity": "Attend le début du concert près d'Élodie"
+        },
+        {
+          "start": 1245,
+          "end": 1440,
+          "sceneId": "soiree_maison",
+          "x": 845,
+          "y": 535,
+          "facing": -1,
+          "activity": "Rit dans la cour illuminée avec Élodie",
+          "requiresFlag": "invited_to_soiree"
+        },
+        {
+          "start": 1245,
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 598,
+          "y": 562,
+          "facing": -1,
+          "activity": "Debriefe le concert sur la place"
         }
       ]
     }
@@ -2693,6 +2806,71 @@
               "pos": "expression",
               "meaning": "a real stretch of time / proper chat",
               "note": "Natural spoken phrasing."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ev_midday_cafe_talia_claire",
+      "sceneId": "cafe_cornieres",
+      "start": 675,
+      "end": 805,
+      "x": 812,
+      "y": 508,
+      "participants": [
+        "talia",
+        "claire"
+      ],
+      "title": "Talia & Claire (Au Café · 11h15–13h25)",
+      "subtitle": "Talia jauge le nouvel arrivant pour le compte de la bande…",
+      "addsMemory": {
+        "id": "mem_talia_gatekeeper",
+        "title": "L'avis de Talia compte énormément ce soir",
+        "text": "Talia veille au grain pour Élodie et la bande : elle déteste la frime, mais adore les gens curieux qui s'intéressent vraiment aux artisans et aux petits coins cachés de Monpazier (comme les carreyrous).",
+        "source": "Écoute au Café des Cornières"
+      },
+      "seenSummary": "Talia et Claire parlent de ce qui impressionne vraiment Talia",
+      "lines": [
+        {
+          "speaker": "claire",
+          "mood": "amused",
+          "text": "Alors Talia, tu l'as croisé sur la place, le voyageur américain dont Élodie a parlé ce matin ?",
+          "glossary": [
+            {
+              "surface": "croisé",
+              "lemma": "croiser",
+              "pos": "verbe",
+              "meaning": "ran into / crossed paths with",
+              "note": "Standard everyday French."
+            }
+          ]
+        },
+        {
+          "speaker": "talia",
+          "mood": "skeptical",
+          "text": "Je garde un œil ouvert ! Tu me connais, Claire : j'adore les voyageurs curieux qui prennent le temps d'écouter le village, pas ceux qui font semblant d'être impressionnants.",
+          "glossary": [
+            {
+              "surface": "je garde un œil ouvert",
+              "lemma": "garder un œil ouvert",
+              "pos": "expression",
+              "meaning": "I'm keeping an eye out",
+              "note": "Natural protective-friend phrasing."
+            }
+          ]
+        },
+        {
+          "speaker": "claire",
+          "mood": "warm",
+          "text": "Haha, le fameux test de Talia ! S'il passe ton examen aujourd'hui, Élodie et Julien l'inviteront sans hésiter dans la cour ce soir.",
+          "glossary": [
+            {
+              "surface": "sans hésiter",
+              "lemma": "sans hésiter",
+              "pos": "expression",
+              "meaning": "without hesitation",
+              "note": "Everyday French."
             }
           ]
         }

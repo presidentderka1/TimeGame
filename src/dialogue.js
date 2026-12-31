@@ -1222,6 +1222,8 @@ export class DialogueController {
             if (flags.elodie_warm_intro) total += 1;
             if (flags.elodie_impressed_poetry) total += 2;
             if (flags.concert_attended) total += 2;
+            if (flags.impressed_talia) total += 3;
+            if (flags.talia_unimpressed && !flags.impressed_talia) total -= 2;
             if (flags.elodie_first_awkward) total -= 2;
             console.debug('[Chapter1 Convergence]', { sceneScore: this.sceneScore, total, needed: bc.minScore });
             targetNode = total >= (bc.minScore || 7) ? bc.winNode : bc.almostNode;
