@@ -33,11 +33,11 @@ export function renderMapModal({ worldData, state, onJumpToScene }) {
         <button type="button" class="btn-mini map-mode-btn" data-map-mode="aerial">🦅 Vue aérienne de Monpazier</button>
       </div>
       <div id="map-watercolor-wrap" class="bastide-map-wrap">
-        <img src="./assets/scenes/monpazier_map.webp?v=3" alt="Plan de Monpazier" class="bastide-map-img" />
+        <img src="./assets/scenes/monpazier_map.webp?v=4" alt="Plan de Monpazier" class="bastide-map-img" />
         ${pinsHtml}
       </div>
       <div id="map-aerial-wrap" class="bastide-map-wrap hidden">
-        <img src="./assets/scenes/place_aerial.webp?v=3" alt="Vue aérienne de Monpazier" class="bastide-map-img bastide-aerial-img" />
+        <img src="./assets/scenes/place_aerial.webp?v=4" alt="Vue aérienne de Monpazier" class="bastide-map-img bastide-aerial-img" />
         <div class="aerial-caption">Monpazier · Place des Cornières, Halle au sud et Église Saint-Dominique au nord-est</div>
       </div>
     `;

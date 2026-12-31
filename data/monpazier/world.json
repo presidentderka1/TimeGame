@@ -1,11 +1,11 @@
 {
-  "chapterId": "monpazier_painted_v3",
+  "chapterId": "monpazier_painted_v4",
   "title": "Contretemps — Monpazier (Jeudi)",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
   "startPos": {
-    "x": 452,
-    "y": 592
+    "x": 600,
+    "y": 612
   },
   "scenes": {
     "place_cornieres": {
@@ -13,16 +13,16 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Marché du jeudi matin · Arcades médiévales et halle en bois",
-      "bgImage": "./assets/scenes/place_cornieres.webp",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=4",
       "width": 1344,
       "height": 756,
-      "defaultZoom": 1.42,
+      "defaultZoom": 1.48,
       "minZoom": 1.0,
-      "maxZoom": 2.0,
-      "scaleYMin": 295,
-      "scaleYMax": 740,
-      "heightMin": 82,
-      "heightMax": 168,
+      "maxZoom": 2.15,
+      "scaleYMin": 150,
+      "scaleYMax": 730,
+      "heightMin": 44,
+      "heightMax": 102,
       "mapPin": {
         "x": 48,
         "y": 53
@@ -30,121 +30,162 @@
       "walkPolys": [
         [
           [
-            165,
-            425
-          ],
-          [
-            300,
-            390
-          ],
-          [
-            495,
-            345
-          ],
-          [
-            700,
+            265,
             315
           ],
           [
-            910,
-            295
+            475,
+            232
           ],
           [
-            995,
-            330
+            755,
+            178
           ],
           [
-            1075,
-            410
+            1045,
+            138
           ],
           [
             1165,
-            495
+            114
           ],
           [
-            1250,
-            585
+            1245,
+            148
           ],
           [
-            1240,
-            735
+            1295,
+            232
           ],
           [
-            315,
-            742
+            1312,
+            345
           ],
           [
-            160,
-            625
+            1050,
+            415
+          ],
+          [
+            752,
+            472
+          ],
+          [
+            730,
+            678
+          ],
+          [
+            820,
+            748
+          ],
+          [
+            465,
+            748
+          ],
+          [
+            358,
+            610
+          ],
+          [
+            322,
+            475
+          ],
+          [
+            258,
+            370
           ]
         ]
       ],
       "obstacles": [
         {
-          "id": "well",
-          "x": 300,
-          "y": 412,
-          "w": 78,
-          "h": 76
+          "id": "stone_well",
+          "x": 430,
+          "y": 274,
+          "w": 118,
+          "h": 106
         },
         {
-          "id": "cafe_tables",
-          "x": 165,
-          "y": 388,
-          "w": 150,
-          "h": 54
+          "id": "cafe_tables_nw",
+          "x": 258,
+          "y": 225,
+          "w": 170,
+          "h": 90
         },
         {
           "id": "stall_sw",
-          "x": 342,
-          "y": 512,
-          "w": 160,
-          "h": 76
+          "x": 476,
+          "y": 404,
+          "w": 214,
+          "h": 122
         },
         {
-          "id": "stall_mid_w",
-          "x": 495,
-          "y": 398,
-          "w": 182,
-          "h": 98
+          "id": "stall_ne_green",
+          "x": 898,
+          "y": 190,
+          "w": 208,
+          "h": 72
         },
         {
-          "id": "stall_mid_n",
-          "x": 635,
-          "y": 338,
-          "w": 155,
-          "h": 62
-        },
-        {
-          "id": "stall_mid_e",
-          "x": 782,
-          "y": 392,
-          "w": 142,
-          "h": 76
-        },
-        {
-          "id": "stall_e",
-          "x": 925,
-          "y": 382,
-          "w": 96,
-          "h": 56
-        },
-        {
-          "id": "halle_roof_core",
-          "x": 565,
-          "y": 556,
-          "w": 540,
-          "h": 124
+          "id": "stall_far_east",
+          "x": 1138,
+          "y": 272,
+          "w": 146,
+          "h": 92
         }
+      ],
+      "obstaclePolys": [
+        [
+          [
+            692,
+            290
+          ],
+          [
+            892,
+            254
+          ],
+          [
+            998,
+            342
+          ],
+          [
+            818,
+            418
+          ],
+          [
+            692,
+            336
+          ]
+        ],
+        [
+          [
+            756,
+            476
+          ],
+          [
+            1342,
+            366
+          ],
+          [
+            1342,
+            756
+          ],
+          [
+            832,
+            756
+          ],
+          [
+            736,
+            666
+          ]
+        ]
       ],
       "portals": [
         {
           "id": "to_eglise_parvis",
           "label": "Vers l'Église Saint-Dominique",
           "icon": "⛪",
-          "x": 918,
-          "y": 322,
-          "radius": 52,
+          "x": 1168,
+          "y": 162,
+          "radius": 46,
           "targetScene": "eglise_parvis",
           "spawnX": 255,
           "spawnY": 618,
@@ -156,17 +197,17 @@
           "id": "hs_mushrooms",
           "label": "Paniers de cèpes & girolles",
           "icon": "🍄",
-          "x": 712,
-          "y": 534,
+          "x": 732,
+          "y": 592,
           "prompt": "Examiner les champignons",
-          "description": "Des paniers d'osier débordent de cèpes du Périgord et de girolles dorées sous la halle en bois. Un parfum de sous-bois flotte sur toute la place."
+          "description": "Des paniers d'osier débordent de cèpes du Périgord et de girolles dorées au bord de la halle en bois. Un parfum de sous-bois flotte sur toute la place."
         },
         {
           "id": "hs_well",
           "label": "Vieux puits de la place",
           "icon": "🪨",
-          "x": 388,
-          "y": 470,
+          "x": 414,
+          "y": 398,
           "prompt": "Observer la place (+20 min)",
           "advancesMinutes": 20,
           "description": "Tu prends vingt minutes au soleil près de l'ancien puits en pierre dorée pour observer le va-et-vient du marché du jeudi."
@@ -175,33 +216,95 @@
           "id": "hs_gite",
           "label": "Passage vers ton Gîte (Bilan / Dormir)",
           "icon": "🌙",
-          "x": 200,
-          "y": 592,
+          "x": 416,
+          "y": 608,
           "prompt": "Rentrer au gîte / Voir le bilan",
           "action": "sleep"
         }
       ],
       "lanterns": [
         {
-          "x": 270,
-          "y": 360,
+          "x": 310,
+          "y": 240,
           "r": 125
         },
         {
-          "x": 570,
-          "y": 315,
-          "r": 140
+          "x": 510,
+          "y": 280,
+          "r": 135
+        },
+        {
+          "x": 1150,
+          "y": 180,
+          "r": 130
         },
         {
           "x": 850,
-          "y": 300,
-          "r": 140
-        },
-        {
-          "x": 820,
-          "y": 575,
-          "r": 170
+          "y": 560,
+          "r": 175
         }
+      ],
+      "strollerWaypoints": [
+        [
+          372,
+          480
+        ],
+        [
+          492,
+          578
+        ],
+        [
+          608,
+          660
+        ],
+        [
+          712,
+          622
+        ],
+        [
+          728,
+          520
+        ],
+        [
+          818,
+          452
+        ],
+        [
+          970,
+          405
+        ],
+        [
+          1045,
+          340
+        ],
+        [
+          1015,
+          290
+        ],
+        [
+          835,
+          224
+        ],
+        [
+          635,
+          245
+        ],
+        [
+          582,
+          342
+        ],
+        [
+          445,
+          412
+        ],
+        [
+          655,
+          378
+        ],
+        [
+          1165,
+          215
+        ]
       ]
     },
     "eglise_parvis": {
@@ -209,7 +312,7 @@
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Rue Notre-Dame · Portail gothique et clocher carré",
-      "bgImage": "./assets/scenes/eglise_parvis.webp",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=4",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -217,8 +320,8 @@
       "maxZoom": 1.9,
       "scaleYMin": 450,
       "scaleYMax": 740,
-      "heightMin": 114,
-      "heightMax": 195,
+      "heightMin": 68,
+      "heightMax": 122,
       "mapPin": {
         "x": 66,
         "y": 35
@@ -280,6 +383,7 @@
           "h": 42
         }
       ],
+      "obstaclePolys": [],
       "portals": [
         {
           "id": "back_to_place",
@@ -287,10 +391,10 @@
           "icon": "🏛️",
           "x": 212,
           "y": 616,
-          "radius": 58,
+          "radius": 52,
           "targetScene": "place_cornieres",
-          "spawnX": 885,
-          "spawnY": 358,
+          "spawnX": 1152,
+          "spawnY": 212,
           "travelMinutes": 2
         },
         {
@@ -299,7 +403,7 @@
           "icon": "🚪",
           "x": 676,
           "y": 566,
-          "radius": 54,
+          "radius": 48,
           "targetScene": "eglise_interieur",
           "spawnX": 668,
           "spawnY": 690,
@@ -328,6 +432,32 @@
           "y": 545,
           "r": 155
         }
+      ],
+      "strollerWaypoints": [
+        [
+          240,
+          565
+        ],
+        [
+          385,
+          595
+        ],
+        [
+          530,
+          625
+        ],
+        [
+          645,
+          650
+        ],
+        [
+          785,
+          695
+        ],
+        [
+          415,
+          690
+        ]
       ]
     },
     "eglise_interieur": {
@@ -335,7 +465,7 @@
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=4",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -343,8 +473,8 @@
       "maxZoom": 1.85,
       "scaleYMin": 474,
       "scaleYMax": 742,
-      "heightMin": 98,
-      "heightMax": 205,
+      "heightMin": 56,
+      "heightMax": 128,
       "mapPin": {
         "x": 74,
         "y": 30
@@ -387,6 +517,7 @@
         ]
       ],
       "obstacles": [],
+      "obstaclePolys": [],
       "portals": [
         {
           "id": "exit_church",
@@ -394,7 +525,7 @@
           "icon": "☀️",
           "x": 662,
           "y": 722,
-          "radius": 58,
+          "radius": 52,
           "targetScene": "eglise_parvis",
           "spawnX": 656,
           "spawnY": 608,
@@ -423,7 +554,8 @@
           "y": 540,
           "r": 120
         }
-      ]
+      ],
+      "strollerWaypoints": []
     }
   },
   "zones": [
@@ -432,8 +564,8 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "sceneId": "place_cornieres",
-      "x": 452,
-      "y": 592
+      "x": 600,
+      "y": 612
     },
     {
       "id": "eglise_parvis",
@@ -462,8 +594,8 @@
       "register": "tu",
       "sceneKey": "claire_boulangerie",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp",
-        "walk": "./assets/sprites/claire_walk1.webp"
+        "idle": "./assets/sprites/claire_idle.webp?v=4",
+        "walk": "./assets/sprites/claire_walk1.webp?v=4"
       },
       "accentColor": "#d67458",
       "schedule": [
@@ -471,17 +603,17 @@
           "start": 540,
           "end": 780,
           "sceneId": "place_cornieres",
-          "x": 526,
-          "y": 562,
-          "facing": 1,
+          "x": 686,
+          "y": 568,
+          "facing": -1,
           "activity": "Sur la place près de la Halle"
         },
         {
           "start": 780,
           "end": 1080,
           "sceneId": "place_cornieres",
-          "x": 388,
-          "y": 495,
+          "x": 456,
+          "y": 392,
           "facing": 1,
           "activity": "Pause café près des arcades"
         },
@@ -490,7 +622,7 @@
           "end": 1200,
           "sceneId": "eglise_interieur",
           "x": 635,
-          "y": 512,
+          "y": 502,
           "facing": 1,
           "activity": "Arrive pour le concert"
         },
@@ -498,8 +630,8 @@
           "start": 1200,
           "end": 1440,
           "sceneId": "place_cornieres",
-          "x": 455,
-          "y": 510,
+          "x": 495,
+          "y": 545,
           "facing": 1,
           "activity": "Soirée d'après-concert sur la place"
         }
@@ -514,8 +646,7 @@
       "register": "vous/tu",
       "sceneKey": "benoit_market",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp",
-        "fallbackStyle": "benoit"
+        "idle": "./assets/sprites/benoit_idle.webp?v=4"
       },
       "accentColor": "#c98b44",
       "schedule": [
@@ -523,17 +654,17 @@
           "start": 540,
           "end": 810,
           "sceneId": "place_cornieres",
-          "x": 680,
-          "y": 532,
+          "x": 798,
+          "y": 448,
           "facing": -1,
-          "activity": "Vend ses cèpes sous la Halle"
+          "activity": "Vend ses cèpes devant la Halle"
         },
         {
           "start": 810,
           "end": 1080,
           "sceneId": "place_cornieres",
-          "x": 850,
-          "y": 502,
+          "x": 962,
+          "y": 402,
           "facing": -1,
           "activity": "Range ses paniers d'osier"
         },
@@ -541,8 +672,8 @@
           "start": 1080,
           "end": 1440,
           "sceneId": "place_cornieres",
-          "x": 335,
-          "y": 525,
+          "x": 388,
+          "y": 438,
           "facing": 1,
           "activity": "Prend l'apéro près des arcades"
         }
@@ -557,8 +688,7 @@
       "register": "vous",
       "sceneKey": "mathilde_market",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp",
-        "fallbackStyle": "mathilde"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=4"
       },
       "accentColor": "#b89c4a",
       "schedule": [
@@ -566,8 +696,8 @@
           "start": 540,
           "end": 750,
           "sceneId": "place_cornieres",
-          "x": 616,
-          "y": 538,
+          "x": 745,
+          "y": 456,
           "facing": 1,
           "activity": "Discute cèpes avec Benoît"
         },
@@ -575,8 +705,8 @@
           "start": 750,
           "end": 1080,
           "sceneId": "place_cornieres",
-          "x": 795,
-          "y": 488,
+          "x": 905,
+          "y": 418,
           "facing": -1,
           "activity": "Flâne sur Place des Cornières"
         },
@@ -593,8 +723,8 @@
           "start": 1200,
           "end": 1440,
           "sceneId": "place_cornieres",
-          "x": 515,
-          "y": 525,
+          "x": 568,
+          "y": 552,
           "facing": -1,
           "activity": "Discute après le concert"
         }
@@ -609,8 +739,7 @@
       "register": "tu",
       "sceneKey": "lucas_cafe",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp",
-        "fallbackStyle": "lucas"
+        "idle": "./assets/sprites/lucas_idle.webp?v=4"
       },
       "accentColor": "#5b89b8",
       "schedule": [
@@ -618,8 +747,8 @@
           "start": 540,
           "end": 1440,
           "sceneId": "place_cornieres",
-          "x": 272,
-          "y": 495,
+          "x": 388,
+          "y": 344,
           "facing": 1,
           "activity": "Sert en terrasse sous les arcades"
         }
@@ -634,8 +763,7 @@
       "register": "vous",
       "sceneKey": "henri_concert",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp",
-        "fallbackStyle": "henri"
+        "idle": "./assets/sprites/henri_idle.webp?v=4"
       },
       "accentColor": "#7c72b8",
       "schedule": [
@@ -652,8 +780,8 @@
           "start": 750,
           "end": 1050,
           "sceneId": "place_cornieres",
-          "x": 328,
-          "y": 515,
+          "x": 424,
+          "y": 354,
           "facing": -1,
           "activity": "Discute avec Lucas en terrasse"
         },
@@ -670,8 +798,8 @@
           "start": 1220,
           "end": 1440,
           "sceneId": "place_cornieres",
-          "x": 388,
-          "y": 545,
+          "x": 442,
+          "y": 385,
           "facing": 1,
           "activity": "Fête le concert sur la place"
         }
@@ -684,9 +812,9 @@
       "sceneId": "place_cornieres",
       "start": 540,
       "end": 750,
-      "x": 648,
-      "y": 534,
-      "title": "Benoît & Mathilde (Sous la Halle)",
+      "x": 772,
+      "y": 452,
+      "title": "Benoît & Mathilde (Devant la Halle)",
       "subtitle": "Ils parlent des cèpes du jeudi matin et des pains de Claire…",
       "participants": [
         "benoit",
@@ -696,9 +824,9 @@
         "id": "mem_tourte_seigle",
         "title": "La fournée de 11h00 de Claire",
         "text": "Mathilde a mentionné que Claire garde quelques tourtes de seigle bien chaudes pour la fin de matinée sur Place des Cornières.",
-        "source": "Écoute sous la Halle"
+        "source": "Écoute devant la Halle"
       },
-      "seenSummary": "Benoît et Mathilde parlent cèpes et tourte de seigle sous la Halle",
+      "seenSummary": "Benoît et Mathilde parlent cèpes et tourte de seigle devant la Halle",
       "lines": [
         {
           "speaker": "mathilde",
@@ -763,8 +891,8 @@
       "sceneId": "place_cornieres",
       "start": 750,
       "end": 1050,
-      "x": 302,
-      "y": 506,
+      "x": 406,
+      "y": 350,
       "title": "Lucas & Henri (Terrasse du Café)",
       "subtitle": "Ils préparent la soirée après le concert à Saint-Dominique…",
       "participants": [
@@ -823,5 +951,15 @@
         }
       ]
     }
+  ],
+  "strollerLines": [
+    "« Les cèpes sentent vraiment bon ce jeudi ! »",
+    "« Quelle belle lumière sur la Place des Cornières aujourd'hui… »",
+    "« Tu vas au concert à l'Église Saint-Dominique ce soir ? »",
+    "« Pardon, je passe juste chercher du fromage de chèvre ! »",
+    "« Un petit café sous les arcades, il n'y a rien de mieux. »",
+    "« Bonjour ! Profitez bien du marché de Monpazier ! »",
+    "« On se retrouve en terrasse après le concert ? »",
+    "« Les girolles viennent tout juste d'arriver des bois ! »"
   ]
 }

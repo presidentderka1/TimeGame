@@ -110,8 +110,8 @@ async function boot() {
   });
 
   const [wRes, sRes] = await Promise.all([
-    fetch('./data/monpazier/world.json?v=3'),
-    fetch('./data/monpazier/scenes.json?v=3')
+    fetch('./data/monpazier/world.json?v=4'),
+    fetch('./data/monpazier/scenes.json?v=4')
   ]);
   if (!wRes.ok || !sRes.ok) {
     throw new Error('Impossible de charger les données de Monpazier.');
@@ -197,6 +197,7 @@ function enterGameWithCurrentSlot() {
       },
       onEavesdrop: (ev) => dialogue.startEavesdrop(ev),
       onHotspot: (hs) => handleHotspot(hs),
+      onStrollerTap: (stObj) => { audio.playSfx('tap'); showToast(`🚶 Habitant : ${stObj.line}`); },
       onSceneChanged: (sc) => {
         refreshHud();
         const descEl = document.getElementById('objective-text');

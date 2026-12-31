@@ -1,8 +1,11 @@
-// Painted 2.5D Isometric Monpazier Exploration Engine (Disco Elysium style)
-// Renders full-bleed painted oil scenes (Place des Cornières, Parvis St-Dominique, Intérieur St-Dominique)
-// with perspective depth scaling, A* obstacle-avoiding pathfinding on polygonal cobblestone zones,
-// transparent painted character sprites (Hero & Claire + drop-in .webp hooks for all NPCs),
-// realistic directional ground shadows, smooth doorway transitions, & dynamic time-of-day lighting/lanterns.
+// Painted 2.5D Isometric Monpazier Exploration Engine (v4 — Disco Elysium Visual Lock)
+// Features:
+//  - Empty-stage painted Monpazier scenes (Place des Cornières, Parvis St-Dominique, Intérieur St-Dominique)
+//  - Polygonal obstacle support (exact diagonal Halle roof & market stall footprints — zero roof-walking!)
+//  - Realistic ~50% human perspective scale matching arches, stone well, umbrellas, & church doors
+//  - Full painted transparent sprites for Hero (idle + 2 walk frames + back idle/walk), Claire, Benoît, Lucas, Henri, Mathilde
+//  - Zero person-to-person collision so you glide cleanly past strolling crowds without snagging
+//  - Living A* strolling Thursday-market locals scaling naturally by time of day (morning rush -> sunset -> concert evening)
 
 import { getTimeBand, isWithinWindow } from './clock.js';
 
@@ -28,6 +31,13 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes) {
   );
 }
 
+const SHOPPER_SPRITES = [
+  './assets/sprites/shopper1.webp?v=4',
+  './assets/sprites/shopper2.webp?v=4',
+  './assets/sprites/shopper3.webp?v=4',
+  './assets/sprites/shopper4.webp?v=4'
+];
+
 export class PaintedMonpazierEngine {
   constructor({
     canvas,
@@ -37,6 +47,7 @@ export class PaintedMonpazierEngine {
     onTalkNpc,
     onEavesdrop,
     onHotspot,
+    onStrollerTap,
     onSceneChanged,
     onProximityChanged
   }) {
@@ -48,30 +59,34 @@ export class PaintedMonpazierEngine {
     this.onTalkNpc = onTalkNpc;
     this.onEavesdrop = onEavesdrop;
     this.onHotspot = onHotspot;
+    this.onStrollerTap = onStrollerTap;
     this.onSceneChanged = onSceneChanged;
     this.onProximityChanged = onProximityChanged;
 
     this.sceneId = worldData.startSceneId || 'place_cornieres';
     this.scene = worldData.scenes[this.sceneId];
-    this.sceneImgs = new Map();
     this.spriteImgs = new Map();
 
-    // Preload scene paintings & transparent sprites
-    this.loadImage(this.scene.bgImage);
+    // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
-    ['hero_idle', 'hero_walk1', 'hero_back_idle', 'hero_back_walk1'].forEach((k) => {
-      this.loadImage(`./assets/sprites/${k}.webp`);
-    });
+    [
+      './assets/sprites/hero_idle.webp?v=4',
+      './assets/sprites/hero_walk1.webp?v=4',
+      './assets/sprites/hero_walk2.webp?v=4',
+      './assets/sprites/hero_back_idle.webp?v=4',
+      './assets/sprites/hero_back_walk1.webp?v=4',
+      ...SHOPPER_SPRITES
+    ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
       if (npc.spriteSet?.idle) this.loadImage(npc.spriteSet.idle);
       if (npc.spriteSet?.walk) this.loadImage(npc.spriteSet.walk);
     });
 
-    // Hero live state (feet coordinates in 1344x756 scene space)
+    // Hero live state (feet coordinates in 1344x756 scene space — ZERO collision with NPCs/strollers!)
     this.hero = {
       x: worldData.startPos.x,
       y: worldData.startPos.y,
-      facing: 1, // 1 = right, -1 = left
+      facing: 1,
       facingBack: false,
       walkPhase: 0,
       isMoving: false
@@ -81,12 +96,12 @@ export class PaintedMonpazierEngine {
     this.clickRipple = null;
     this.portalCooldownUntil = 0;
 
-    // Camera (scene-space center + zoom multiplier relative to cover-fit scale)
+    // Camera
     this.cam = {
       x: this.hero.x,
-      y: this.hero.y - 45,
-      zoom: this.scene.defaultZoom || 1.38,
-      targetZoom: this.scene.defaultZoom || 1.38
+      y: this.hero.y - 36,
+      zoom: this.scene.defaultZoom || 1.48,
+      targetZoom: this.scene.defaultZoom || 1.48
     };
 
     // Animated NPC runtime positions
@@ -104,12 +119,23 @@ export class PaintedMonpazierEngine {
       };
     });
 
+    // Build polygonal A* nav grids for every scene FIRST so strollers can pathfind cleanly
+    this.gridStep = 14;
+    this.navGrids = new Map();
+    Object.values(worldData.scenes).forEach((sc) => {
+      this.navGrids.set(sc.id, this.buildNavGridForScene(sc));
+    });
+
+    // Living strolling Thursday-market locals (no collision with player, smooth A* walking!)
+    this.strollers = [];
+    this.initStrollersForCurrentScene();
+
     // Gentle sunlit pollen motes
     this.motes = Array.from({ length: 34 }, (_, i) => ({
       x: (i * 197) % 1344,
       y: (i * 131) % 756,
-      r: 1.1 + (i % 3) * 0.65,
-      vx: 6 + (i % 5) * 2.2,
+      r: 1.0 + (i % 3) * 0.55,
+      vx: 6 + (i % 5) * 2.0,
       phase: i * 0.9
     }));
 
@@ -117,13 +143,6 @@ export class PaintedMonpazierEngine {
     this.hoverEntity = null;
     this.nearestPrompt = null;
     this.fadeAlpha = 0;
-
-    this.gridStep = 14;
-    this.navGrids = new Map();
-    Object.values(worldData.scenes).forEach((sc) => {
-      this.navGrids.set(sc.id, this.buildNavGridForScene(sc));
-    });
-
     this.running = false;
     this.lastTime = 0;
     this.animTime = 0;
@@ -133,7 +152,8 @@ export class PaintedMonpazierEngine {
   }
 
   loadImage(src) {
-    if (!src || this.spriteImgs.has(src)) return this.spriteImgs.get(src);
+    if (!src) return null;
+    if (this.spriteImgs.has(src)) return this.spriteImgs.get(src);
     const entry = { img: new Image(), ready: false, failed: false };
     entry.img.onload = () => { entry.ready = true; };
     entry.img.onerror = () => { entry.failed = true; };
@@ -142,13 +162,103 @@ export class PaintedMonpazierEngine {
     return entry;
   }
 
+  // ==================== LIVING STROLLING MARKET CROWD ====================
+  getDesiredStrollerCount(band) {
+    if (this.sceneId === 'place_cornieres') {
+      if (band === 'morning') return 8;
+      if (band === 'afternoon') return 4;
+      if (band === 'sunset') return 5;
+      return 4;
+    }
+    if (this.sceneId === 'eglise_parvis') {
+      return band === 'sunset' ? 3 : 2;
+    }
+    return 0;
+  }
+
+  initStrollersForCurrentScene() {
+    const wps = this.scene.strollerWaypoints || [];
+    if (!wps.length) {
+      this.strollers = [];
+      return;
+    }
+    const maxCount = this.sceneId === 'place_cornieres' ? 8 : 3;
+    const lines = this.worldData.strollerLines || ["« Bonjour ! »"];
+    this.strollers = [];
+    for (let i = 0; i < maxCount; i++) {
+      const wp = wps[(i * 2) % wps.length];
+      this.strollers.push({
+        id: `stroller_${this.sceneId}_${i}`,
+        index: i,
+        spriteSrc: SHOPPER_SPRITES[i % SHOPPER_SPRITES.length],
+        x: wp[0] + ((i % 3) - 1) * 6,
+        y: wp[1] + ((i % 2) ? 4 : -4),
+        facing: i % 2 === 0 ? 1 : -1,
+        path: [],
+        pauseTimer: 0.6 + (i * 0.7) % 3.5,
+        speed: 44 + (i % 4) * 7,
+        walkPhase: i * 1.3,
+        isMoving: false,
+        line: lines[i % lines.length]
+      });
+    }
+  }
+
+  updateStrollers(dt, band) {
+    const activeCount = this.getDesiredStrollerCount(band);
+    const wps = this.scene.strollerWaypoints || [];
+    if (!activeCount || !wps.length) return;
+
+    for (let i = 0; i < Math.min(activeCount, this.strollers.length); i++) {
+      const st = this.strollers[i];
+      if (st.path.length) {
+        const next = st.path[0];
+        const px = next.x - st.x;
+        const py = next.y - st.y;
+        const dist = Math.hypot(px, py);
+        const heightRatio = Math.max(0.55, Math.min(1.15, this.getActorHeightAtY(st.y) / 86));
+        const step = st.speed * heightRatio * dt;
+        if (dist <= step + 1.5) {
+          st.x = next.x;
+          st.y = next.y;
+          st.path.shift();
+        } else {
+          st.x += (px / dist) * step;
+          st.y += (py / dist) * step;
+        }
+        st.isMoving = true;
+        st.walkPhase += dt * 7.2;
+        if (Math.abs(px) > 0.8) st.facing = px > 0 ? 1 : -1;
+        if (!st.path.length) {
+          st.isMoving = false;
+          st.pauseTimer = 2.4 + Math.random() * 4.2;
+        }
+      } else {
+        st.isMoving = false;
+        st.pauseTimer -= dt;
+        if (st.pauseTimer <= 0) {
+          const targetWp = wps[Math.floor(Math.random() * wps.length)];
+          if (Math.hypot(targetWp[0] - st.x, targetWp[1] - st.y) > 45) {
+            st.path = this.computeAStar(st.x, st.y, targetWp[0], targetWp[1]);
+          }
+          if (!st.path.length) st.pauseTimer = 1.8;
+        }
+      }
+    }
+  }
+
   // ==================== POLYGONAL WALKABILITY & A* PATHFINDING ====================
+  // Only environment boundaries, stalls, stone well, and diagonal Halle roof block walking.
+  // People (NPCs & strolling shoppers) NEVER block the player!
   isPointWalkableInScene(scene, x, y) {
     if (x < 16 || y < 16 || x > scene.width - 16 || y > scene.height - 16) return false;
     const inAny = (scene.walkPolys || []).some((poly) => pointInPoly(x, y, poly));
     if (!inAny) return false;
     for (const ob of scene.obstacles || []) {
       if (x >= ob.x && x <= ob.x + ob.w && y >= ob.y && y <= ob.y + ob.h) return false;
+    }
+    for (const poly of scene.obstaclePolys || []) {
+      if (pointInPoly(x, y, poly)) return false;
     }
     return true;
   }
@@ -238,7 +348,6 @@ export class PaintedMonpazierEngine {
           k = cameFrom[k];
         }
         raw.reverse();
-        // Light waypoint thinning for smoother diagonal movement
         return raw.filter((_, i) => i === raw.length - 1 || i % 2 === 0);
       }
       closed[curr] = 1;
@@ -301,14 +410,23 @@ export class PaintedMonpazierEngine {
     this.scene = next;
     this.hero.x = spawnX ?? (next.width * 0.5);
     this.hero.y = spawnY ?? (next.height * 0.72);
-    this.portalCooldownUntil = performance.now() + 780; // Non-negotiable anti-bounceback cooldown!
+    // Guarantee spawn is on valid walkable stone
+    if (!this.isPointWalkableInScene(next, this.hero.x, this.hero.y)) {
+      const grid = this.navGrids.get(targetSceneId);
+      const cell = this.findNearestWalkableCell(grid, Math.floor(this.hero.x / grid.step), Math.floor(this.hero.y / grid.step));
+      if (cell) {
+        this.hero.x = cell.col * grid.step + grid.step * 0.5;
+        this.hero.y = cell.row * grid.step + grid.step * 0.5;
+      }
+    }
+    this.portalCooldownUntil = performance.now() + 780;
     this.fadeAlpha = 0.85;
 
-    this.cam.targetZoom = next.defaultZoom || 1.3;
+    this.cam.targetZoom = next.defaultZoom || 1.4;
     if (snapCamera) {
       this.cam.zoom = this.cam.targetZoom;
       this.cam.x = this.hero.x;
-      this.cam.y = this.hero.y - 45;
+      this.cam.y = this.hero.y - 36;
     }
 
     const st = this.getState();
@@ -320,6 +438,7 @@ export class PaintedMonpazierEngine {
     }
 
     this.syncSchedules(true);
+    this.initStrollersForCurrentScene();
     if (this.onSceneChanged) this.onSceneChanged(this.scene);
   }
 
@@ -355,7 +474,7 @@ export class PaintedMonpazierEngine {
   bindEvents() {
     window.addEventListener('resize', () => this.resize());
 
-    // Safe keyboard guard: never swallow keys inside inputs, textareas, selects, or open modals!
+    // Safe keyboard guard: never capture keys while typing in inputs or when dialogue/modals are open!
     window.addEventListener('keydown', (e) => {
       const tag = (document.activeElement?.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
@@ -413,7 +532,7 @@ export class PaintedMonpazierEngine {
 
   adjustZoom(delta) {
     const minZ = this.scene?.minZoom || 1.0;
-    const maxZ = this.scene?.maxZoom || 2.0;
+    const maxZ = this.scene?.maxZoom || 2.15;
     this.cam.targetZoom = Math.max(minZ, Math.min(maxZ, this.cam.targetZoom + delta));
   }
 
@@ -431,35 +550,47 @@ export class PaintedMonpazierEngine {
   pickEntityAt(sx, sy) {
     const st = this.getState();
     const mins = st?.day?.clockMinutes ?? 580;
+    const band = getTimeBand(mins);
 
     // 1. Active eavesdrop bubbles
     for (const ev of getActiveEavesdropsInScene(this.worldData, this.sceneId, mins)) {
       const h = this.getActorHeightAtY(ev.y);
-      if (Math.hypot(sx - ev.x, sy - (ev.y - h - 18)) <= 44) {
+      if (Math.hypot(sx - ev.x, sy - (ev.y - h - 14)) <= 36) {
         return { kind: 'eavesdrop', id: ev.id, x: ev.x, y: ev.y, label: `👂 Écouter · ${ev.title}`, payload: ev };
       }
     }
 
-    // 2. Present NPCs (full body bounding box!)
+    // 2. Named NPCs
     for (const { npc, rt } of this.getPresentNpcs()) {
       const h = this.getActorHeightAtY(rt.y);
-      const halfW = h * 0.25;
-      if (sx >= rt.x - halfW && sx <= rt.x + halfW && sy >= rt.y - h && sy <= rt.y + 8) {
+      const halfW = Math.max(16, h * 0.30);
+      if (sx >= rt.x - halfW && sx <= rt.x + halfW && sy >= rt.y - h - 6 && sy <= rt.y + 6) {
         return { kind: 'npc', id: npc.id, x: rt.x, y: rt.y, label: `💬 Parler à ${npc.name}`, payload: npc };
       }
     }
 
-    // 3. Portals (Doorways / Street Exits)
+    // 3. Portals
     for (const p of this.scene.portals || []) {
-      if (Math.hypot(sx - p.x, sy - p.y) <= (p.radius || 46)) {
+      if (Math.hypot(sx - p.x, sy - p.y) <= (p.radius || 44)) {
         return { kind: 'portal', id: p.id, x: p.x, y: p.y, label: `${p.icon} ${p.label}`, payload: p };
       }
     }
 
     // 4. Hotspots
     for (const hs of this.scene.hotspots || []) {
-      if (Math.hypot(sx - hs.x, sy - hs.y) <= 34) {
+      if (Math.hypot(sx - hs.x, sy - hs.y) <= 28) {
         return { kind: 'hotspot', id: hs.id, x: hs.x, y: hs.y, label: `${hs.icon} ${hs.prompt || hs.label}`, payload: hs };
+      }
+    }
+
+    // 5. Strolling market locals (quick ambient French remark on click!)
+    const activeCount = this.getDesiredStrollerCount(band);
+    for (let i = 0; i < Math.min(activeCount, this.strollers.length); i++) {
+      const stObj = this.strollers[i];
+      const h = this.getActorHeightAtY(stObj.y);
+      const halfW = Math.max(12, h * 0.25);
+      if (sx >= stObj.x - halfW && sx <= stObj.x + halfW && sy >= stObj.y - h && sy <= stObj.y + 4) {
+        return { kind: 'stroller', id: stObj.id, x: stObj.x, y: stObj.y, label: '💬 Habitant du marché', payload: stObj };
       }
     }
     return null;
@@ -468,9 +599,13 @@ export class PaintedMonpazierEngine {
   handleSceneClick(sx, sy) {
     const hit = this.pickEntityAt(sx, sy);
     if (hit) {
+      if (hit.kind === 'stroller') {
+        if (this.onStrollerTap) this.onStrollerTap(hit.payload);
+        return;
+      }
       this.clickRipple = { x: hit.x, y: hit.y, age: 0, gold: true };
       const dist = Math.hypot(this.hero.x - hit.x, this.hero.y - hit.y);
-      if (dist <= 76) {
+      if (dist <= 62) {
         this.cancelAutoWalk();
         this.triggerEntity(hit);
       } else {
@@ -541,10 +676,13 @@ export class PaintedMonpazierEngine {
     this.animTime += dt;
     if (this.fadeAlpha > 0) this.fadeAlpha = Math.max(0, this.fadeAlpha - dt * 2.8);
 
+    const st = this.getState();
+    const band = getTimeBand(st?.day?.clockMinutes ?? 580);
     const blocked = this.isBlockedByUi && this.isBlockedByUi();
-    // Perspective-aware walk speed (slightly slower near horizon, crisp in foreground)
-    const heightRatio = this.getActorHeightAtY(this.hero.y) / 150;
-    const speed = 155 * Math.max(0.65, Math.min(1.25, heightRatio));
+
+    // Perspective-aware walk speed tuned to the realistic ~50% smaller scale
+    const heightRatio = this.getActorHeightAtY(this.hero.y) / 92;
+    const speed = 112 * Math.max(0.62, Math.min(1.22, heightRatio));
 
     let dx = 0, dy = 0;
     this.hero.isMoving = false;
@@ -558,20 +696,20 @@ export class PaintedMonpazierEngine {
       if (dx !== 0 || dy !== 0) {
         const len = Math.hypot(dx, dy);
         const mx = (dx / len) * speed * dt;
-        const my = (dy / len) * speed * 0.72 * dt; // subtle isometric Y foreshortening
+        const my = (dy / len) * speed * 0.74 * dt;
         if (this.isPointWalkableInScene(this.scene, this.hero.x + mx, this.hero.y)) this.hero.x += mx;
         if (this.isPointWalkableInScene(this.scene, this.hero.x, this.hero.y + my)) this.hero.y += my;
         this.hero.isMoving = true;
-        this.hero.walkPhase += dt * 9.5;
-        if (Math.abs(mx) > 0.2) this.hero.facing = mx > 0 ? 1 : -1;
-        this.hero.facingBack = my < -0.45 && Math.abs(my) > Math.abs(mx) * 0.6;
+        this.hero.walkPhase += dt * 10.5;
+        if (Math.abs(mx) > 0.15) this.hero.facing = mx > 0 ? 1 : -1;
+        this.hero.facingBack = my < -0.35 && Math.abs(my) > Math.abs(mx) * 0.55;
       } else if (this.path.length) {
         const next = this.path[0];
         const px = next.x - this.hero.x;
         const py = next.y - this.hero.y;
         const dist = Math.hypot(px, py);
         const step = speed * dt;
-        if (dist <= step + 2) {
+        if (dist <= step + 1.8) {
           this.hero.x = next.x;
           this.hero.y = next.y;
           this.path.shift();
@@ -580,11 +718,11 @@ export class PaintedMonpazierEngine {
           this.hero.y += (py / dist) * step;
         }
         this.hero.isMoving = true;
-        this.hero.walkPhase += dt * 9.5;
-        if (Math.abs(px) > 1) this.hero.facing = px > 0 ? 1 : -1;
-        this.hero.facingBack = py < -1 && Math.abs(py) > Math.abs(px) * 0.6;
+        this.hero.walkPhase += dt * 10.5;
+        if (Math.abs(px) > 0.8) this.hero.facing = px > 0 ? 1 : -1;
+        this.hero.facingBack = py < -0.8 && Math.abs(py) > Math.abs(px) * 0.55;
 
-        if (this.pendingAction && Math.hypot(this.hero.x - this.pendingAction.x, this.hero.y - this.pendingAction.y) <= 72) {
+        if (this.pendingAction && Math.hypot(this.hero.x - this.pendingAction.x, this.hero.y - this.pendingAction.y) <= 58) {
           const act = this.pendingAction;
           this.cancelAutoWalk();
           this.triggerEntity(act);
@@ -592,14 +730,13 @@ export class PaintedMonpazierEngine {
       } else if (this.pendingAction) {
         const act = this.pendingAction;
         this.pendingAction = null;
-        if (Math.hypot(this.hero.x - act.x, this.hero.y - act.y) <= 95) {
+        if (Math.hypot(this.hero.x - act.x, this.hero.y - act.y) <= 78) {
           this.triggerEntity(act);
         }
       }
     }
 
-    // Persist exact hero scene position into state.day for bookmarks & rewinds
-    const st = this.getState();
+    // Persist hero scene coords
     if (st?.day) {
       st.day.sceneId = this.sceneId;
       st.day.locationId = this.sceneId;
@@ -607,23 +744,28 @@ export class PaintedMonpazierEngine {
       st.day.heroY = Math.round(this.hero.y);
     }
 
-    // Smoothly glide present NPCs when schedules shift within same scene
+    // Smoothly glide present named NPCs on schedule changes
     for (const { rt } of this.getPresentNpcs()) {
       const ndx = rt.targetX - rt.x;
       const ndy = rt.targetY - rt.y;
       const nd = Math.hypot(ndx, ndy);
       if (nd > 2) {
-        const ns = Math.min(nd, 88 * dt);
+        const ns = Math.min(nd, 72 * dt);
         rt.x += (ndx / nd) * ns;
         rt.y += (ndy / nd) * ns;
         rt.phase += dt * 7;
-        if (Math.abs(ndx) > 1) rt.facing = ndx > 0 ? 1 : -1;
+        if (Math.abs(ndx) > 0.8) rt.facing = ndx > 0 ? 1 : -1;
       } else {
-        rt.phase += dt * 1.4; // subtle idle breathing
+        rt.phase += dt * 1.4;
       }
     }
 
-    // Click ripple & pollen motes
+    // Update living strolling market crowd (pauses while dialogue/menus are open!)
+    if (!blocked) {
+      this.updateStrollers(dt, band);
+    }
+
+    // Click ripple & sunlit motes
     if (this.clickRipple) {
       this.clickRipple.age += dt;
       if (this.clickRipple.age > 0.65) this.clickRipple = null;
@@ -633,13 +775,13 @@ export class PaintedMonpazierEngine {
       m.y = (m.y + Math.sin(this.animTime + m.phase) * 5 * dt + 756) % 756;
     }
 
-    // Smooth camera follow clamped cleanly inside painted image bounds (ZERO black edges!)
+    // Smooth camera clamped cleanly inside painted scene bounds
     this.cam.zoom += (this.cam.targetZoom - this.cam.zoom) * Math.min(1, dt * 8);
     const scale = this.getTotalScale();
     const halfW = this.viewW / (2 * scale);
     const halfH = this.viewH / (2 * scale);
     const desiredX = this.hero.x;
-    const desiredY = this.hero.y - 55;
+    const desiredY = this.hero.y - 36;
     const clampedX = halfW >= this.scene.width / 2
       ? this.scene.width / 2
       : Math.max(halfW, Math.min(this.scene.width - halfW, desiredX));
@@ -656,12 +798,12 @@ export class PaintedMonpazierEngine {
     const st = this.getState();
     const mins = st?.day?.clockMinutes ?? 580;
     let best = null;
-    let bestDist = 96;
+    let bestDist = 76;
 
     for (const ev of getActiveEavesdropsInScene(this.worldData, this.sceneId, mins)) {
       const d = Math.hypot(this.hero.x - ev.x, this.hero.y - ev.y);
-      if (d < bestDist + 22) {
-        bestDist = d - 16;
+      if (d < bestDist + 18) {
+        bestDist = d - 14;
         best = { kind: 'eavesdrop', id: ev.id, x: ev.x, y: ev.y, label: `👂 Écouter · ${ev.title}`, payload: ev };
       }
     }
@@ -674,7 +816,7 @@ export class PaintedMonpazierEngine {
     }
     for (const p of this.scene.portals || []) {
       const d = Math.hypot(this.hero.x - p.x, this.hero.y - p.y);
-      if (d < (p.radius || 52) + 28 && d < bestDist + 10) {
+      if (d < (p.radius || 46) + 22 && d < bestDist + 10) {
         bestDist = d;
         best = { kind: 'portal', id: p.id, x: p.x, y: p.y, label: `${p.icon} ${p.label}`, payload: p };
       }
@@ -711,7 +853,7 @@ export class PaintedMonpazierEngine {
     ctx.scale(scale, scale);
     ctx.translate(-this.cam.x, -this.cam.y);
 
-    // 1. Painted Monpazier Environment Scene
+    // 1. Clean Empty-Stage Painted Monpazier Environment
     const bgEntry = this.loadImage(this.scene.bgImage);
     if (bgEntry && bgEntry.ready) {
       ctx.drawImage(bgEntry.img, 0, 0, this.scene.width, this.scene.height);
@@ -720,29 +862,28 @@ export class PaintedMonpazierEngine {
       ctx.fillRect(0, 0, this.scene.width, this.scene.height);
     }
 
-    // 2. Subtle Glowing Portal & Hotspot Ground Markers
+    // 2. Portals & Hotspots
     for (const p of this.scene.portals || []) {
       const hovered = this.hoverEntity?.kind === 'portal' && this.hoverEntity.id === p.id;
       const pulse = 0.65 + Math.sin(this.animTime * 3.0) * 0.25;
       ctx.save();
-      const grad = ctx.createRadialGradient(p.x, p.y, 4, p.x, p.y, hovered ? 42 : 34);
+      const grad = ctx.createRadialGradient(p.x, p.y, 3, p.x, p.y, hovered ? 34 : 26);
       grad.addColorStop(0, `rgba(250, 224, 162, ${hovered ? 0.65 : pulse * 0.42})`);
       grad.addColorStop(1, 'rgba(250, 224, 162, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(p.x, p.y, hovered ? 42 : 34, hovered ? 21 : 17, 0, 0, Math.PI * 2);
+      ctx.ellipse(p.x, p.y, hovered ? 34 : 26, hovered ? 16 : 13, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Floating destination tag
-      const tagY = p.y - 24 + Math.sin(this.animTime * 2.6) * 2.5;
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      const tagY = p.y - 20 + Math.sin(this.animTime * 2.6) * 2;
+      ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
       const txt = `${p.icon} ${p.label}`;
-      const tw = ctx.measureText(txt).width + 18;
-      ctx.fillStyle = hovered ? 'rgba(235, 192, 108, 0.96)' : 'rgba(20, 17, 30, 0.84)';
+      const tw = ctx.measureText(txt).width + 16;
+      ctx.fillStyle = hovered ? 'rgba(235, 192, 108, 0.96)' : 'rgba(20, 17, 30, 0.85)';
       ctx.strokeStyle = hovered ? '#ffffff' : 'rgba(235, 192, 108, 0.72)';
-      ctx.lineWidth = 1.4;
+      ctx.lineWidth = 1.2;
       ctx.beginPath();
-      ctx.roundRect(p.x - tw / 2, tagY - 12, tw, 24, 12);
+      ctx.roundRect(p.x - tw / 2, tagY - 10, tw, 20, 10);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = hovered ? '#19120b' : '#fae0a2';
@@ -756,23 +897,23 @@ export class PaintedMonpazierEngine {
       const hovered = this.hoverEntity?.kind === 'hotspot' && this.hoverEntity.id === hs.id;
       const pulse = 0.55 + Math.sin(this.animTime * 2.8 + hs.x) * 0.25;
       ctx.save();
-      ctx.fillStyle = hovered ? 'rgba(250, 224, 162, 0.42)' : `rgba(235, 192, 108, ${pulse * 0.24})`;
+      ctx.fillStyle = hovered ? 'rgba(250, 224, 162, 0.42)' : `rgba(235, 192, 108, ${pulse * 0.22})`;
       ctx.beginPath();
-      ctx.ellipse(hs.x, hs.y, hovered ? 22 : 16, hovered ? 11 : 8, 0, 0, Math.PI * 2);
+      ctx.ellipse(hs.x, hs.y, hovered ? 18 : 13, hovered ? 9 : 6.5, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.font = '16px sans-serif';
+      ctx.font = '14px sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(hs.icon, hs.x, hs.y - 6);
+      ctx.fillText(hs.icon, hs.x, hs.y - 5);
       ctx.restore();
     }
 
-    // 3. Active Walk Path Breadcrumbs & Click Ripple
+    // 3. Active Walk Path & Click Ripple
     if (this.path.length) {
       ctx.save();
-      ctx.strokeStyle = 'rgba(250, 224, 162, 0.56)';
-      ctx.lineWidth = 2.4;
-      ctx.setLineDash([5, 7]);
+      ctx.strokeStyle = 'rgba(250, 224, 162, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([4, 6]);
       ctx.beginPath();
       ctx.moveTo(this.hero.x, this.hero.y);
       for (const pt of this.path) ctx.lineTo(pt.x, pt.y);
@@ -785,17 +926,17 @@ export class PaintedMonpazierEngine {
       ctx.strokeStyle = this.clickRipple.gold
         ? `rgba(124, 203, 245, ${1 - t})`
         : `rgba(250, 224, 162, ${1 - t})`;
-      ctx.lineWidth = 2.2;
+      ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(this.clickRipple.x, this.clickRipple.y, 6 + t * 24, 3 + t * 12, 0, 0, Math.PI * 2);
+      ctx.ellipse(this.clickRipple.x, this.clickRipple.y, 4 + t * 18, 2 + t * 9, 0, 0, Math.PI * 2);
       ctx.stroke();
       ctx.restore();
     }
 
-    // 4. Y-Sorted Characters (Hero + Present NPCs)
+    // 4. Unified Y-Sorted Render Queue: Hero + Named NPCs + Living Strolling Market Locals!
     const actors = [
       {
-        isHero: true,
+        kind: 'hero',
         id: 'hero',
         name: st?.displayName || 'Toi',
         x: this.hero.x,
@@ -808,7 +949,7 @@ export class PaintedMonpazierEngine {
     ];
     for (const { npc, rt } of this.getPresentNpcs()) {
       actors.push({
-        isHero: false,
+        kind: 'npc',
         id: npc.id,
         npc,
         name: npc.name,
@@ -820,10 +961,25 @@ export class PaintedMonpazierEngine {
         phase: rt.phase
       });
     }
+    const activeStrollers = this.getDesiredStrollerCount(band);
+    for (let i = 0; i < Math.min(activeStrollers, this.strollers.length); i++) {
+      const stObj = this.strollers[i];
+      actors.push({
+        kind: 'stroller',
+        id: stObj.id,
+        spriteSrc: stObj.spriteSrc,
+        x: stObj.x,
+        y: stObj.y,
+        facing: stObj.facing,
+        facingBack: false,
+        isMoving: stObj.isMoving,
+        phase: stObj.walkPhase
+      });
+    }
     actors.sort((a, b) => a.y - b.y);
 
     for (const actor of actors) {
-      const hovered = !actor.isHero && this.hoverEntity?.kind === 'npc' && this.hoverEntity.id === actor.id;
+      const hovered = actor.kind !== 'hero' && this.hoverEntity?.kind === actor.kind && this.hoverEntity.id === actor.id;
       this.drawCharacterSprite(ctx, actor, hovered, band);
     }
 
@@ -831,18 +987,18 @@ export class PaintedMonpazierEngine {
     for (const ev of getActiveEavesdropsInScene(this.worldData, this.sceneId, mins)) {
       const hovered = this.hoverEntity?.kind === 'eavesdrop' && this.hoverEntity.id === ev.id;
       const h = this.getActorHeightAtY(ev.y);
-      const bob = Math.sin(this.animTime * 3.4) * 3;
-      const bx = ev.x, by = ev.y - h - 24 + bob;
+      const bob = Math.sin(this.animTime * 3.4) * 2.2;
+      const bx = ev.x, by = ev.y - h - 18 + bob;
       ctx.save();
       ctx.fillStyle = hovered ? 'rgba(32, 74, 114, 0.96)' : 'rgba(20, 38, 62, 0.92)';
       ctx.strokeStyle = hovered ? '#ffffff' : '#7ccbf5';
-      ctx.lineWidth = 1.8;
+      ctx.lineWidth = 1.6;
       ctx.beginPath();
-      ctx.roundRect(bx - 52, by - 14, 104, 26, 13);
+      ctx.roundRect(bx - 46, by - 12, 92, 23, 11);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#e0f4ff';
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+      ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('👂 Écouter…', bx, by);
@@ -854,7 +1010,6 @@ export class PaintedMonpazierEngine {
 
     ctx.restore();
 
-    // Scene transition soft fade
     if (this.fadeAlpha > 0.01) {
       ctx.fillStyle = `rgba(14, 11, 22, ${this.fadeAlpha})`;
       ctx.fillRect(0, 0, this.viewW, this.viewH);
@@ -864,45 +1019,58 @@ export class PaintedMonpazierEngine {
   drawCharacterSprite(ctx, actor, hovered, band) {
     const h = this.getActorHeightAtY(actor.y);
     const x = actor.x, y = actor.y;
-    const stepBob = actor.isMoving ? Math.abs(Math.sin(actor.phase)) * (h * 0.032) : Math.sin(this.animTime * 2 + x) * 1.1;
-    const strideTilt = actor.isMoving ? Math.sin(actor.phase) * 0.028 : 0;
+    const stepBob = actor.isMoving
+      ? Math.abs(Math.sin(actor.phase)) * (h * 0.036)
+      : Math.sin(this.animTime * 1.9 + x) * 0.7;
+    const strideTilt = actor.isMoving ? Math.sin(actor.phase) * 0.032 : 0;
 
-    // 1. Grounded contact + directional sunlit shadow
+    // Grounded contact + directional sunlit shadow
     ctx.save();
     const shDx = band === 'morning' ? -h * 0.14 : band === 'sunset' ? h * 0.22 : h * 0.08;
-    const shAlpha = band === 'night' ? 0.45 : 0.34;
+    const shAlpha = band === 'night' ? 0.44 : 0.32;
     ctx.fillStyle = `rgba(22, 16, 12, ${shAlpha})`;
     ctx.beginPath();
-    ctx.ellipse(x + shDx * 0.45, y + 1, h * 0.21, h * 0.07, 0, 0, Math.PI * 2);
+    ctx.ellipse(x + shDx * 0.45, y + 1, h * 0.22, h * 0.072, 0, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = `rgba(16, 11, 9, ${shAlpha * 0.85})`;
     ctx.beginPath();
     ctx.ellipse(x, y + 1, h * 0.14, h * 0.045, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Selection / hover ring on cobblestones
-    if (hovered || actor.isHero) {
-      ctx.strokeStyle = hovered ? 'rgba(250, 224, 162, 0.92)' : 'rgba(124, 203, 245, 0.42)';
-      ctx.lineWidth = hovered ? 2.2 : 1.5;
+    if (hovered || actor.kind === 'hero') {
+      ctx.strokeStyle = hovered ? 'rgba(250, 224, 162, 0.92)' : 'rgba(124, 203, 245, 0.46)';
+      ctx.lineWidth = hovered ? 1.8 : 1.2;
       ctx.beginPath();
       ctx.ellipse(x, y + 1, h * 0.19, h * 0.065, 0, 0, Math.PI * 2);
       ctx.stroke();
     }
     ctx.restore();
 
-    // 2. Pick transparent painted WebP sprite if available!
+    // Select painted transparent sprite frame
     let spriteEntry = null;
-    if (actor.isHero) {
-      const useWalk = actor.isMoving && (Math.floor(actor.phase / 1.6) % 2 === 0);
-      const backKey = useWalk ? './assets/sprites/hero_back_walk1.webp' : './assets/sprites/hero_back_idle.webp';
-      const frontKey = useWalk ? './assets/sprites/hero_walk1.webp' : './assets/sprites/hero_idle.webp';
-      const candidate = actor.facingBack ? this.spriteImgs.get(backKey) : null;
-      spriteEntry = (candidate && candidate.ready) ? candidate : this.spriteImgs.get(frontKey);
-    } else if (actor.npc?.spriteSet) {
-      const useWalk = actor.isMoving && actor.npc.spriteSet.walk;
+    if (actor.kind === 'hero') {
+      if (actor.facingBack) {
+        const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
+        spriteEntry = this.spriteImgs.get(useBackWalk
+          ? './assets/sprites/hero_back_walk1.webp?v=4'
+          : './assets/sprites/hero_back_idle.webp?v=4');
+      } else if (actor.isMoving) {
+        const frame = Math.floor(actor.phase / 1.35) % 3;
+        const keys = [
+          './assets/sprites/hero_walk1.webp?v=4',
+          './assets/sprites/hero_idle.webp?v=4',
+          './assets/sprites/hero_walk2.webp?v=4'
+        ];
+        spriteEntry = this.spriteImgs.get(keys[frame]);
+      } else {
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=4');
+      }
+    } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
+      const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);
       const src = useWalk ? actor.npc.spriteSet.walk : actor.npc.spriteSet.idle;
-      const entry = src ? this.spriteImgs.get(src) : null;
-      if (entry && entry.ready) spriteEntry = entry;
+      spriteEntry = src ? this.spriteImgs.get(src) : null;
+    } else if (actor.kind === 'stroller') {
+      spriteEntry = this.spriteImgs.get(actor.spriteSrc);
     }
 
     ctx.save();
@@ -914,28 +1082,24 @@ export class PaintedMonpazierEngine {
       const img = spriteEntry.img;
       const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
       const drawW = h * aspect;
-      // Warm evening/night color-matching tint filter for unified look
       if (band === 'sunset') ctx.filter = 'sepia(0.18) saturate(1.12) brightness(0.95)';
       else if (band === 'night') ctx.filter = 'brightness(0.68) contrast(1.06) saturate(0.85)';
       ctx.drawImage(img, -drawW / 2, -h, drawW, h);
       ctx.filter = 'none';
-    } else {
-      // Proportionally matched realistic illustrated full-body figure (same silhouette scale as painted sprites!)
-      this.drawRealisticPaintedFallbackFigure(ctx, actor.id, h, actor.isMoving ? actor.phase : 0, band);
     }
     ctx.restore();
 
-    // 3. Clean floating nameplate pill for NPCs
-    if (!actor.isHero) {
+    // Compact nameplate pill for named NPCs ONLY (strolling locals stay clean & unlabelled!)
+    if (actor.kind === 'npc') {
       ctx.save();
-      ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
-      const tw = ctx.measureText(actor.name).width + 14;
-      const py = y - h - 10 - stepBob;
+      ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
+      const tw = ctx.measureText(actor.name).width + 12;
+      const py = y - h - 8 - stepBob;
       ctx.fillStyle = hovered ? 'rgba(235, 192, 108, 0.96)' : 'rgba(18, 15, 28, 0.80)';
       ctx.strokeStyle = hovered ? '#ffffff' : 'rgba(235, 192, 108, 0.45)';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.roundRect(x - tw / 2, py - 9, tw, 18, 9);
+      ctx.roundRect(x - tw / 2, py - 8, tw, 16, 8);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = hovered ? '#19120b' : '#f6f2ea';
@@ -946,137 +1110,16 @@ export class PaintedMonpazierEngine {
     }
   }
 
-  // Realistic human-proportioned illustrated figure (NOT stubby chibi!) used only for NPCs without .webp sprites yet
-  drawRealisticPaintedFallbackFigure(ctx, npcId, h, walkPhase, band) {
-    const palettes = {
-      benoit:   { hair: '#4a3d36', skin: '#e2ae86', shirt: '#e0d3ba', vest: '#5b5238', pants: '#453e34', shoe: '#3b2b22', hat: 'beret', apron: null, scarf: null, basket: true },
-      lucas:    { hair: '#2a1f1c', skin: '#e7b590', shirt: '#f0e9db', vest: null, pants: '#232936', shoe: '#25262e', hat: null, apron: '#253852', scarf: null, basket: false },
-      henri:    { hair: '#cfd4dc', skin: '#e8bca0', shirt: '#dfd9cf', vest: '#46354d', pants: '#2d282e', shoe: '#2b1e1b', hat: null, apron: null, scarf: '#5d84a6', basket: false },
-      mathilde: { hair: '#756f6c', skin: '#e8b998', shirt: '#ede4d2', vest: '#9e8946', pants: '#2f3f59', shoe: '#362e2a', hat: null, apron: null, scarf: null, basket: true }
-    };
-    const p = palettes[npcId] || palettes.benoit;
-    const s = h / 160; // normalized to 160px tall figure (feet at y=0, head top at y=-160)
-    const swing = walkPhase ? Math.sin(walkPhase) * 7 * s : 0;
-
-    ctx.save();
-    if (band === 'night') ctx.filter = 'brightness(0.72)';
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-
-    // Legs & trousers (proportionally realistic: y=-72 to y=-8)
-    ctx.fillStyle = p.pants;
-    ctx.strokeStyle = '#211916';
-    ctx.lineWidth = 1.6 * s;
-    // Back leg
-    ctx.beginPath();
-    ctx.roundRect(-11 * s - swing * 0.6, -74 * s, 10.5 * s, 66 * s, 4 * s);
-    ctx.fill(); ctx.stroke();
-    // Front leg
-    ctx.beginPath();
-    ctx.roundRect(1.5 * s + swing * 0.6, -74 * s, 10.5 * s, 66 * s, 4 * s);
-    ctx.fill(); ctx.stroke();
-
-    // Shoes
-    ctx.fillStyle = p.shoe;
-    ctx.beginPath(); ctx.ellipse(-5 * s - swing * 0.6, -5 * s, 8 * s, 4.2 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.ellipse(8 * s + swing * 0.6, -4 * s, 8.5 * s, 4.2 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Back arm
-    ctx.fillStyle = p.shirt;
-    ctx.beginPath(); ctx.roundRect(-20 * s, -120 * s, 8.5 * s, 44 * s, 4 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = p.skin;
-    ctx.beginPath(); ctx.arc(-16 * s, -74 * s, 4.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Torso / Jacket / Shirt
-    ctx.fillStyle = p.shirt;
-    ctx.beginPath();
-    ctx.roundRect(-14 * s, -124 * s, 28 * s, 54 * s, 7 * s);
-    ctx.fill(); ctx.stroke();
-
-    if (p.vest) {
-      ctx.fillStyle = p.vest;
-      ctx.beginPath();
-      ctx.roundRect(-15 * s, -124 * s, 30 * s, 52 * s, 6 * s);
-      ctx.fill(); ctx.stroke();
-      // Shirt V-opening
-      ctx.fillStyle = p.shirt;
-      ctx.beginPath();
-      ctx.moveTo(-6 * s, -124 * s); ctx.lineTo(0, -96 * s); ctx.lineTo(6 * s, -124 * s); ctx.closePath();
-      ctx.fill();
-    }
-
-    if (p.apron) {
-      ctx.fillStyle = p.apron;
-      ctx.beginPath();
-      ctx.roundRect(-12 * s, -118 * s, 24 * s, 78 * s, 4 * s);
-      ctx.fill(); ctx.stroke();
-    }
-
-    if (p.scarf) {
-      ctx.fillStyle = p.scarf;
-      ctx.beginPath();
-      ctx.roundRect(-11 * s, -127 * s, 22 * s, 12 * s, 5 * s);
-      ctx.fill(); ctx.stroke();
-      ctx.beginPath();
-      ctx.roundRect(1 * s, -118 * s, 7 * s, 24 * s, 3 * s);
-      ctx.fill(); ctx.stroke();
-    }
-
-    // Front arm
-    ctx.fillStyle = p.vest && npcId === 'henri' ? p.vest : p.shirt;
-    ctx.beginPath(); ctx.roundRect(12 * s, -120 * s, 8.5 * s, 43 * s, 4 * s); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = p.skin;
-    ctx.beginPath(); ctx.arc(16 * s, -75 * s, 4.5 * s, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Wicker market basket for Benoît & Mathilde
-    if (p.basket) {
-      ctx.fillStyle = '#b98c4c';
-      ctx.beginPath(); ctx.roundRect(12 * s, -94 * s, 19 * s, 18 * s, 5 * s); ctx.fill(); ctx.stroke();
-      ctx.strokeStyle = '#6e4c22';
-      ctx.beginPath(); ctx.arc(21.5 * s, -94 * s, 7 * s, Math.PI, 0); ctx.stroke();
-      ctx.strokeStyle = '#211916';
-    }
-
-    // Neck & Head
-    ctx.fillStyle = p.skin;
-    ctx.beginPath(); ctx.roundRect(-4.5 * s, -132 * s, 9 * s, 10 * s, 3 * s); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0, -142 * s, 10.5 * s, 12.5 * s, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Hair
-    ctx.fillStyle = p.hair;
-    ctx.beginPath();
-    ctx.arc(0, -145 * s, 11.2 * s, Math.PI * 0.92, Math.PI * 2.08);
-    ctx.fill();
-
-    // Beret for Benoît
-    if (p.hat === 'beret') {
-      ctx.fillStyle = '#252124';
-      ctx.beginPath(); ctx.ellipse(-1 * s, -153 * s, 14 * s, 5.5 * s, -0.14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    }
-
-    // Subtle facial features
-    ctx.fillStyle = '#21191a';
-    ctx.beginPath(); ctx.arc(-2 * s, -142 * s, 1.3 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.arc(4.5 * s, -142 * s, 1.3 * s, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#753d38';
-    ctx.lineWidth = 1.3 * s;
-    ctx.beginPath(); ctx.arc(1.5 * s, -137 * s, 3.2 * s, 0.15, Math.PI - 0.25); ctx.stroke();
-
-    ctx.restore();
-  }
-
   renderAtmosphere(ctx, band) {
-    // Drifting golden dust motes
     if (band !== 'night' || this.scene.isInterior) {
-      ctx.fillStyle = this.scene.isInterior ? 'rgba(255, 224, 150, 0.26)' : 'rgba(255, 244, 206, 0.26)';
+      ctx.fillStyle = this.scene.isInterior ? 'rgba(255, 224, 150, 0.24)' : 'rgba(255, 244, 206, 0.24)';
       for (const m of this.motes) {
         ctx.beginPath(); ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2); ctx.fill();
       }
     }
 
-    // Time-of-day atmospheric color grade
     if (band === 'morning' && !this.scene.isInterior) {
-      ctx.fillStyle = 'rgba(255, 236, 192, 0.06)';
+      ctx.fillStyle = 'rgba(255, 236, 192, 0.05)';
       ctx.fillRect(0, 0, this.scene.width, this.scene.height);
     } else if (band === 'sunset') {
       ctx.fillStyle = this.scene.isInterior ? 'rgba(220, 118, 48, 0.16)' : 'rgba(228, 112, 48, 0.22)';
@@ -1086,7 +1129,6 @@ export class PaintedMonpazierEngine {
       ctx.fillRect(0, 0, this.scene.width, this.scene.height);
     }
 
-    // Warm Dordogne lanterns & candlelight at Sunset / Concert Night!
     if (band === 'sunset' || band === 'night') {
       const alpha = band === 'night' ? 0.44 : 0.22;
       ctx.save();

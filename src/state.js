@@ -2,7 +2,7 @@
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -20,7 +20,7 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v3`;
+  return `timegame_save_${profileId}_v4`;
 }
 
 export function createFreshMonpazierDay() {
@@ -29,8 +29,8 @@ export function createFreshMonpazierDay() {
     clockMinutes: 9 * 60 + 40, // 09:40 Thursday morning market!
     sceneId: 'place_cornieres',
     locationId: 'place_cornieres',
-    heroX: 452,
-    heroY: 592,
+    heroX: 600,
+    heroY: 612,
     inventory: [
       { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du jeudi.' }
     ],
@@ -130,7 +130,8 @@ export function loadProfile(profileId) {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
       // Seamless migration from v2 or v1 saves (keeps player name, phonetic override, vocab & XP!)
-      const prev = localStorage.getItem(`timegame_save_${profileId}_v2`) ||
+      const prev = localStorage.getItem(`timegame_save_${profileId}_v3`) ||
+                   localStorage.getItem(`timegame_save_${profileId}_v2`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v1`);
       if (prev) {
         const old = JSON.parse(prev);
