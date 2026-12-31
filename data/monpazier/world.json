@@ -1,394 +1,602 @@
 {
-  "chapterId": "monpazier_walkabout",
-  "title": "Monpazier · Mercredi au Marché",
-  "worldWidth": 2048,
-  "worldHeight": 1408,
-  "tileSize": 32,
+  "chapterId": "monpazier_painted_v3",
+  "title": "Contretemps — Monpazier (Jeudi)",
   "startMinutes": 580,
+  "startSceneId": "place_cornieres",
   "startPos": {
-    "x": 1152,
-    "y": 768
+    "x": 452,
+    "y": 592
+  },
+  "scenes": {
+    "place_cornieres": {
+      "id": "place_cornieres",
+      "name": "Place des Cornières & La Halle",
+      "shortName": "Place des Cornières",
+      "subtitle": "Marché du jeudi matin · Arcades médiévales et halle en bois",
+      "bgImage": "./assets/scenes/place_cornieres.webp",
+      "width": 1344,
+      "height": 756,
+      "defaultZoom": 1.42,
+      "minZoom": 1.0,
+      "maxZoom": 2.0,
+      "scaleYMin": 295,
+      "scaleYMax": 740,
+      "heightMin": 82,
+      "heightMax": 168,
+      "mapPin": {
+        "x": 48,
+        "y": 53
+      },
+      "walkPolys": [
+        [
+          [
+            165,
+            425
+          ],
+          [
+            300,
+            390
+          ],
+          [
+            495,
+            345
+          ],
+          [
+            700,
+            315
+          ],
+          [
+            910,
+            295
+          ],
+          [
+            995,
+            330
+          ],
+          [
+            1075,
+            410
+          ],
+          [
+            1165,
+            495
+          ],
+          [
+            1250,
+            585
+          ],
+          [
+            1240,
+            735
+          ],
+          [
+            315,
+            742
+          ],
+          [
+            160,
+            625
+          ]
+        ]
+      ],
+      "obstacles": [
+        {
+          "id": "well",
+          "x": 300,
+          "y": 412,
+          "w": 78,
+          "h": 76
+        },
+        {
+          "id": "cafe_tables",
+          "x": 165,
+          "y": 388,
+          "w": 150,
+          "h": 54
+        },
+        {
+          "id": "stall_sw",
+          "x": 342,
+          "y": 512,
+          "w": 160,
+          "h": 76
+        },
+        {
+          "id": "stall_mid_w",
+          "x": 495,
+          "y": 398,
+          "w": 182,
+          "h": 98
+        },
+        {
+          "id": "stall_mid_n",
+          "x": 635,
+          "y": 338,
+          "w": 155,
+          "h": 62
+        },
+        {
+          "id": "stall_mid_e",
+          "x": 782,
+          "y": 392,
+          "w": 142,
+          "h": 76
+        },
+        {
+          "id": "stall_e",
+          "x": 925,
+          "y": 382,
+          "w": 96,
+          "h": 56
+        },
+        {
+          "id": "halle_roof_core",
+          "x": 565,
+          "y": 556,
+          "w": 540,
+          "h": 124
+        }
+      ],
+      "portals": [
+        {
+          "id": "to_eglise_parvis",
+          "label": "Vers l'Église Saint-Dominique",
+          "icon": "⛪",
+          "x": 918,
+          "y": 322,
+          "radius": 52,
+          "targetScene": "eglise_parvis",
+          "spawnX": 255,
+          "spawnY": 618,
+          "travelMinutes": 2
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_mushrooms",
+          "label": "Paniers de cèpes & girolles",
+          "icon": "🍄",
+          "x": 712,
+          "y": 534,
+          "prompt": "Examiner les champignons",
+          "description": "Des paniers d'osier débordent de cèpes du Périgord et de girolles dorées sous la halle en bois. Un parfum de sous-bois flotte sur toute la place."
+        },
+        {
+          "id": "hs_well",
+          "label": "Vieux puits de la place",
+          "icon": "🪨",
+          "x": 388,
+          "y": 470,
+          "prompt": "Observer la place (+20 min)",
+          "advancesMinutes": 20,
+          "description": "Tu prends vingt minutes au soleil près de l'ancien puits en pierre dorée pour observer le va-et-vient du marché du jeudi."
+        },
+        {
+          "id": "hs_gite",
+          "label": "Passage vers ton Gîte (Bilan / Dormir)",
+          "icon": "🌙",
+          "x": 200,
+          "y": 592,
+          "prompt": "Rentrer au gîte / Voir le bilan",
+          "action": "sleep"
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 270,
+          "y": 360,
+          "r": 125
+        },
+        {
+          "x": 570,
+          "y": 315,
+          "r": 140
+        },
+        {
+          "x": 850,
+          "y": 300,
+          "r": 140
+        },
+        {
+          "x": 820,
+          "y": 575,
+          "r": 170
+        }
+      ]
+    },
+    "eglise_parvis": {
+      "id": "eglise_parvis",
+      "name": "Parvis · Église Saint-Dominique",
+      "shortName": "Parvis St-Dominique",
+      "subtitle": "Rue Notre-Dame · Portail gothique et clocher carré",
+      "bgImage": "./assets/scenes/eglise_parvis.webp",
+      "width": 1344,
+      "height": 756,
+      "defaultZoom": 1.24,
+      "minZoom": 1.0,
+      "maxZoom": 1.9,
+      "scaleYMin": 450,
+      "scaleYMax": 740,
+      "heightMin": 114,
+      "heightMax": 195,
+      "mapPin": {
+        "x": 66,
+        "y": 35
+      },
+      "walkPolys": [
+        [
+          [
+            135,
+            515
+          ],
+          [
+            275,
+            445
+          ],
+          [
+            315,
+            495
+          ],
+          [
+            475,
+            548
+          ],
+          [
+            620,
+            550
+          ],
+          [
+            720,
+            554
+          ],
+          [
+            790,
+            610
+          ],
+          [
+            955,
+            705
+          ],
+          [
+            890,
+            744
+          ],
+          [
+            250,
+            744
+          ],
+          [
+            145,
+            655
+          ]
+        ]
+      ],
+      "obstacles": [
+        {
+          "id": "stone_bench",
+          "x": 225,
+          "y": 672,
+          "w": 78,
+          "h": 42
+        }
+      ],
+      "portals": [
+        {
+          "id": "back_to_place",
+          "label": "Retour · Place des Cornières",
+          "icon": "🏛️",
+          "x": 212,
+          "y": 616,
+          "radius": 58,
+          "targetScene": "place_cornieres",
+          "spawnX": 885,
+          "spawnY": 358,
+          "travelMinutes": 2
+        },
+        {
+          "id": "enter_church",
+          "label": "Entrer · Église Saint-Dominique",
+          "icon": "🚪",
+          "x": 676,
+          "y": 566,
+          "radius": 54,
+          "targetScene": "eglise_interieur",
+          "spawnX": 668,
+          "spawnY": 690,
+          "travelMinutes": 1
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_poster",
+          "label": "Chevalet · Programme du concert",
+          "icon": "🎶",
+          "x": 714,
+          "y": 596,
+          "prompt": "Lire l'affiche du concert",
+          "description": "« CE SOIR À 19H30 — Concert acoustique (violoncelle & guitare) sous les voûtes de l'Église Saint-Dominique. Entrée libre, suivi d'un verre Place des Cornières. »"
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 165,
+          "y": 470,
+          "r": 120
+        },
+        {
+          "x": 676,
+          "y": 545,
+          "r": 155
+        }
+      ]
+    },
+    "eglise_interieur": {
+      "id": "eglise_interieur",
+      "name": "Intérieur · Église Saint-Dominique",
+      "shortName": "Nef St-Dominique",
+      "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
+      "bgImage": "./assets/scenes/eglise_interieur.webp",
+      "width": 1344,
+      "height": 756,
+      "defaultZoom": 1.15,
+      "minZoom": 1.0,
+      "maxZoom": 1.85,
+      "scaleYMin": 474,
+      "scaleYMax": 742,
+      "heightMin": 98,
+      "heightMax": 205,
+      "mapPin": {
+        "x": 74,
+        "y": 30
+      },
+      "isInterior": true,
+      "walkPolys": [
+        [
+          [
+            595,
+            742
+          ],
+          [
+            728,
+            742
+          ],
+          [
+            718,
+            504
+          ],
+          [
+            855,
+            504
+          ],
+          [
+            855,
+            476
+          ],
+          [
+            515,
+            476
+          ],
+          [
+            515,
+            504
+          ],
+          [
+            652,
+            504
+          ]
+        ]
+      ],
+      "obstacles": [],
+      "portals": [
+        {
+          "id": "exit_church",
+          "label": "Sortir · Parvis Saint-Dominique",
+          "icon": "☀️",
+          "x": 662,
+          "y": 722,
+          "radius": 58,
+          "targetScene": "eglise_parvis",
+          "spawnX": 656,
+          "spawnY": 608,
+          "travelMinutes": 1
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "hs_instruments",
+          "label": "Chaises & instruments du concert",
+          "icon": "🎻",
+          "x": 754,
+          "y": 490,
+          "prompt": "Observer l'installation acoustique",
+          "description": "Un violoncelle, une guitare et quatre pupitres en bois sont déjà installés devant le chœur, baignés par la lumière colorée des vitraux. L'acoustique ici doit être remarquable."
+        }
+      ],
+      "lanterns": [
+        {
+          "x": 690,
+          "y": 440,
+          "r": 210
+        },
+        {
+          "x": 780,
+          "y": 540,
+          "r": 120
+        }
+      ]
+    }
   },
   "zones": [
     {
-      "id": "halle",
-      "name": "Sous la Halle en Bois",
-      "shortName": "La Halle",
-      "rect": {
-        "x": 512,
-        "y": 480,
-        "w": 448,
-        "h": 320
-      },
-      "spawn": {
-        "x": 736,
-        "y": 816
-      },
-      "desc": "La charpente en bois séculaire abrite les étals de cèpes et de girolles du mercredi."
-    },
-    {
-      "id": "cafe",
-      "name": "Café des Cornières (Terrasse)",
-      "shortName": "Café des Cornières",
-      "rect": {
-        "x": 480,
-        "y": 896,
-        "w": 864,
-        "h": 288
-      },
-      "spawn": {
-        "x": 864,
-        "y": 992
-      },
-      "desc": "Terrasse ombragée sous les arcades sud, bruit des tasses et soleil du Périgord."
-    },
-    {
-      "id": "boulangerie",
-      "name": "Rue Saint-Jacques · La Petite Boulangerie",
-      "shortName": "Petite Boulangerie",
-      "rect": {
-        "x": 1488,
-        "y": 384,
-        "w": 496,
-        "h": 544
-      },
-      "spawn": {
-        "x": 1616,
-        "y": 640
-      },
-      "desc": "La plus petite des deux boulangeries de Monpazier — une odeur de tourte de seigle chaude s'échappe de la porte."
-    },
-    {
-      "id": "eglise",
-      "name": "Parvis · Église Saint-Dominique",
-      "shortName": "Église St-Dominique",
-      "rect": {
-        "x": 672,
-        "y": 192,
-        "w": 768,
-        "h": 208
-      },
-      "spawn": {
-        "x": 1056,
-        "y": 320
-      },
-      "desc": "Façade de pierre dorée et grand portail gothique. Les affiches annoncent le concert acoustique de ce soir."
-    },
-    {
-      "id": "carreyrou",
-      "name": "Carreyrou Saint-Dominique",
-      "shortName": "Le Carreyrou",
-      "rect": {
-        "x": 64,
-        "y": 592,
-        "w": 320,
-        "h": 192
-      },
-      "spawn": {
-        "x": 240,
-        "y": 688
-      },
-      "desc": "Étroite ruelle médiévale typique de la bastide, fraîche et bordée de géraniums."
-    },
-    {
-      "id": "place",
-      "name": "Place des Cornières",
+      "id": "place_cornieres",
+      "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
-      "rect": {
-        "x": 352,
-        "y": 352,
-        "w": 1152,
-        "h": 864
-      },
-      "spawn": {
-        "x": 1152,
-        "y": 768
-      },
-      "desc": "Le cœur en pierre dorée de Monpazier, cerné de ses célèbres arcades médiévales."
-    }
-  ],
-  "colliders": [
-    {
-      "x": 0,
-      "y": 0,
-      "w": 2048,
-      "h": 64,
-      "kind": "border"
+      "sceneId": "place_cornieres",
+      "x": 452,
+      "y": 592
     },
     {
-      "x": 0,
-      "y": 1344,
-      "w": 2048,
-      "h": 64,
-      "kind": "border"
+      "id": "eglise_parvis",
+      "name": "Parvis · Église Saint-Dominique",
+      "shortName": "Parvis St-Dominique",
+      "sceneId": "eglise_parvis",
+      "x": 520,
+      "y": 625
     },
     {
-      "x": 0,
-      "y": 0,
-      "w": 64,
-      "h": 1408,
-      "kind": "border"
-    },
-    {
-      "x": 1984,
-      "y": 0,
-      "w": 64,
-      "h": 1408,
-      "kind": "border"
-    },
-    {
-      "x": 64,
-      "y": 64,
-      "w": 480,
-      "h": 288,
-      "kind": "building",
-      "label": "Maisons Nord-Ouest"
-    },
-    {
+      "id": "eglise_interieur",
+      "name": "Intérieur · Église Saint-Dominique",
+      "shortName": "Nef St-Dominique",
+      "sceneId": "eglise_interieur",
       "x": 672,
-      "y": 64,
-      "w": 768,
-      "h": 160,
-      "kind": "church",
-      "label": "Église Saint-Dominique"
-    },
-    {
-      "x": 1664,
-      "y": 64,
-      "w": 320,
-      "h": 288,
-      "kind": "building",
-      "label": "Maisons Nord-Est"
-    },
-    {
-      "x": 64,
-      "y": 384,
-      "w": 288,
-      "h": 256,
-      "kind": "building",
-      "label": "Maison des Arcades Ouest"
-    },
-    {
-      "x": 64,
-      "y": 736,
-      "w": 288,
-      "h": 448,
-      "kind": "building",
-      "label": "Atelier de Pierres"
-    },
-    {
-      "x": 64,
-      "y": 1216,
-      "w": 1376,
-      "h": 128,
-      "kind": "building",
-      "label": "Maisons Sud & Votre Gîte"
-    },
-    {
-      "x": 1696,
-      "y": 448,
-      "w": 288,
-      "h": 288,
-      "kind": "boulangerie",
-      "label": "La Petite Boulangerie"
-    },
-    {
-      "x": 1696,
-      "y": 832,
-      "w": 288,
-      "h": 352,
-      "kind": "building",
-      "label": "Cave & Artisanat"
-    },
-    {
-      "x": 1696,
-      "y": 1216,
-      "w": 288,
-      "h": 128,
-      "kind": "building",
-      "label": "Porte Sud"
-    },
-    {
-      "x": 576,
-      "y": 544,
-      "w": 128,
-      "h": 64,
-      "kind": "stall_mushrooms"
-    },
-    {
-      "x": 768,
-      "y": 544,
-      "w": 128,
-      "h": 64,
-      "kind": "stall_mushrooms"
-    },
-    {
-      "x": 1152,
-      "y": 544,
-      "w": 128,
-      "h": 64,
-      "kind": "stall_cheese"
-    },
-    {
-      "x": 1152,
-      "y": 672,
-      "w": 128,
-      "h": 64,
-      "kind": "stall_flowers"
-    },
-    {
-      "x": 608,
-      "y": 960,
-      "w": 48,
-      "h": 48,
-      "kind": "table"
-    },
-    {
-      "x": 768,
-      "y": 960,
-      "w": 48,
-      "h": 48,
-      "kind": "table"
-    },
-    {
-      "x": 960,
-      "y": 960,
-      "w": 48,
-      "h": 48,
-      "kind": "table"
-    },
-    {
-      "x": 1120,
-      "y": 960,
-      "w": 48,
-      "h": 48,
-      "kind": "table"
-    }
-  ],
-  "overheadRoofs": [
-    {
-      "id": "roof_west_arcade",
-      "x": 352,
-      "y": 384,
-      "w": 96,
-      "h": 768,
-      "style": "arcade_v"
-    },
-    {
-      "id": "roof_south_arcade",
-      "x": 352,
-      "y": 1104,
-      "w": 1088,
-      "h": 112,
-      "style": "arcade_h"
-    },
-    {
-      "id": "roof_halle",
-      "x": 528,
-      "y": 496,
-      "w": 416,
-      "h": 272,
-      "style": "halle"
-    }
-  ],
-  "hotspots": [
-    {
-      "id": "hs_mushrooms",
-      "icon": "🍄",
-      "label": "Étal de cèpes & girolles",
-      "x": 640,
-      "y": 624,
-      "toast": "🍄 Des paniers débordants de cèpes du Périgord et de girolles dorées, cueillis à l'aube dans les bois de Biron."
-    },
-    {
-      "id": "hs_boulangerie",
-      "icon": "🥖",
-      "label": "Vitrine · La Petite Boulangerie",
-      "x": 1664,
-      "y": 592,
-      "toast": "🥖 Tourtes de seigle bien dorées, baguettes tradition chaudes et tartes aux noix du Périgord — le four tourne à plein régime !"
-    },
-    {
-      "id": "hs_poster",
-      "icon": "🎻",
-      "label": "Affiche du concert (St-Dominique)",
-      "x": 1056,
-      "y": 240,
-      "toast": "🎻 « CE SOIR 19h30 — Église Saint-Dominique : Trio acoustique d'été, entrée libre. Verre de l'amitié ensuite Place des Cornières ! »"
-    },
-    {
-      "id": "hs_bench",
-      "icon": "🪑",
-      "label": "Banc sous les arcades (+30 min)",
-      "x": 400,
-      "y": 864,
-      "action": "wait30"
-    },
-    {
-      "id": "hs_gite",
-      "icon": "🏠",
-      "label": "Porte de ton Gîte",
-      "x": 1248,
-      "y": 1184,
-      "action": "sleep"
+      "y": 565
     }
   ],
   "npcs": {
+    "claire": {
+      "id": "claire",
+      "name": "Claire",
+      "role": "Boulangère artisanale (Stand du marché)",
+      "gender": "FEMALE",
+      "voiceName": "fr-FR-Chirp3-HD-Aoede",
+      "register": "tu",
+      "sceneKey": "claire_boulangerie",
+      "spriteSet": {
+        "idle": "./assets/sprites/claire_idle.webp",
+        "walk": "./assets/sprites/claire_walk1.webp"
+      },
+      "accentColor": "#d67458",
+      "schedule": [
+        {
+          "start": 540,
+          "end": 780,
+          "sceneId": "place_cornieres",
+          "x": 526,
+          "y": 562,
+          "facing": 1,
+          "activity": "Sur la place près de la Halle"
+        },
+        {
+          "start": 780,
+          "end": 1080,
+          "sceneId": "place_cornieres",
+          "x": 388,
+          "y": 495,
+          "facing": 1,
+          "activity": "Pause café près des arcades"
+        },
+        {
+          "start": 1080,
+          "end": 1200,
+          "sceneId": "eglise_interieur",
+          "x": 635,
+          "y": 512,
+          "facing": 1,
+          "activity": "Arrive pour le concert"
+        },
+        {
+          "start": 1200,
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 455,
+          "y": 510,
+          "facing": 1,
+          "activity": "Soirée d'après-concert sur la place"
+        }
+      ]
+    },
     "benoit": {
       "id": "benoit",
       "name": "Benoît",
       "role": "Marchand de champignons",
       "gender": "MALE",
       "voiceName": "fr-FR-Chirp3-HD-Charon",
-      "register": "vous",
-      "coatColor": "#5c4a36",
-      "accentColor": "#d9a452",
-      "hairColor": "#4a3c34",
-      "schedules": [
+      "register": "vous/tu",
+      "sceneKey": "benoit_market",
+      "spriteSet": {
+        "idle": "./assets/sprites/benoit_idle.webp",
+        "fallbackStyle": "benoit"
+      },
+      "accentColor": "#c98b44",
+      "schedule": [
         {
           "start": 540,
-          "end": 780,
-          "x": 672,
-          "y": 656,
-          "facing": "down",
-          "activity": "Pèse des cèpes frais sous la Halle"
+          "end": 810,
+          "sceneId": "place_cornieres",
+          "x": 680,
+          "y": 532,
+          "facing": -1,
+          "activity": "Vend ses cèpes sous la Halle"
         },
         {
-          "start": 781,
-          "end": 1380,
-          "x": 704,
-          "y": 1024,
-          "facing": "right",
-          "activity": "Souffle après le marché au Café des Cornières"
+          "start": 810,
+          "end": 1080,
+          "sceneId": "place_cornieres",
+          "x": 850,
+          "y": 502,
+          "facing": -1,
+          "activity": "Range ses paniers d'osier"
+        },
+        {
+          "start": 1080,
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 335,
+          "y": 525,
+          "facing": 1,
+          "activity": "Prend l'apéro près des arcades"
         }
       ]
     },
-    "claire": {
-      "id": "claire",
-      "name": "Claire",
-      "role": "La Petite Boulangerie",
+    "mathilde": {
+      "id": "mathilde",
+      "name": "Mathilde",
+      "role": "Habituée du marché du jeudi",
       "gender": "FEMALE",
-      "voiceName": "fr-FR-Chirp3-HD-Aoede",
-      "register": "tu",
-      "coatColor": "#d9cbb8",
-      "accentColor": "#b85542",
-      "hairColor": "#523224",
-      "schedules": [
+      "voiceName": "fr-FR-Chirp3-HD-Vindemiatrix",
+      "register": "vous",
+      "sceneKey": "mathilde_market",
+      "spriteSet": {
+        "idle": "./assets/sprites/mathilde_idle.webp",
+        "fallbackStyle": "mathilde"
+      },
+      "accentColor": "#b89c4a",
+      "schedule": [
         {
           "start": 540,
-          "end": 960,
-          "x": 1648,
-          "y": 640,
-          "facing": "left",
-          "activity": "Accueille les clients devant la petite boulangerie"
+          "end": 750,
+          "sceneId": "place_cornieres",
+          "x": 616,
+          "y": 538,
+          "facing": 1,
+          "activity": "Discute cèpes avec Benoît"
         },
         {
-          "start": 961,
-          "end": 1380,
-          "x": 1040,
-          "y": 1024,
-          "facing": "left",
-          "activity": "Prend un café bien mérité Place des Cornières"
+          "start": 750,
+          "end": 1080,
+          "sceneId": "place_cornieres",
+          "x": 795,
+          "y": 488,
+          "facing": -1,
+          "activity": "Flâne sur Place des Cornières"
+        },
+        {
+          "start": 1080,
+          "end": 1200,
+          "sceneId": "eglise_parvis",
+          "x": 540,
+          "y": 598,
+          "facing": 1,
+          "activity": "Attend l'ouverture du concert"
+        },
+        {
+          "start": 1200,
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 515,
+          "y": 525,
+          "facing": -1,
+          "activity": "Discute après le concert"
         }
       ]
     },
@@ -399,91 +607,73 @@
       "gender": "MALE",
       "voiceName": "fr-FR-Chirp3-HD-Puck",
       "register": "tu",
-      "coatColor": "#2c3d54",
-      "accentColor": "#e8c47a",
-      "hairColor": "#261e1c",
-      "schedules": [
+      "sceneKey": "lucas_cafe",
+      "spriteSet": {
+        "idle": "./assets/sprites/lucas_idle.webp",
+        "fallbackStyle": "lucas"
+      },
+      "accentColor": "#5b89b8",
+      "schedule": [
         {
           "start": 540,
-          "end": 1380,
-          "x": 864,
-          "y": 1040,
-          "facing": "up",
-          "activity": "Navigue entre les tables de la terrasse"
-        }
-      ]
-    },
-    "mathilde": {
-      "id": "mathilde",
-      "name": "Mathilde",
-      "role": "Habituée du marché",
-      "gender": "FEMALE",
-      "voiceName": "fr-FR-Chirp3-HD-Leda",
-      "register": "vous",
-      "coatColor": "#3e6259",
-      "accentColor": "#f0c878",
-      "hairColor": "#6e3e28",
-      "schedules": [
-        {
-          "start": 540,
-          "end": 735,
-          "x": 752,
-          "y": 672,
-          "facing": "left",
-          "activity": "Inspecte les girolles près de Benoît"
-        },
-        {
-          "start": 736,
-          "end": 960,
-          "x": 1584,
-          "y": 544,
-          "facing": "right",
-          "activity": "Passe chercher sa tourte rue Saint-Jacques"
-        },
-        {
-          "start": 961,
-          "end": 1380,
-          "x": 672,
-          "y": 912,
-          "facing": "down",
-          "activity": "Discute sous les arcades avant le concert"
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 272,
+          "y": 495,
+          "facing": 1,
+          "activity": "Sert en terrasse sous les arcades"
         }
       ]
     },
     "henri": {
       "id": "henri",
       "name": "Henri",
-      "role": "Organisateur du concert",
+      "role": "Organisateur du concert · St-Dominique",
       "gender": "MALE",
       "voiceName": "fr-FR-Chirp3-HD-Orus",
       "register": "vous",
-      "coatColor": "#4c3b5c",
-      "accentColor": "#85c7e8",
-      "hairColor": "#c4c8d1",
-      "schedules": [
+      "sceneKey": "henri_concert",
+      "spriteSet": {
+        "idle": "./assets/sprites/henri_idle.webp",
+        "fallbackStyle": "henri"
+      },
+      "accentColor": "#7c72b8",
+      "schedule": [
         {
           "start": 540,
-          "end": 749,
-          "x": 1024,
-          "y": 288,
-          "facing": "down",
-          "activity": "Vérifie les affiches devant l'Église Saint-Dominique"
+          "end": 750,
+          "sceneId": "eglise_parvis",
+          "x": 612,
+          "y": 590,
+          "facing": -1,
+          "activity": "Prépare l'affichage devant l'église"
         },
         {
           "start": 750,
-          "end": 1080,
-          "x": 928,
-          "y": 1040,
-          "facing": "left",
-          "activity": "Discute du concert avec Lucas en terrasse"
+          "end": 1050,
+          "sceneId": "place_cornieres",
+          "x": 328,
+          "y": 515,
+          "facing": -1,
+          "activity": "Discute avec Lucas en terrasse"
         },
         {
-          "start": 1081,
-          "end": 1380,
-          "x": 1056,
-          "y": 288,
-          "facing": "down",
-          "activity": "Accueille les premiers arrivants devant Saint-Dominique"
+          "start": 1050,
+          "end": 1220,
+          "sceneId": "eglise_interieur",
+          "x": 698,
+          "y": 492,
+          "facing": -1,
+          "activity": "Vérifie l'acoustique dans la nef"
+        },
+        {
+          "start": 1220,
+          "end": 1440,
+          "sceneId": "place_cornieres",
+          "x": 388,
+          "y": 545,
+          "facing": 1,
+          "activity": "Fête le concert sur la place"
         }
       ]
     }
@@ -491,20 +681,21 @@
   "eavesdrops": [
     {
       "id": "ev_halle_mushrooms",
+      "sceneId": "place_cornieres",
       "start": 540,
-      "end": 735,
-      "x": 712,
-      "y": 664,
+      "end": 750,
+      "x": 648,
+      "y": 534,
       "title": "Benoît & Mathilde (Sous la Halle)",
-      "subtitle": "Ils parlent des cèpes du matin et de la petite boulangerie…",
+      "subtitle": "Ils parlent des cèpes du jeudi matin et des pains de Claire…",
       "participants": [
         "benoit",
         "mathilde"
       ],
       "addsMemory": {
         "id": "mem_tourte_seigle",
-        "title": "La fournée de 11h00 chez Claire",
-        "text": "Mathilde a mentionné que la petite boulangerie rue Saint-Jacques sort ses meilleures tourtes de seigle bien chaudes en fin de matinée.",
+        "title": "La fournée de 11h00 de Claire",
+        "text": "Mathilde a mentionné que Claire garde quelques tourtes de seigle bien chaudes pour la fin de matinée sur Place des Cornières.",
         "source": "Écoute sous la Halle"
       },
       "seenSummary": "Benoît et Mathilde parlent cèpes et tourte de seigle sous la Halle",
@@ -512,7 +703,7 @@
         {
           "speaker": "mathilde",
           "mood": "warm",
-          "text": "Eh bien Benoît, quelle récolte ce matin ! Tu les as trouvés où, ces cèpes-là ?",
+          "text": "Eh bien Benoît, quelle récolte ce jeudi ! Tu les as trouvés où, ces cèpes-là ?",
           "glossary": [
             {
               "surface": "récolte",
@@ -540,7 +731,7 @@
         {
           "speaker": "mathilde",
           "mood": "warm",
-          "text": "Haha, j'aurais essayé ! Garde-moi une petite barquette de girolles, je file d'abord chez Claire à la petite boulangerie avant que les tourtes de seigle ne partent toutes.",
+          "text": "Haha, j'aurais essayé ! Garde-moi une petite barquette de girolles, je passe voir Claire sur la place avant que ses tourtes de seigle ne partent toutes.",
           "glossary": [
             {
               "surface": "barquette",
@@ -569,10 +760,11 @@
     },
     {
       "id": "ev_cafe_concert",
+      "sceneId": "place_cornieres",
       "start": 750,
-      "end": 1080,
-      "x": 896,
-      "y": 1040,
+      "end": 1050,
+      "x": 302,
+      "y": 506,
       "title": "Lucas & Henri (Terrasse du Café)",
       "subtitle": "Ils préparent la soirée après le concert à Saint-Dominique…",
       "participants": [

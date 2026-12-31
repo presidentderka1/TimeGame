@@ -1,4 +1,5 @@
-// Expressive Painterly Portraits (Side-by-side Disco Elysium / Persona style + RTX 3080 .webp drop-in ready)
+// Expressive Painterly Portraits (3-Tier: <npc>_<mood>.webp -> <npc>.webp oil painting -> SVG fallback)
+// Automatically upgrades when you drop additional mood .webp portraits into assets/portraits/!
 
 export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop = false) {
   if (!containerEl) return;
@@ -8,21 +9,30 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop 
   if (prevKey === nextKey && containerEl.childElementCount > 0) return;
   containerEl.setAttribute('data-portrait-key', nextKey);
 
+  // Set mood attribute so CSS applies subtle expressive lighting rim/glow even on single-image oil portraits
+  containerEl.setAttribute('data-mood', mood || 'neutral');
+
   containerEl.innerHTML = '';
   const fallbackSvg = buildPortraitSvg(npcId, mood);
-  const imgPath = `./assets/portraits/${npcId}_${mood}.webp`;
+  const moodPath = `./assets/portraits/${npcId}_${mood}.webp`;
+  const basePath = `./assets/portraits/${npcId}.webp`;
 
   const img = document.createElement('img');
   img.alt = npcId;
-  img.src = imgPath;
+  img.src = moodPath;
   img.onerror = () => {
-    containerEl.innerHTML = fallbackSvg;
+    if (img.getAttribute('data-tried-base') !== '1') {
+      img.setAttribute('data-tried-base', '1');
+      img.src = basePath;
+    } else {
+      containerEl.innerHTML = fallbackSvg;
+    }
   };
   containerEl.appendChild(img);
 
   if (animatePop) {
     containerEl.classList.remove('portrait-react');
-    void containerEl.offsetWidth; // trigger reflow
+    void containerEl.offsetWidth;
     containerEl.classList.add('portrait-react');
   }
 }

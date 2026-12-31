@@ -1377,3 +1377,98 @@ button:disabled {
     max-height: 64vh;
   }
 }
+
+
+/* =========================================================
+   PAINTED MONPAZIER 2.5D ENHANCEMENTS (v3)
+   ========================================================= */
+
+.painted-title-bg {
+  background:
+    linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
+    url('./assets/scenes/place_aerial.webp?v=3') center / cover no-repeat;
+}
+
+/* Expressive Mood Rim Glow on Real Oil Portraits */
+.dlg-portrait-card[data-mood="warm"] { border-color: #ebc06c; box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 26px rgba(235,192,108,0.28); }
+.dlg-portrait-card[data-mood="amused"] { border-color: #6be0a4; box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 26px rgba(107,224,164,0.30); }
+.dlg-portrait-card[data-mood="skeptical"] { border-color: #f2be63; box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 22px rgba(242,190,99,0.25); }
+.dlg-portrait-card[data-mood="annoyed"] { border-color: #f27b90; box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 26px rgba(242,123,144,0.34); }
+.dlg-portrait-card[data-mood="surprised"] { border-color: #7ccbf5; box-shadow: 0 18px 46px rgba(0,0,0,0.65), 0 0 26px rgba(124,203,245,0.34); }
+
+/* Interactive 8-Entrance Watercolor Bastide Map */
+.map-view-switch {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px;
+  background: rgba(16, 13, 26, 0.9);
+  border-bottom: 1px solid var(--border-soft);
+}
+.map-mode-btn.active {
+  background: rgba(235, 192, 108, 0.24);
+  border-color: var(--gold);
+  color: var(--gold-bright);
+}
+.bastide-map-wrap {
+  position: relative;
+  width: 100%;
+  max-height: 440px;
+  overflow: hidden;
+  display: flex;
+  justify-content: center;
+  background: #171321;
+}
+.bastide-map-img {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  height: auto;
+  object-fit: contain;
+}
+.bastide-aerial-img {
+  max-width: 100%;
+  max-height: 400px;
+  object-fit: cover;
+}
+.aerial-caption {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 15, 28, 0.88);
+  border: 1px solid var(--border-gold);
+  color: var(--gold-bright);
+  padding: 5px 14px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.bastide-map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 17, 30, 0.92);
+  border: 1.5px solid var(--gold);
+  color: var(--gold-bright);
+  font-size: 0.74rem;
+  font-weight: 700;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: transform 0.14s, background 0.14s;
+  white-space: nowrap;
+}
+.bastide-map-pin:hover {
+  transform: translate(-50%, -50%) scale(1.07);
+  background: rgba(235, 192, 108, 0.95);
+  color: #19120b;
+}
+.bastide-map-pin.is-here {
+  border-color: var(--accent-sky);
+  background: rgba(24, 52, 82, 0.95);
+  color: #e4f6ff;
+  box-shadow: 0 0 18px rgba(124, 203, 245, 0.55);
+}

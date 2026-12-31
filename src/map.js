@@ -1,74 +1,82 @@
-// Interactive Monpazier Bastide Grid Map (live hero dot, live NPC dots, click to walk or fast-jump)
+// Interactive Monpazier Bastide Map (Corrected 8-Entrance Watercolor Map + Aerial Panorama View)
 
-import { getNpcScheduledSlot } from './world_canvas.js';
+import { getNpcScheduleInWorld } from './painted_world.js';
 
-export function renderMapModal({ worldData, state, onWalkToZone, onJumpToZone }) {
-  const canvas = document.getElementById('map-visual-canvas');
+export function renderMapModal({ worldData, state, onJumpToScene }) {
+  const mapStage = document.getElementById('map-visual-canvas');
   const listEl = document.getElementById('map-locations-list');
   const mins = state.day.clockMinutes;
+  const activeSceneId = state.day.sceneId || 'place_cornieres';
 
-  if (canvas) {
-    const scaleX = 640 / worldData.worldWidth;
-    const scaleY = 440 / worldData.worldHeight;
-
-    const buildingsSvg = (worldData.colliders || [])
-      .filter((c) => c.kind !== 'border')
-      .map((c) => {
-        const fill = c.kind === 'church' ? '#b9a684'
-          : c.kind === 'boulangerie' ? '#c96248'
-          : c.kind.startsWith('stall') ? '#d4a357'
-          : c.kind === 'table' ? '#e8dbc2'
-          : '#7d4d3a';
-        return `<rect x="${(c.x * scaleX).toFixed(1)}" y="${(c.y * scaleY).toFixed(1)}" width="${Math.max(4, c.w * scaleX).toFixed(1)}" height="${Math.max(4, c.h * scaleY).toFixed(1)}" rx="2" fill="${fill}" opacity="0.9"/>`;
-      }).join('');
-
-    const npcsSvg = Object.values(worldData.npcs).map((npc) => {
-      const slot = getNpcScheduledSlot(npc, mins);
-      if (!slot) return '';
-      const nx = (slot.x * scaleX).toFixed(1);
-      const ny = (slot.y * scaleY).toFixed(1);
-      return `<g>
-        <circle cx="${nx}" cy="${ny}" r="6" fill="#ebc06c" stroke="#181424" stroke-width="1.5"/>
-        <text x="${nx}" y="${Number(ny) - 9}" text-anchor="middle" fill="#fae0a2" font-family="sans-serif" font-size="10" font-weight="bold">${npc.name}</text>
-      </g>`;
+  if (mapStage) {
+    // Build interactive pins overlaid directly on the exact 8-entrance watercolor Monpazier map!
+    const pinsHtml = Object.values(worldData.scenes).map((sc) => {
+      const isHere = sc.id === activeSceneId;
+      const npcsHere = Object.values(worldData.npcs)
+        .filter((n) => getNpcScheduleInWorld(n, mins)?.sceneId === sc.id)
+        .map((n) => n.name);
+      const pin = sc.mapPin || { x: 50, y: 50 };
+      return `
+        <button class="bastide-map-pin ${isHere ? 'is-here' : ''}"
+                data-scene-id="${sc.id}"
+                style="left:${pin.x}%; top:${pin.y}%;"
+                title="${sc.name}${npcsHere.length ? ' — ' + npcsHere.join(', ') : ''}">
+          <span class="pin-dot">${isHere ? '📍' : '✦'}</span>
+          <span class="pin-label">${sc.shortName}</span>
+        </button>
+      `;
     }).join('');
 
-    const hx = ((state.day.heroX || 1152) * scaleX).toFixed(1);
-    const hy = ((state.day.heroY || 768) * scaleY).toFixed(1);
+    mapStage.innerHTML = `
+      <div class="map-view-switch">
+        <button type="button" class="btn-mini map-mode-btn active" data-map-mode="watercolor">🗺️ Plan de la Bastide (8 entrées)</button>
+        <button type="button" class="btn-mini map-mode-btn" data-map-mode="aerial">🦅 Vue aérienne de Monpazier</button>
+      </div>
+      <div id="map-watercolor-wrap" class="bastide-map-wrap">
+        <img src="./assets/scenes/monpazier_map.webp?v=3" alt="Plan de Monpazier" class="bastide-map-img" />
+        ${pinsHtml}
+      </div>
+      <div id="map-aerial-wrap" class="bastide-map-wrap hidden">
+        <img src="./assets/scenes/place_aerial.webp?v=3" alt="Vue aérienne de Monpazier" class="bastide-map-img bastide-aerial-img" />
+        <div class="aerial-caption">Monpazier · Place des Cornières, Halle au sud et Église Saint-Dominique au nord-est</div>
+      </div>
+    `;
 
-    canvas.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 440" style="width:100%;height:auto;display:block;">
-      <rect width="640" height="440" fill="#2c241e"/>
-      <rect x="20" y="20" width="600" height="400" fill="#9c8a6b" opacity="0.32"/>
-      ${buildingsSvg}
-      <!-- Landmark labels -->
-      <text x="290" y="265" text-anchor="middle" fill="#f6f2ea" font-family="Georgia, serif" font-size="12" font-weight="bold" opacity="0.8">PLACE DES CORNIÈRES</text>
-      <text x="228" y="198" text-anchor="middle" fill="#ffe6b0" font-family="sans-serif" font-size="10" font-weight="bold">LA HALLE</text>
-      <text x="330" y="48" text-anchor="middle" fill="#ffffff" font-family="Georgia, serif" font-size="11" font-weight="bold">ÉGLISE ST-DOMINIQUE</text>
-      <text x="572" y="185" text-anchor="middle" fill="#ffe6b0" font-family="sans-serif" font-size="10" font-weight="bold">BOULANGERIE</text>
-      <text x="68" y="218" text-anchor="middle" fill="#d9eefc" font-family="sans-serif" font-size="10">CARREYROU</text>
-      ${npcsSvg}
-      <!-- Hero live marker -->
-      <circle cx="${hx}" cy="${hy}" r="8" fill="#7ccbf5" stroke="#ffffff" stroke-width="2.5"/>
-      <text x="${hx}" y="${Number(hy) + 19}" text-anchor="middle" fill="#7ccbf5" font-family="sans-serif" font-size="11" font-weight="bold">Toi</text>
-    </svg>`;
+    mapStage.querySelectorAll('.bastide-map-pin').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const sid = btn.getAttribute('data-scene-id');
+        if (sid && onJumpToScene) onJumpToScene(sid);
+      });
+    });
+
+    mapStage.querySelectorAll('.map-mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.getAttribute('data-map-mode');
+        mapStage.querySelectorAll('.map-mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        mapStage.querySelector('#map-watercolor-wrap')?.classList.toggle('hidden', mode !== 'watercolor');
+        mapStage.querySelector('#map-aerial-wrap')?.classList.toggle('hidden', mode !== 'aerial');
+      });
+    });
   }
 
   if (listEl) {
     listEl.innerHTML = '';
-    worldData.zones.forEach((z) => {
-      const isHere = z.id === state.day.locationId;
-      const card = document.createElement('div');
+    Object.values(worldData.scenes).forEach((sc) => {
+      const isHere = sc.id === activeSceneId;
+      const present = Object.values(worldData.npcs)
+        .filter((n) => getNpcScheduleInWorld(n, mins)?.sceneId === sc.id)
+        .map((n) => n.name);
+
+      const card = document.createElement('button');
       card.className = `map-loc-card ${isHere ? 'current' : ''}`;
       card.innerHTML = `
-        <div class="map-loc-title">${z.name}</div>
-        <div class="map-loc-meta">${z.desc}</div>
-        <div class="settings-row" style="margin-top:6px;">
-          <button class="btn-mini btn-map-walk">🚶 Y marcher</button>
-          <button class="btn-mini-gold btn-map-jump">⚡ Aller direct</button>
-        </div>
+        <div class="map-loc-title">${isHere ? '📍 ' : ''}${sc.name}</div>
+        <div class="map-loc-meta">${sc.subtitle || ''}</div>
+        <div class="map-loc-pins">${present.length ? '👥 Présents : ' + present.join(', ') : 'Quartier calme à cette heure'}</div>
       `;
-      card.querySelector('.btn-map-walk')?.addEventListener('click', () => onWalkToZone(z));
-      card.querySelector('.btn-map-jump')?.addEventListener('click', () => onJumpToZone(z));
+      card.addEventListener('click', () => {
+        if (onJumpToScene) onJumpToScene(sc.id);
+      });
       listEl.appendChild(card);
     });
   }

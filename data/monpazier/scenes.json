@@ -68,7 +68,7 @@
       },
       "n4_end": {
         "mood": "warm",
-        "text": "Parfait ! Tenez, je vous rajoute même un beau petit cèpe en cadeau pour votre premier mercredi à Monpazier. Profitez bien de la bastide, {PLAYER} !",
+        "text": "Parfait ! Tenez, je vous rajoute même un beau petit cèpe en cadeau pour votre premier jeudi à Monpazier. Profitez bien de la bastide, {PLAYER} !",
         "addsItem": {
           "id": "barquette_girolles",
           "name": "Barquette de girolles & cèpe",
@@ -83,12 +83,12 @@
     "id": "claire_boulangerie",
     "npcId": "claire",
     "advancesMinutes": 10,
-    "bookmarkLabel": "La Petite Boulangerie avec Claire",
+    "bookmarkLabel": "le stand de Claire avec Claire",
     "startNode": "n1",
     "nodes": {
       "n1": {
         "mood": "warm",
-        "text": "Bonjour ! Tu tombes bien, la fournée vient tout juste de sortir du four — ça sent bon jusque dans la rue Saint-Jacques, non ?",
+        "text": "Bonjour ! Tu tombes bien, la fournée vient tout juste de sortir du four — ça sent bon jusque sur la Place des Cornières, non ?",
         "choices": [
           {
             "tier": "best",
@@ -112,7 +112,7 @@
       },
       "n2_best": {
         "mood": "amused",
-        "text": "Haha, c'est notre meilleure publicité ! On est la plus petite des deux boulangeries du village, mais les habitués viennent exprès pour notre tourte de seigle.",
+        "text": "Haha, c'est notre meilleure publicité ! On fait encore cuire tout au feu de bois au fournil, mais les habitués viennent exprès pour notre tourte de seigle.",
         "next": "n3_open"
       },
       "n2_good": {
@@ -130,7 +130,7 @@
         "text": "Et du coup, c'est ta première visite à Monpazier ? Tu penses faire quoi de ton après-midi après le marché ?",
         "openCheck": {
           "promptFr": "Réponds librement à Claire en français (parle au 🎤 ou tape ta phrase) :",
-          "sceneContext": "Claire, the warm young baker at Monpazier's smaller boulangerie on Rue Saint-Jacques, asks about your first visit and afternoon plans.",
+          "sceneContext": "Claire, the warm young baker at Monpazier's artisan bread stand on Place des Cornières, asks about your first visit and afternoon plans.",
           "offlineFallbackReply": "Super programme ! Prends vraiment le temps de te perdre dans les petits carreyrous entre les maisons, c'est là que la bastide est la plus jolie.",
           "next": "n4_end"
         }
@@ -142,7 +142,7 @@
           "id": "tourte_seigle",
           "name": "Tourte de seigle chaude",
           "icon": "🥖",
-          "desc": "Encore tiède, tout juste sortie du four de la petite boulangerie rue Saint-Jacques."
+          "desc": "Encore tiède, tout juste sortie du four de le stand de pain artisanal Place des Cornières."
         },
         "end": true
       }
@@ -181,7 +181,7 @@
       },
       "n2_best": {
         "mood": "amused",
-        "text": "Carrément, le mercredi matin sur la Place des Cornières c'est le meilleur spectacle du coin ! Et si tu restes ce soir, reste traîner par ici après le concert de Saint-Dominique.",
+        "text": "Carrément, le jeudi matin sur la Place des Cornières c'est le meilleur spectacle du coin ! Et si tu restes ce soir, reste traîner par ici après le concert de Saint-Dominique.",
         "end": true
       },
       "n2_good": {
@@ -205,7 +205,7 @@
     "nodes": {
       "n1": {
         "mood": "warm",
-        "text": "Bonjour ! Vous n'êtes pas du coin, je me trompe ? Vous venez profiter du marché du mercredi ?",
+        "text": "Bonjour ! Vous n'êtes pas du coin, je me trompe ? Vous venez profiter du marché du jeudi ?",
         "choices": [
           {
             "tier": "best",
@@ -229,7 +229,7 @@
       },
       "n2_best": {
         "mood": "amused",
-        "text": "Félicitations pour votre diplôme ! Alors un conseil d'habituée : passez à la petite boulangerie rue Saint-Jacques et n'hésitez pas à emprunter les carreyrous pour voir les vieilles pierres.",
+        "text": "Félicitations pour votre diplôme ! Alors un conseil d'habituée : passez à le stand de pain artisanal Place des Cornières et n'hésitez pas à emprunter les carreyrous pour voir les vieilles pierres.",
         "end": true
       },
       "n2_good": {
@@ -302,7 +302,7 @@
       },
       "n4_end": {
         "mood": "warm",
-        "text": "À ce soir alors, {PLAYER} ! Profitez bien de votre mercredi à Monpazier — la lumière sur la place est magique en fin d'après-midi.",
+        "text": "À ce soir alors, {PLAYER} ! Profitez bien de votre jeudi à Monpazier — la lumière sur la place est magique en fin d'après-midi.",
         "end": true
       }
     }

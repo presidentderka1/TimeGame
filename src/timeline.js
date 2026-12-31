@@ -12,15 +12,15 @@ export function renderTimelineModal({ worldData, state, onRewind }) {
       bmList.innerHTML = '<p class="modal-intro">Aucun repère disponible pour cette journée.</p>';
     } else {
       state.bookmarks.forEach((bm) => {
-        const zone = (worldData.zones || []).find((z) => z.id === bm.locationId) || { shortName: 'Monpazier' };
+        const sc = worldData.scenes?.[bm.locationId] || { shortName: 'Monpazier' };
         const card = document.createElement('div');
         card.className = 'bookmark-card';
-        const isCurrent = bm.clockMinutes === state.day.clockMinutes && bm.locationId === state.day.locationId;
+        const isCurrent = bm.clockMinutes === state.day.clockMinutes && bm.locationId === (state.day.sceneId || state.day.locationId);
         card.innerHTML = `
           <div class="bookmark-time">${bm.timeLabel}</div>
           <div class="bookmark-info">
             <div class="bookmark-title">${bm.label}</div>
-            <div class="bookmark-sub">📍 ${zone.shortName}</div>
+            <div class="bookmark-sub">📍 ${sc.shortName}</div>
           </div>
           ${isCurrent ? '<span class="hud-pill">Moment actuel</span>' : '<button class="btn-primary btn-rewind-go">⏪ Revenir</button>'}
         `;

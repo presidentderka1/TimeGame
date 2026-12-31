@@ -4,27 +4,27 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#181424" />
-  <title>Contretemps — Monpazier Walkabout</title>
-  <link rel="manifest" href="./manifest.json?v=2" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=2" />
+  <title>Contretemps — Monpazier (Jeudi)</title>
+  <link rel="manifest" href="./manifest.json?v=3" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=3" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=2" />
+  <link rel="stylesheet" href="./styles.css?v=3" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=2",
-      "./src/art.js": "./src/art.js?v=2",
-      "./src/audio.js": "./src/audio.js?v=2",
-      "./src/clock.js": "./src/clock.js?v=2",
-      "./src/dialogue.js": "./src/dialogue.js?v=2",
-      "./src/main.js": "./src/main.js?v=2",
-      "./src/map.js": "./src/map.js?v=2",
-      "./src/state.js": "./src/state.js?v=2",
-      "./src/timeline.js": "./src/timeline.js?v=2",
-      "./src/vocab.js": "./src/vocab.js?v=2",
-      "./src/world_canvas.js": "./src/world_canvas.js?v=2"
+      "./src/api.js": "./src/api.js?v=3",
+      "./src/art.js": "./src/art.js?v=3",
+      "./src/audio.js": "./src/audio.js?v=3",
+      "./src/clock.js": "./src/clock.js?v=3",
+      "./src/dialogue.js": "./src/dialogue.js?v=3",
+      "./src/main.js": "./src/main.js?v=3",
+      "./src/map.js": "./src/map.js?v=3",
+      "./src/state.js": "./src/state.js?v=3",
+      "./src/timeline.js": "./src/timeline.js?v=3",
+      "./src/vocab.js": "./src/vocab.js?v=3",
+      "./src/painted_world.js": "./src/painted_world.js?v=3"
     }
   }
   </script>
@@ -77,11 +77,11 @@
 
   <!-- ==================== TITLE & PROFILE SCREEN ==================== -->
   <section id="title-screen" class="title-screen">
-    <div class="title-bg-art" id="title-bg-art"></div>
+    <div class="title-bg-art painted-title-bg" id="title-bg-art"></div>
     <div class="title-card">
       <div class="title-eyebrow">EXPLORATION 2.5D · MONPAZIER (DORDOGNE)</div>
       <h1 class="title-heading">Contretemps</h1>
-      <p class="title-sub">Promenade libre sur la Place des Cornières · Marché du mercredi, arcades, écoute &amp; portraits expressifs</p>
+      <p class="title-sub">Promenade libre peinte à Monpazier · Marché du jeudi, Église Saint-Dominique, écoute &amp; portraits expressifs</p>
 
       <div class="profile-section">
         <div class="profile-section-header">
@@ -107,7 +107,7 @@
         <button id="btn-hud-watch" class="hud-watch-btn" title="Ouvrir la Chronologie (Montre)">
           <span class="watch-icon">⏳</span>
           <span id="hud-clock" class="watch-time">09:40</span>
-          <span id="hud-clock-state" class="watch-badge">Matin</span>
+          <span id="hud-clock-state" class="watch-badge">Jeudi · Matin</span>
         </button>
         <div class="hud-loc-group">
           <div id="hud-location-name" class="hud-location-name">Place des Cornières</div>
@@ -129,7 +129,7 @@
     <!-- Dynamic Zone Whisper Strip -->
     <div id="objective-strip" class="objective-strip">
       <span class="objective-dot"></span>
-      <span id="objective-text">Place des Cornières — Clique où tu veux marcher (ou utilise WASD / flèches) pour explorer Monpazier.</span>
+      <span id="objective-text">Place des Cornières & La Halle — Clique sur les pavés (ou WASD) pour explorer, et passe au nord-est vers l'Église Saint-Dominique.</span>
     </div>
 
     <!-- Full-Viewport Walkable 2.5D Painterly Monpazier Stage -->
@@ -282,11 +282,11 @@
   <div id="modal-map" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-lg">
       <div class="modal-head">
-        <h2>🗺️ Plan de Monpazier (Cœur de la Bastide)</h2>
+        <h2>🗺️ Plan de Monpazier (Bastide à 8 entrées)</h2>
         <button class="btn-icon modal-close" data-close="modal-map">✕</button>
       </div>
       <div class="modal-body">
-        <p class="modal-intro">Ton point bleu suit tes déplacements en temps réel. Clique sur « Y marcher » pour tracer automatiquement un chemin à pied, ou « Aller direct » pour sauter sur place.</p>
+        <p class="modal-intro">Explore la vraie bastide de Monpazier (Place des Cornières, Halle au sud et Église Saint-Dominique au nord-est). Clique sur un lieu sur la carte ou ci-dessous pour t'y rendre.</p>
         <div id="map-visual-canvas" class="map-visual-canvas"></div>
         <div id="map-locations-list" class="map-locations-list"></div>
       </div>
@@ -494,7 +494,7 @@
   <!-- Boot Script -->
   <script type="module">
     const bootEl = document.getElementById('boot-status');
-    import('./src/main.js?v=2')
+    import('./src/main.js?v=3')
       .then(() => {
         window.__TIMEGAME_BOOTED__ = true;
         if (bootEl) {

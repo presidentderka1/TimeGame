@@ -1,1 +1,1 @@
-Optional ambient tracks (.mp3). Built-in Web Audio ambient soundscape plays automatically when absent.
+Optional ambient .mp3 tracks. Built-in Web Audio ambient chords play automatically when absent.

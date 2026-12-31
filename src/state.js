@@ -2,7 +2,7 @@
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -20,18 +20,19 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v2`;
+  return `timegame_save_${profileId}_v3`;
 }
 
 export function createFreshMonpazierDay() {
   return {
-    dayLabel: 'Mercredi · Marché de Monpazier',
-    clockMinutes: 9 * 60 + 40, // 09:40 Wednesday morning!
-    locationId: 'place',
-    heroX: 1152,
-    heroY: 768,
+    dayLabel: 'Jeudi · Marché de Monpazier',
+    clockMinutes: 9 * 60 + 40, // 09:40 Thursday morning market!
+    sceneId: 'place_cornieres',
+    locationId: 'place_cornieres',
+    heroX: 452,
+    heroY: 592,
     inventory: [
-      { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du mercredi.' }
+      { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du jeudi.' }
     ],
     dayFlags: {},
     npcMoods: {
@@ -60,7 +61,7 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
     initialized: Boolean(displayName),
     displayName: displayName || 'Voyageur',
     phoneticName: phoneticName || '',
-    chapterId: 'monpazier_walkabout',
+    chapterId: 'monpazier_painted_v3',
     chapterCompleted: {},
     pace: ['lent', 'normal', 'rapide'].includes(pace) ? pace : 'normal',
     linguisticXp: 0,
@@ -90,6 +91,9 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
 export function hydrateSave(raw, profileId = 'profile_1') {
   const base = createDefaultSave(profileId);
   if (!raw || typeof raw !== 'object') return base;
+  const validScenes = ['place_cornieres', 'eglise_parvis', 'eglise_interieur'];
+  const rawDay = raw.day || {};
+  const sceneId = validScenes.includes(rawDay.sceneId) ? rawDay.sceneId : 'place_cornieres';
   return {
     ...base,
     ...raw,
@@ -107,13 +111,15 @@ export function hydrateSave(raw, profileId = 'profile_1') {
     },
     day: {
       ...createFreshMonpazierDay(),
-      ...(raw.day || {}),
-      inventory: Array.isArray(raw.day?.inventory) ? raw.day.inventory : createFreshMonpazierDay().inventory,
-      dayFlags: { ...(raw.day?.dayFlags || {}) },
-      npcMoods: { ...createFreshMonpazierDay().npcMoods, ...(raw.day?.npcMoods || {}) },
-      npcRapport: { ...createFreshMonpazierDay().npcRapport, ...(raw.day?.npcRapport || {}) },
-      completedScenes: { ...(raw.day?.completedScenes || {}) },
-      heardEavesdrops: { ...(raw.day?.heardEavesdrops || {}) }
+      ...rawDay,
+      sceneId,
+      locationId: sceneId,
+      inventory: Array.isArray(rawDay.inventory) ? rawDay.inventory : createFreshMonpazierDay().inventory,
+      dayFlags: { ...(rawDay.dayFlags || {}) },
+      npcMoods: { ...createFreshMonpazierDay().npcMoods, ...(rawDay.npcMoods || {}) },
+      npcRapport: { ...createFreshMonpazierDay().npcRapport, ...(rawDay.npcRapport || {}) },
+      completedScenes: { ...(rawDay.completedScenes || {}) },
+      heardEavesdrops: { ...(rawDay.heardEavesdrops || {}) }
     },
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : []
   };
@@ -123,10 +129,11 @@ export function loadProfile(profileId) {
   try {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
-      // Carry over player name/vocab smoothly from v1 Prologue if it exists!
-      const v1 = localStorage.getItem(`timegame_save_${profileId}_v1`);
-      if (v1) {
-        const old = JSON.parse(v1);
+      // Seamless migration from v2 or v1 saves (keeps player name, phonetic override, vocab & XP!)
+      const prev = localStorage.getItem(`timegame_save_${profileId}_v2`) ||
+                   localStorage.getItem(`timegame_save_${profileId}_v1`);
+      if (prev) {
+        const old = JSON.parse(prev);
         const migrated = createDefaultSave(profileId, old.displayName, old.phoneticName, old.pace);
         migrated.flaggedVocab = old.flaggedVocab || {};
         migrated.linguisticXp = old.linguisticXp || 0;
@@ -173,7 +180,7 @@ export function deepClone(obj) {
 
 export function createBookmark(state, label, force = false) {
   const clock = state.day.clockMinutes;
-  const loc = state.day.locationId;
+  const loc = state.day.sceneId || state.day.locationId || 'place_cornieres';
   const existingIdx = state.bookmarks.findIndex(
     (b) => b.clockMinutes === clock && b.locationId === loc && !force
   );

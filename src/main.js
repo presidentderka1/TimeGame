@@ -1,4 +1,4 @@
-// Contretemps — Walkable Monpazier 2.5D Main Controller
+// Contretemps — Painted 2.5D Isometric Monpazier Main Controller
 
 import {
   getActiveProfileId,
@@ -35,7 +35,7 @@ import { AudioManager } from './audio.js';
 import { formatClock, getTimeBand, getTimeBandLabelFr } from './clock.js';
 import { renderTappableFrench, resolveTokenDefinition, flagWord } from './vocab.js';
 import { DialogueController } from './dialogue.js';
-import { MonpazierWorldEngine, getZoneAt } from './world_canvas.js';
+import { PaintedMonpazierEngine } from './painted_world.js';
 import { renderMapModal } from './map.js';
 import { renderTimelineModal, playRewindAnimation } from './timeline.js';
 
@@ -86,7 +86,7 @@ function showToast(message, kind = 'default') {
   el.className = `toast ${kind === 'good' ? 'toast-good' : kind === 'memory' ? 'toast-memory' : ''}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3800);
+  setTimeout(() => el.remove(), 4200);
 }
 
 function isAnyModalOpen() {
@@ -110,8 +110,8 @@ async function boot() {
   });
 
   const [wRes, sRes] = await Promise.all([
-    fetch('./data/monpazier/world.json?v=2'),
-    fetch('./data/monpazier/scenes.json?v=2')
+    fetch('./data/monpazier/world.json?v=3'),
+    fetch('./data/monpazier/scenes.json?v=3')
   ]);
   if (!wRes.ok || !sRes.ok) {
     throw new Error('Impossible de charger les données de Monpazier.');
@@ -135,7 +135,7 @@ function renderProfileSlots() {
     btn.className = `profile-slot ${p.profileId === selectedSlotId ? 'selected' : ''}`;
     const statusStr = !p.initialized
       ? 'Emplacement vide'
-      : `⏳ Monpazier · ${formatClock(p.clockMinutes)} · ${p.linguisticXp} XP`;
+      : `⏳ Monpazier (Jeudi) · ${formatClock(p.clockMinutes)} · ${p.linguisticXp} XP`;
     btn.innerHTML = `
       <div>
         <div class="profile-slot-name">Profil ${p.slotNumber} — ${p.initialized ? escapeHtml(p.displayName) : 'Nouveau voyageur'}</div>
@@ -165,14 +165,9 @@ function openSetupModal() {
 }
 
 function resolveNpcScene(npcId) {
-  const map = {
-    benoit: 'benoit_market',
-    claire: 'claire_boulangerie',
-    lucas: 'lucas_cafe',
-    mathilde: 'mathilde_market',
-    henri: 'henri_concert'
-  };
-  return scenesData[map[npcId]] || null;
+  const npc = worldData?.npcs?.[npcId];
+  const key = npc?.sceneKey;
+  return key ? scenesData?.[key] || null : null;
 }
 
 function enterGameWithCurrentSlot() {
@@ -183,7 +178,7 @@ function enterGameWithCurrentSlot() {
     return;
   }
   if (!state.bookmarks.length) {
-    createBookmark(state, 'Arrivée Place des Cornières (Mercredi matin)', true);
+    createBookmark(state, 'Arrivée Place des Cornières (Jeudi matin)', true);
   }
   audio.setPlayerNamePronunciation(state.displayName, state.phoneticName);
 
@@ -191,7 +186,7 @@ function enterGameWithCurrentSlot() {
   document.getElementById('game-shell')?.classList.remove('hidden');
 
   if (!worldEngine) {
-    worldEngine = new MonpazierWorldEngine({
+    worldEngine = new PaintedMonpazierEngine({
       canvas: document.getElementById('world-canvas'),
       worldData,
       getState: () => state,
@@ -202,31 +197,36 @@ function enterGameWithCurrentSlot() {
       },
       onEavesdrop: (ev) => dialogue.startEavesdrop(ev),
       onHotspot: (hs) => handleHotspot(hs),
-      onZoneChanged: (zone) => {
-        const locEl = document.getElementById('hud-location-name');
+      onSceneChanged: (sc) => {
+        refreshHud();
         const descEl = document.getElementById('objective-text');
-        if (locEl) locEl.textContent = zone.shortName;
-        if (descEl) descEl.textContent = `${zone.name} — ${zone.desc}`;
+        if (descEl) descEl.textContent = `${sc.name} — ${sc.subtitle}`;
+        preloadPresentCastLines();
       },
       onProximityChanged: (prompt) => updateProximityButton(prompt)
     });
   }
 
   worldEngine.resize();
-  worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
-  worldEngine.syncSchedules(true);
+  const targetScene = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
+  worldEngine.enterScene(
+    targetScene,
+    state.day.heroX || worldData.startPos.x,
+    state.day.heroY || worldData.startPos.y,
+    true
+  );
   worldEngine.start();
 
   audio.startAmbient(getTimeBand(state.day.clockMinutes));
-  preloadCastOpeningLines();
+  preloadPresentCastLines();
   syncSettingsUi();
   refreshHud();
 }
 
-function preloadCastOpeningLines() {
-  if (!worldData || !scenesData || !state) return;
+function preloadPresentCastLines() {
+  if (!worldData || !scenesData || !state || !worldEngine) return;
   const items = [];
-  for (const npc of Object.values(worldData.npcs)) {
+  for (const { npc } of worldEngine.getPresentNpcs()) {
     const sc = resolveNpcScene(npc.id);
     const first = sc?.nodes?.[sc.startNode]?.text;
     if (first) {
@@ -253,12 +253,15 @@ function updateProximityButton(prompt) {
 
 function handleHotspot(hs) {
   audio.playSfx('tap');
-  if (hs.action === 'wait30') {
-    advanceClockMinutes(30);
-  } else if (hs.action === 'sleep') {
+  if (hs.action === 'sleep') {
     openGiteReportModal();
-  } else if (hs.toast) {
-    showToast(hs.toast);
+    return;
+  }
+  if (hs.advancesMinutes) {
+    advanceClockMinutes(hs.advancesMinutes);
+  }
+  if (hs.description) {
+    showToast(`${hs.icon} ${hs.description}`);
   }
 }
 
@@ -270,24 +273,27 @@ function advanceClockMinutes(mins) {
   audio.startAmbient(getTimeBand(state.day.clockMinutes));
   if (worldEngine) worldEngine.syncSchedules(false);
   refreshHud();
-  showToast(`⏳ ${formatClock(state.day.clockMinutes)} (${getTimeBandLabelFr(state.day.clockMinutes)}) — observe les habitants se déplacer sur la place !`);
+  showToast(`⏳ ${formatClock(state.day.clockMinutes)} (${getTimeBandLabelFr(state.day.clockMinutes)}) — les habitants suivent leur jeudi à Monpazier !`);
 }
 
 function jumpTimeBand(targetMinutes, label) {
   if (!state) return;
   state.day.clockMinutes = targetMinutes;
-  createBookmark(state, `${label} · ${getZoneAt(worldData, state.day.heroX, state.day.heroY).shortName}`);
+  const sc = worldData.scenes[state.day.sceneId || 'place_cornieres'];
+  createBookmark(state, `${label} · ${sc?.shortName || 'Monpazier'}`);
   saveProfile(state);
   audio.playSfx('tap');
   audio.startAmbient(getTimeBand(targetMinutes));
   if (worldEngine) worldEngine.syncSchedules(false);
   refreshHud();
+  preloadPresentCastLines();
   showToast(`☀️ Horloge réglée sur ${formatClock(targetMinutes)} (${label})`, 'memory');
 }
 
 function refreshHud() {
   if (!state || !worldData) return;
   const tierInfo = getTierInfo(state.linguisticXp);
+  const sc = worldData.scenes[state.day.sceneId || 'place_cornieres'] || worldData.scenes.place_cornieres;
   const clockEl = document.getElementById('hud-clock');
   const bandEl = document.getElementById('hud-clock-state');
   const streakEl = document.getElementById('hud-streak-pill');
@@ -295,11 +301,10 @@ function refreshHud() {
   const locEl = document.getElementById('hud-location-name');
 
   if (clockEl) clockEl.textContent = formatClock(state.day.clockMinutes);
-  if (bandEl) bandEl.textContent = getTimeBandLabelFr(state.day.clockMinutes);
+  if (bandEl) bandEl.textContent = `Jeudi · ${getTimeBandLabelFr(state.day.clockMinutes)}`;
   if (streakEl) streakEl.textContent = `🎧 ×${state.listenStreak || 0}`;
   if (tierEl) tierEl.textContent = `Nv. ${tierInfo.tier}`;
-  const z = getZoneAt(worldData, state.day.heroX || 1152, state.day.heroY || 768);
-  if (locEl && z) locEl.textContent = z.shortName;
+  if (locEl && sc) locEl.textContent = sc.shortName;
 }
 
 // ==================== GÎTE / CALIBRATION MODAL ====================
@@ -309,7 +314,7 @@ function openGiteReportModal() {
   if (!titleEl || !bodyEl) return;
   const profile = computeFrenchProfile(state);
 
-  titleEl.textContent = '🏠 Ton Gîte à Monpazier · Bilan de balade';
+  titleEl.textContent = '🏠 Ton Gîte à Monpazier · Bilan du jeudi';
   bodyEl.innerHTML = `
     <div class="profile-report">
       <div class="report-hero">
@@ -323,9 +328,9 @@ function openGiteReportModal() {
         <div class="stat-tile"><div class="stat-tile-val">${state.rewindCount || 0}</div><div class="stat-tile-lbl">Retours en arrière</div></div>
         <div class="stat-tile"><div class="stat-tile-val">${state.memoryNotes.length}</div><div class="stat-tile-lbl">Notes de mémoire</div></div>
       </div>
-      <p class="modal-intro">Ce test de Monpazier te sert à tester le déplacement libre, les arcades, les portraits expressifs et les horaires. Quand le feeling te plaît, on déploiera toute la bastide et le vrai Chapitre 1 !</p>
+      <p class="modal-intro">Ce prototype peint réunit Place des Cornières, le Parvis et l'Intérieur de l'Église Saint-Dominique, ainsi que la vraie carte à 8 entrées de Monpazier. Dis-moi comment ça rend sur ton écran avant qu'on écrive l'intrigue complète du Chapitre 1 !</p>
       <div class="modal-actions-end">
-        <button class="btn-primary" id="btn-gite-close">Retourner sur la place</button>
+        <button class="btn-primary" id="btn-gite-close">Retourner explorer Monpazier</button>
       </div>
     </div>
   `;
@@ -526,21 +531,20 @@ function bindGlobalUi() {
     const pace = document.getElementById('setup-pace')?.value || 'normal';
     if (!name) { showToast('Entre un prénom pour ton personnage !'); return; }
     const fresh = createDefaultSave(selectedSlotId, name, phonetic, pace);
-    createBookmark(fresh, 'Arrivée Place des Cornières (Mercredi matin)', true);
+    createBookmark(fresh, 'Arrivée Place des Cornières (Jeudi matin)', true);
     saveProfile(fresh);
     closeModal('modal-setup');
     renderProfileSlots();
     enterGameWithCurrentSlot();
   });
 
-  // Floating proximity interact button
   document.getElementById('btn-proximity-interact')?.addEventListener('click', () => {
     if (worldEngine) worldEngine.triggerNearestPrompt();
   });
 
   // Canvas overlay controls: Zoom & Time-of-Day Test Bar
-  document.getElementById('btn-zoom-in')?.addEventListener('click', () => worldEngine?.adjustZoom(0.14));
-  document.getElementById('btn-zoom-out')?.addEventListener('click', () => worldEngine?.adjustZoom(-0.14));
+  document.getElementById('btn-zoom-in')?.addEventListener('click', () => worldEngine?.adjustZoom(0.16));
+  document.getElementById('btn-zoom-out')?.addEventListener('click', () => worldEngine?.adjustZoom(-0.16));
   document.getElementById('btn-wait-30')?.addEventListener('click', () => advanceClockMinutes(30));
   document.getElementById('btn-time-morning')?.addEventListener('click', () => jumpTimeBand(580, 'Matin au marché'));
   document.getElementById('btn-time-afternoon')?.addEventListener('click', () => jumpTimeBand(840, 'Après-midi en terrasse'));
@@ -552,16 +556,15 @@ function bindGlobalUi() {
     renderMapModal({
       worldData,
       state,
-      onWalkToZone: (z) => {
+      onJumpToScene: (sceneId) => {
         closeModal('modal-map');
-        worldEngine?.walkToPoint(z.spawn.x, z.spawn.y);
-      },
-      onJumpToZone: (z) => {
-        closeModal('modal-map');
-        worldEngine?.teleportHero(z.spawn.x, z.spawn.y, true);
-        state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + 2);
-        saveProfile(state);
-        refreshHud();
+        const z = worldData.zones.find((item) => item.sceneId === sceneId);
+        if (worldEngine && z) {
+          state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + 2);
+          worldEngine.enterScene(sceneId, z.x, z.y, true);
+          saveProfile(state);
+          refreshHud();
+        }
       }
     });
     openModal('modal-map');
@@ -577,8 +580,8 @@ function bindGlobalUi() {
         playRewindAnimation(bm.clockMinutes, bm.label, () => {
           rewindToBookmark(state, bm.id);
           if (worldEngine) {
-            worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
-            worldEngine.syncSchedules(true);
+            const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
+            worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
           }
           audio.startAmbient(getTimeBand(state.day.clockMinutes));
           refreshHud();
@@ -682,8 +685,7 @@ function bindGlobalUi() {
       saveProfile(state);
       audio.setPlayerNamePronunciation(state.displayName, state.phoneticName);
       if (worldEngine) {
-        worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
-        worldEngine.syncSchedules(true);
+        worldEngine.enterScene(state.day.sceneId || worldData.startSceneId, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
       }
       renderProfileSlots();
       refreshHud();
@@ -719,7 +721,7 @@ function bindGlobalUi() {
     showToast('Journal d\'erreurs effacé.');
   });
 
-  // Safe Escape handler
+  // Safe Escape handler (never captures while typing!)
   window.addEventListener('keydown', (e) => {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
