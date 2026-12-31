@@ -1,0 +1,549 @@
+{
+  "camille_morning": {
+    "id": "camille_morning",
+    "npcId": "camille",
+    "advancesMinutes": 10,
+    "bookmarkLabel": "Discussion du matin avec Camille",
+    "setsFlag": "metCamilleMorning",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Salut {PLAYER} ! Alors, ça y est, demain c'est le grand départ pour la France ? J'espère que tu n'es pas trop à la bourre pour ta valise !",
+        "glossary": [
+          {
+            "surface": "ça y est",
+            "lemma": "ça y est",
+            "pos": "expression",
+            "meaning": "here we go / that's it",
+            "note": "Everyday spoken marker of a milestone."
+          },
+          {
+            "surface": "à la bourre",
+            "lemma": "être à la bourre",
+            "pos": "expression",
+            "meaning": "running late",
+            "note": "Casual everyday French."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Franchement, je suis presque prêt ! J'ai juste encore deux petits trucs à régler avant ce soir.",
+            "why": "Warm, natural, and idiomatic ('Franchement', 'deux petits trucs'). Matches Camille's relaxed peer tone effortlessly.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour Camille, oui ma valise est presque terminée pour demain matin.",
+            "why": "Polite and clear, though 'Bonjour' + 'terminée' feels a tiny bit stiff and formal with a close college friend.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "T'inquiète, je sais faire une valise tout seul, tu n'as pas besoin de vérifier.",
+            "why": "Grammatically natural, but sounds defensive and brushed-off when a friend is just showing warm excitement for your trip.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Haha, nickel ! Au fait, passe quand même à L'Atelier Express ce matin pour récupérer ton dossier de location imprimé et un adaptateur européen.",
+        "next": "n3_open"
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "D'accord, tant mieux ! N'oublie pas de passer à L'Atelier Express ce matin pour récupérer ton dossier de location et un adaptateur pour les prises françaises.",
+        "next": "n3_open"
+      },
+      "n2_bad": {
+        "mood": "skeptical",
+        "text": "Oh là, doucement ! Je disais ça pour rire… Mais bon, n'oublie quand même pas de passer à L'Atelier Express récupérer ton dossier imprimé et un adaptateur.",
+        "next": "n3_open"
+      },
+      "n3_open": {
+        "mood": "warm",
+        "text": "Dis-moi en français, juste pour t'échauffer avant l'avion : qu'est-ce que tu as le plus envie de découvrir en France ?",
+        "glossary": [
+          {
+            "surface": "t'échauffer",
+            "lemma": "s'échauffer",
+            "pos": "verbe",
+            "meaning": "to warm up",
+            "note": "Used literally for sports and playfully for practicing a language."
+          },
+          {
+            "surface": "envie de",
+            "lemma": "avoir envie de",
+            "pos": "expression",
+            "meaning": "feel like / looking forward to",
+            "note": "Softer and more natural than 'vouloir'."
+          }
+        ],
+        "openCheck": {
+          "promptFr": "Réponds librement à Camille (parle au 🎤 ou écris une phrase en français) :",
+          "sceneContext": "Your French friend Camille is playfully warming up your French the morning before your flight to France.",
+          "offlineFallbackReply": "Oh, j'adore l'idée ! Tu vas voir, en parlant un peu tous les jours là-bas, ton français va décoller tout seul.",
+          "next": "n4_wrap"
+        }
+      },
+      "n4_wrap": {
+        "mood": "warm",
+        "text": "Bon, je file boire un café au Petit Matin avant mon boulot ! Si tu as besoin de quoi que ce soit, passe m'y voir ou retrouve-moi plus tard. Bon courage pour tes courses !",
+        "setsFlag": "camilleSentToAtelier",
+        "addsMemory": {
+          "id": "mem_camille_plan",
+          "title": "Plan de la matinée",
+          "text": "Il faut récupérer le dossier de location imprimé et un adaptateur à L'Atelier Express. Camille passe prendre un café au Petit Matin avant midi.",
+          "source": "Camille"
+        },
+        "end": true
+      }
+    }
+  },
+  "camille_cafe_chat": {
+    "id": "camille_cafe_chat",
+    "npcId": "camille",
+    "advancesMinutes": 10,
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Tiens {PLAYER} ! Tu fais une petite pause café ? Tu es déjà passé voir Nadia à L'Atelier Express pour ton dossier ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Pas encore, je voulais d'abord jeter un œil au quartier et prendre un café tranquille.",
+            "why": "Super natural! 'Jeter un œil' and 'tranquille' sound effortlessly French and relaxed.",
+            "next": "n2"
+          },
+          {
+            "tier": "good",
+            "text": "Non, je vais y aller juste après avoir bu un café ici.",
+            "why": "Clear and polite, though a little plain compared to everyday spoken phrasing.",
+            "next": "n2"
+          },
+          {
+            "tier": "bad",
+            "text": "Non, j'ai largement le temps, les petites boutiques restent toujours ouvertes toute la journée.",
+            "why": "Polite on the surface, but dismissing local French shop hours is a classic tourist blind spot (and Camille knows better!).",
+            "next": "n2_warn"
+          }
+        ]
+      },
+      "n2": {
+        "mood": "amused",
+        "text": "Ça marche ! Fais juste gaffe à l'heure, Nadia ferme parfois tôt le mardi. Si elle te demande quoi que ce soit sur la réservation, viens me voir !",
+        "end": true
+      },
+      "n2_warn": {
+        "mood": "skeptical",
+        "text": "Hmm, méfie-toi quand même ! En France — et même ici avec Nadia — les horaires changent vite. Ne tarde pas trop à y passer.",
+        "end": true
+      }
+    }
+  },
+  "camille_gives_code": {
+    "id": "camille_gives_code",
+    "npcId": "camille",
+    "advancesMinutes": 20,
+    "forceClockMinAtLeast": 725,
+    "setsFlag": "learnedCodeTooLate",
+    "bookmarkLabel": "Camille retrouve le code 4812",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "surprised",
+        "text": "Oh mince ! Nadia t'a demandé le numéro de confirmation à quatre chiffres ? Attends deux secondes, c'est moi qui avais reçu le mail de copie…",
+        "next": "n2"
+      },
+      "n2": {
+        "mood": "guarded",
+        "text": "Zut, il n'est plus sur mon téléphone, il est archivé dans mes vieux mails… Laisse-moi fouiller un peu… Ah, le voilà ! C'est le quatre-huit-un-deux : 4812 !",
+        "addsMemory": {
+          "id": "mem_code_4812",
+          "title": "Code de confirmation : 4812",
+          "text": "La référence exacte du dossier de location chez Nadia est 4812. Elle survit à tes retours en arrière !",
+          "source": "Mail de Camille"
+        },
+        "next": "n3"
+      },
+      "n3": {
+        "mood": "annoyed",
+        "text": "Attends… quelle heure il est ?! Il est déjà midi passé ! Oh non, Nadia a fermé à midi pile pour son dentiste… Franchement, je suis désolée {PLAYER}, c'est trop tard pour aujourd'hui.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "T'inquiète pas Camille, c'est pas grave du tout ! J'ai peut-être une idée un peu folle pour rattraper le coup.",
+            "why": "Gracious and warm ('T'inquiète pas', 'rattraper le coup'), reassuring your friend instead of blaming her.",
+            "next": "n4"
+          },
+          {
+            "tier": "good",
+            "text": "C'est dommage, mais merci quand même d'avoir retrouvé le numéro 4812.",
+            "why": "Polite and appreciative, slightly understated.",
+            "next": "n4"
+          },
+          {
+            "tier": "bad",
+            "text": "Tu aurais quand même pu me donner ce numéro dès ce matin, ça nous aurait évité ce problème.",
+            "why": "Even phrased calmly, blaming a friend who was doing you a favor stings socially in French.",
+            "next": "n4_bad"
+          }
+        ]
+      },
+      "n4": {
+        "mood": "warm",
+        "text": "Une idée folle ? Haha, toi seul as ce genre de secrets. En tout cas, garde bien le 4812 en tête… (💡 Ouvre ta montre ⏳ Chrono en haut pour revenir plus tôt ce matin avec ce code en mémoire !)",
+        "setsFlag": "rewindHintActive",
+        "end": true
+      },
+      "n4_bad": {
+        "mood": "guarded",
+        "text": "Ouais, désolée d'avoir essayé d'aider… Enfin bref, le code c'est 4812. (💡 Ouvre ta montre ⏳ Chrono en haut : tu peux revenir plus tôt ce matin, corriger cette matinée et utiliser 4812 avant midi !)",
+        "setsFlag": "rewindHintActive",
+        "end": true
+      }
+    }
+  },
+  "camille_farewell": {
+    "id": "camille_farewell",
+    "npcId": "camille",
+    "advancesMinutes": 25,
+    "setsFlag": "readyToSleep",
+    "addsItem": {
+      "id": "carnet_dordogne",
+      "name": "Carnet de la Dordogne",
+      "icon": "📓",
+      "desc": "Le petit carnet de l'oncle de Camille avec ses adresses secrètes autour de Monpazier."
+    },
+    "bookmarkLabel": "Adieux avec Camille (Prêt à partir)",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "surprised",
+        "text": "Sans blague, tu as déjà le dossier ET le dernier adaptateur ?! On dirait presque que tu avais un temps d'avance sur toute la rue aujourd'hui !",
+        "glossary": [
+          {
+            "surface": "Sans blague",
+            "lemma": "sans blague",
+            "pos": "expression",
+            "meaning": "no kidding / seriously?",
+            "note": "Playful spoken surprise."
+          },
+          {
+            "surface": "On dirait",
+            "lemma": "on dirait",
+            "pos": "expression",
+            "meaning": "it looks like / it's as if",
+            "note": "Everyday phrasing."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Disons que j'ai appris à bien écouter autour de moi — et merci énormément pour ton aide aujourd'hui.",
+            "why": "Charming, modest, and genuinely warm without sounding cheesy.",
+            "next": "n2"
+          },
+          {
+            "tier": "good",
+            "text": "Oui, j'ai réussi à passer chez Nadia juste avant la fermeture de midi.",
+            "why": "Clear and accurate, though misses the playful banter slightly.",
+            "next": "n2"
+          },
+          {
+            "tier": "bad",
+            "text": "C'était vraiment simple en fait, il suffisait juste d'être un peu mieux organisé.",
+            "why": "Polite words, but subtly smug—comes across as bragging to a friend who helped you.",
+            "next": "n2_smug"
+          }
+        ]
+      },
+      "n2": {
+        "mood": "warm",
+        "text": "Tiens, je te prête le vieux carnet de mon oncle sur la Dordogne. Il y a plein de notes sur Monpazier — tu vas adorer le marché du mercredi sous les arcades.",
+        "next": "n3_open"
+      },
+      "n2_smug": {
+        "mood": "amused",
+        "text": "Haha, monsieur est très organisé tout à coup ! Allez, tiens quand même le vieux carnet de mon oncle sur Monpazier, ça te servira mercredi.",
+        "next": "n3_open"
+      },
+      "n3_open": {
+        "mood": "warm",
+        "text": "Dernier petit test avant que tu rentres dormir : si quelqu'un à Monpazier te demande ce que tu viens chercher en Dordogne, tu lui réponds quoi ?",
+        "openCheck": {
+          "promptFr": "Dis ta réponse en français à Camille (au 🎤 ou au clavier) :",
+          "sceneContext": "Final warm pre-trip French practice with Camille before sleeping and flying to Monpazier in Dordogne.",
+          "offlineFallbackReply": "Parfait ! Avec cette énergie-là, tu vas te faire des amis dès le premier matin sur la place.",
+          "next": "n4_end"
+        }
+      },
+      "n4_end": {
+        "mood": "warm",
+        "text": "Bon voyage {PLAYER} ! Rentre te reposer à ton appartement ce soir — et n'oublie pas : demain matin, une toute nouvelle journée commence en France !",
+        "end": true
+      }
+    }
+  },
+  "enzo_chat": {
+    "id": "enzo_chat",
+    "npcId": "enzo",
+    "advancesMinutes": 8,
+    "setsFlag": "metEnzo",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Salut ! Bienvenue au Petit Matin. Tu veux un petit café pour te réveiller ou un croissant tout chaud ?",
+        "tileChallenge": {
+          "promptFr": "Complète ta commande naturelle en français :",
+          "template": "Salut Enzo ! Je vais ___ un café allongé et un croissant, ___ .",
+          "answers": [
+            "prendre",
+            "s'il te plaît"
+          ],
+          "bank": [
+            "prendre",
+            "s'il te plaît",
+            "manger",
+            "au revoir",
+            "pardon"
+          ],
+          "whyBest": "'Je vais prendre...' is the #1 natural way to order in France (much smoother than 'Je veux').",
+          "next": "n2"
+        }
+      },
+      "n2": {
+        "mood": "amused",
+        "text": "Ça marche, je te prépare ça tout de suite ! Camille m'a dit que tu partais en France demain — du coup, tu vas dans quel coin ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Je vais en Dordogne, près de Monpazier — paraît que le coin est magnifique en cette saison.",
+            "why": "Natural spoken French ('paraît que', 'le coin') that invites conversation effortlessly.",
+            "next": "n3"
+          },
+          {
+            "tier": "good",
+            "text": "Je pars en vacances dans le sud-ouest de la France pour quelques jours.",
+            "why": "Correct and polite, just a bit guarded/general.",
+            "next": "n3"
+          },
+          {
+            "tier": "bad",
+            "text": "Je pars en Dordogne, mais excusez-moi je n'ai pas trop le temps de discuter maintenant.",
+            "why": "Suddenly switching to formal 'excusez-moi' (vous) after Enzo used friendly 'tu' feels chilly and abrupt.",
+            "next": "n3_cold"
+          }
+        ]
+      },
+      "n3": {
+        "mood": "warm",
+        "text": "Oh, carrément ! Si tu croises Hervé en terrasse, parle-lui de la Dordogne — il connaît Monpazier comme sa poche. Et fais gaffe, Nadia ferme tôt à midi aujourd'hui !",
+        "addsMemory": {
+          "id": "mem_enzo_tip",
+          "title": "Conseil d'Enzo : Hervé & horaire de midi",
+          "text": "Hervé en terrasse connaît très bien Monpazier. Et Enzo confirme que Nadia ferme tôt à 12h00.",
+          "source": "Enzo au Petit Matin"
+        },
+        "end": true
+      },
+      "n3_cold": {
+        "mood": "guarded",
+        "text": "Euh… d'accord, pas de souci, voilà ton café. Bon voyage alors.",
+        "end": true
+      }
+    }
+  },
+  "herve_chat": {
+    "id": "herve_chat",
+    "npcId": "herve",
+    "advancesMinutes": 10,
+    "setsFlag": "metHerve",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Bonjour jeune homme ! Enzo m'a glissé que vous partiez en Dordogne demain. Vous allez passer par Monpazier ?",
+        "glossary": [
+          {
+            "surface": "glissé",
+            "lemma": "glisser",
+            "pos": "verbe",
+            "meaning": "mentioned quietly / slipped in",
+            "note": "Idiomatic way to say someone passed along a quick remark."
+          }
+        ],
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour monsieur ! Oui exactement, j'ai vraiment hâte de voir la bastide et son marché.",
+            "why": "Respectful 'Bonjour monsieur' matching Hervé's 'vous', paired with warm enthusiasm.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, oui je pense y aller mercredi si j'ai le temps.",
+            "why": "Polite and proper 'vous' tone, though slightly lukewarm.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Salut Hervé ! Ouais j'y vais mercredi, tu connais des bons plans là-bas ?",
+            "why": "Jumping straight to 'Salut' and 'tu' with an older French neighbor who addressed you with 'vous' feels overly familiar.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Ah, vous allez vous régaler ! Ne ratez surtout pas le marché du mercredi matin sous la halle en bois : leurs cèpes et leurs girolles sont incroyables. Et jetez un œil à la petite boulangerie rue Saint-Jacques !",
+        "addsMemory": {
+          "id": "mem_herve_monpazier",
+          "title": "Monpazier : marché aux champignons & boulangerie",
+          "text": "Hervé recommande le marché du mercredi sous la halle (cèpes et girolles) et la petite boulangerie de la rue Saint-Jacques.",
+          "source": "Hervé en terrasse"
+        },
+        "end": true
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "Allez-y mercredi matin, c'est le grand jour du marché sous les arcades de la Place des Cornières. Les champignons du Périgord valent vraiment le détour !",
+        "addsMemory": {
+          "id": "mem_herve_monpazier",
+          "title": "Monpazier : marché aux champignons",
+          "text": "Le marché du mercredi matin Place des Cornières est célèbre pour ses cèpes et ses girolles.",
+          "source": "Hervé en terrasse"
+        },
+        "end": true
+      },
+      "n2_bad": {
+        "mood": "skeptical",
+        "text": "Eh bien… disons que je suis de la vieille école pour le vouvoiement ! Mais bon, si vous passez à Monpazier mercredi, allez voir les champignons sous la halle.",
+        "end": true
+      }
+    }
+  },
+  "nadia_first_visit": {
+    "id": "nadia_first_visit",
+    "npcId": "nadia",
+    "advancesMinutes": 10,
+    "setsFlag": "askedNadiaWithoutCode",
+    "bookmarkLabel": "Passage chez Nadia (Code manquant)",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "neutral",
+        "text": "Bonjour ! Vous venez pour un retrait de dossier ? Dites-moi vite, je ferme exceptionnellement à midi pile aujourd'hui.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour madame, oui s'il vous plaît : je viens récupérer mon dossier de location et un adaptateur européen.",
+            "why": "Golden rule of French shops: lead with 'Bonjour madame' + 's'il vous plaît' and state your request clearly.",
+            "next": "n2_warm"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, je cherche un dossier jaune au nom de l'ami de Camille, et un adaptateur.",
+            "why": "Polite enough with 'Bonjour', though a little casual for a busy shop clerk.",
+            "next": "n2_neutral"
+          },
+          {
+            "tier": "bad",
+            "text": "J'ai besoin de mon dossier de location tout de suite et de votre dernier adaptateur, merci.",
+            "why": "Skipping 'Bonjour' and leading with 'J'ai besoin de... tout de suite' is one of the fastest ways to rub a French shopkeeper the wrong way.",
+            "next": "n2_annoyed"
+          }
+        ]
+      },
+      "n2_warm": {
+        "mood": "warm",
+        "text": "J'ai bien votre enveloppe jaune et mon tout dernier adaptateur juste là ! Par contre, j'ai deux dossiers au nom de Camille — il me faut absolument le code de confirmation à quatre chiffres du mail.",
+        "next": "n3"
+      },
+      "n2_neutral": {
+        "mood": "neutral",
+        "text": "Je vois l'enveloppe jaune, et il me reste un dernier adaptateur. Mais par sécurité, je ne peux pas vous le donner sans le code à quatre chiffres du mail de confirmation.",
+        "next": "n3"
+      },
+      "n2_annoyed": {
+        "mood": "annoyed",
+        "text": "Bonjour déjà… Écoutez, même si vous êtes pressé, je ne peux rien vous remettre sans le code de confirmation à quatre chiffres qui était dans le mail de Camille.",
+        "next": "n3"
+      },
+      "n3": {
+        "mood": "guarded",
+        "text": "Demandez vite à Camille de vérifier ses mails et revenez me voir avant midi pile — à 12h00 je baisse le rideau pour mon dentiste !",
+        "addsMemory": {
+          "id": "mem_needs_code",
+          "title": "Code à 4 chiffres exigé avant 12h00",
+          "text": "Nadia garde le dossier jaune et le dernier adaptateur, mais exige le code de confirmation (dans le mail de Camille) avant sa fermeture de midi.",
+          "source": "Nadia à L'Atelier Express"
+        },
+        "end": true
+      }
+    }
+  },
+  "nadia_success_visit": {
+    "id": "nadia_success_visit",
+    "npcId": "nadia",
+    "advancesMinutes": 8,
+    "setsFlag": "gotTravelPacket",
+    "addsItem": {
+      "id": "dossier_adaptateur",
+      "name": "Dossier de location & Adaptateur",
+      "icon": "📁",
+      "desc": "Ton enveloppe jaune imprimée (réf. 4812) et le dernier adaptateur européen de Nadia."
+    },
+    "bookmarkLabel": "Dossier & adaptateur récupérés chez Nadia",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "neutral",
+        "text": "Bonjour ! Vous venez pour un retrait de dossier ? Je ferme à midi pile aujourd'hui, alors on fait vite.",
+        "choices": [
+          {
+            "tier": "best",
+            "isMemoryChoice": true,
+            "requiresMemory": "mem_code_4812",
+            "text": "Bonjour madame ! J'ai déjà ma référence sous la main : c'est le 4812, et j'aimerais aussi votre dernier adaptateur, s'il vous plaît.",
+            "why": "Spot-on French shop etiquette ('Bonjour madame', 's'il vous plaît') AND smooth use of your remembered code 4812!",
+            "next": "n2_win"
+          },
+          {
+            "tier": "good",
+            "isMemoryChoice": true,
+            "requiresMemory": "mem_code_4812",
+            "text": "Bonjour, voici le code 4812 pour mon dossier jaune, et je prends aussi un adaptateur.",
+            "why": "Effective and polite, slightly brisk ('je prends').",
+            "next": "n2_win_ok"
+          },
+          {
+            "tier": "bad",
+            "text": "Écoutez, je sais que vous allez me demander le 4812 alors donnez-moi juste le dossier et l'adaptateur.",
+            "why": "Missing 'Bonjour' and sounding impatient ('donnez-moi juste') makes Nadia bristle even though you have the right code.",
+            "next": "n2_win_stiff"
+          }
+        ]
+      },
+      "n2_win": {
+        "mood": "amused",
+        "text": "Oh, quelle efficacité ! 4812, c'est exactement ça. Voilà votre dossier jaune bien complet et mon dernier adaptateur européen. Très beau voyage en France !",
+        "end": true
+      },
+      "n2_win_ok": {
+        "mood": "warm",
+        "text": "Parfait, 4812 correspond bien à l'enveloppe jaune. Voici votre dossier et le dernier adaptateur. Bon voyage !",
+        "end": true
+      },
+      "n2_win_stiff": {
+        "mood": "annoyed",
+        "text": "Un petit « bonjour » n'a jamais fait de mal à personne… Mais bon, 4812 est le bon code. Voilà votre dossier et l'adaptateur. Au revoir.",
+        "end": true
+      }
+    }
+  }
+}

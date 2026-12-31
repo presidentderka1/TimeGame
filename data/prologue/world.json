@@ -1,0 +1,274 @@
+{
+  "chapterId": "prologue",
+  "title": "Prologue · La Veille du Départ",
+  "startLocation": "appartement",
+  "startMinutes": 540,
+  "locations": [
+    {
+      "id": "appartement",
+      "name": "Ton Appartement",
+      "shortName": "Appartement",
+      "mapPos": {
+        "x": 18,
+        "y": 54
+      },
+      "descByBand": {
+        "morning": "La lumière du matin traverse les rideaux. Ta valise ouverte attend sur le lit, et une carte de la Dordogne est punaisée au mur.",
+        "afternoon": "L'appartement est calme dans la chaleur de l'après-midi. Il reste encore deux ou trois détails à régler avant le vol de demain.",
+        "sunset": "Une lueur dorée caresse les murs. La veille d'un grand départ a toujours ce parfum d'impatience.",
+        "night": "La lampe de chevet éclaire doucement ta valise. Quand tu seras prêt, dormir verrouillera définitivement cette journée."
+      },
+      "travelTimes": {
+        "cafe": 6,
+        "atelier": 10
+      },
+      "hotspots": [
+        {
+          "id": "hs_suitcase",
+          "icon": "🧳",
+          "label": "Vérifier la valise",
+          "action": "inspect_suitcase"
+        },
+        {
+          "id": "hs_sleep",
+          "icon": "🌙",
+          "label": "Dormir (verrouiller la journée)",
+          "action": "sleep",
+          "style": "sleep"
+        }
+      ]
+    },
+    {
+      "id": "cafe",
+      "name": "Café « Le Petit Matin »",
+      "shortName": "Le Petit Matin",
+      "mapPos": {
+        "x": 52,
+        "y": 32
+      },
+      "descByBand": {
+        "morning": "Odeur de café fraîchement moulu et de croissants chauds. Quelques habitués discutent au comptoir et en terrasse.",
+        "afternoon": "La terrasse est plus tranquille après le coup de feu du déjeuner. Les tasses tintent doucement derrière le bar.",
+        "sunset": "Les lampes suspendues s'allument sous l'auvent bordeaux. L'atmosphère est chaleureuse et détendue.",
+        "night": "Le café range lentement ses chaises en terrasse. Quelques derniers verres s'attardent au comptoir."
+      },
+      "travelTimes": {
+        "appartement": 6,
+        "atelier": 5
+      },
+      "hotspots": [
+        {
+          "id": "hs_board",
+          "icon": "📋",
+          "label": "Lire l'ardoise du jour",
+          "action": "inspect_cafe_board"
+        }
+      ]
+    },
+    {
+      "id": "atelier",
+      "name": "L'Atelier Express (Photos & Copies)",
+      "shortName": "L'Atelier Express",
+      "mapPos": {
+        "x": 83,
+        "y": 62
+      },
+      "descByBand": {
+        "morning": "Imprimantes, dossiers jaunes bien alignés et petit comptoir de quartier. Une affiche sur la vitrine indique : « Fermeture exceptionnelle à 12h00 aujourd'hui ».",
+        "afternoon": "Le rideau métallique est baissé. Une pancarte scotchée sur la vitre précise : « Fermé dès 12h00 — Rendez-vous dentiste. À demain ! »",
+        "sunset": "La boutique est fermée pour la soirée. Seule la lumière de la rue se reflète sur la vitrine.",
+        "night": "L'Atelier Express est plongé dans le noir. Il faudrait y passer le matin avant midi."
+      },
+      "travelTimes": {
+        "appartement": 10,
+        "cafe": 5
+      },
+      "hotspots": [
+        {
+          "id": "hs_shop_sign",
+          "icon": "🪧",
+          "label": "Lire l'affiche sur la vitrine",
+          "action": "inspect_shop_sign"
+        }
+      ]
+    }
+  ],
+  "npcs": {
+    "camille": {
+      "id": "camille",
+      "name": "Camille",
+      "role": "Amie française de fac",
+      "gender": "FEMALE",
+      "voiceName": "fr-FR-Chirp3-HD-Aoede",
+      "register": "tu",
+      "schedules": [
+        {
+          "start": 540,
+          "end": 584,
+          "location": "appartement",
+          "activity": "T'aide à faire le point sur ta valise"
+        },
+        {
+          "start": 585,
+          "end": 719,
+          "location": "cafe",
+          "activity": "Prend un café en terrasse avant son boulot"
+        },
+        {
+          "start": 720,
+          "end": 1380,
+          "location": "appartement",
+          "activity": "Est repassée te déposer son carnet de Dordogne"
+        }
+      ]
+    },
+    "enzo": {
+      "id": "enzo",
+      "name": "Enzo",
+      "role": "Barista du Petit Matin",
+      "gender": "MALE",
+      "voiceName": "fr-FR-Chirp3-HD-Puck",
+      "register": "tu",
+      "schedules": [
+        {
+          "start": 540,
+          "end": 1200,
+          "location": "cafe",
+          "activity": "Prépare des cafés derrière le comptoir"
+        }
+      ]
+    },
+    "nadia": {
+      "id": "nadia",
+      "name": "Nadia",
+      "role": "Responsable de L'Atelier Express",
+      "gender": "FEMALE",
+      "voiceName": "fr-FR-Chirp3-HD-Kore",
+      "register": "vous",
+      "schedules": [
+        {
+          "start": 540,
+          "end": 719,
+          "location": "atelier",
+          "activity": "Trie les dossiers avant sa fermeture de midi"
+        }
+      ]
+    },
+    "herve": {
+      "id": "herve",
+      "name": "Hervé",
+      "role": "Voisin & photographe retraité",
+      "gender": "MALE",
+      "voiceName": "fr-FR-Chirp3-HD-Charon",
+      "register": "vous",
+      "schedules": [
+        {
+          "start": 540,
+          "end": 930,
+          "location": "cafe",
+          "activity": "Lit son journal en terrasse avec un noisette"
+        }
+      ]
+    }
+  },
+  "eavesdrops": [
+    {
+      "id": "eavesdrop_cafe_nadia",
+      "location": "cafe",
+      "start": 545,
+      "end": 685,
+      "title": "Enzo et Nadia discutent vite au comptoir",
+      "subtitle": "Nadia passe prendre un espresso à emporter avant de retourner à sa boutique…",
+      "participants": [
+        "enzo",
+        "nadia"
+      ],
+      "addsMemory": {
+        "id": "mem_nadia_hours",
+        "title": "Horaire de Nadia & dernier adaptateur",
+        "text": "Nadia ferme L'Atelier Express à midi pile (12h00) pour son dentiste. Elle n'a plus qu'un seul adaptateur européen derrière le comptoir.",
+        "source": "Écoute discrète au Petit Matin"
+      },
+      "seenSummary": "Nadia a prévenu Enzo qu'elle ferme à 12h00 pile",
+      "lines": [
+        {
+          "speaker": "enzo",
+          "mood": "warm",
+          "text": "Salut Nadia ! Tu es déjà à la bourre ce matin ou tu as deux minutes pour un allongé ?",
+          "glossary": [
+            {
+              "surface": "à la bourre",
+              "lemma": "être à la bourre",
+              "pos": "expression",
+              "meaning": "running late / behind schedule",
+              "note": "Very common casual spoken French."
+            },
+            {
+              "surface": "allongé",
+              "lemma": "café allongé",
+              "pos": "nom m.",
+              "meaning": "long espresso",
+              "note": "Classic French café order."
+            }
+          ]
+        },
+        {
+          "speaker": "nadia",
+          "mood": "guarded",
+          "text": "À emporter, s'il te plaît Enzo ! J'ai mon dentiste à midi et demi, du coup je ferme la boutique à midi pile aujourd'hui.",
+          "glossary": [
+            {
+              "surface": "À emporter",
+              "lemma": "à emporter",
+              "pos": "expression",
+              "meaning": "to go / takeaway",
+              "note": "Standard phrase in cafés and bakeries."
+            },
+            {
+              "surface": "à midi pile",
+              "lemma": "à midi pile",
+              "pos": "expression",
+              "meaning": "at noon sharp",
+              "note": "'Pile' means right on the dot."
+            }
+          ]
+        },
+        {
+          "speaker": "enzo",
+          "mood": "amused",
+          "text": "Ah ouais, bon courage pour le dentiste ! Au fait, tu vends toujours des adaptateurs pour l'Europe ?",
+          "glossary": [
+            {
+              "surface": "bon courage",
+              "lemma": "bon courage",
+              "pos": "expression",
+              "meaning": "good luck / hang in there",
+              "note": "Used before errands, work, or appointments."
+            },
+            {
+              "surface": "Au fait",
+              "lemma": "au fait",
+              "pos": "expression",
+              "meaning": "by the way",
+              "note": "Natural topic shift."
+            }
+          ]
+        },
+        {
+          "speaker": "nadia",
+          "mood": "neutral",
+          "text": "Il ne m'en reste qu'un seul derrière le comptoir ! Et j'ai aussi le dossier jaune de l'ami de Camille qui attend — mais sans le numéro de référence, impossible de le lâcher.",
+          "glossary": [
+            {
+              "surface": "lâcher",
+              "lemma": "lâcher",
+              "pos": "verbe",
+              "meaning": "to let go of / hand over",
+              "note": "Colloquial way to say she can't release the folder."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

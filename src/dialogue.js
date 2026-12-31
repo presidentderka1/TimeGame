@@ -1,0 +1,1010 @@
+// Hybrid Preset-JSON + Fenced Gemini Dialogue & Eavesdrop Engine
+// Features: Audio-first hidden text, 🎧 streak, shuffled 3-choice pragmatics, persistent English Nuance Coach,
+// Fill-in-the-blank tile challenges, continuous fr-FR 🎤 mic, ✨ Simplifier lifebuoy, & 0/3 spaced repetition.
+
+import {
+  evaluateSpokenOrTypedReply,
+  simplifyFrenchLine,
+  getGeminiKey
+} from './api.js';
+import { renderPortrait } from './art.js';
+import {
+  renderTappableFrench,
+  recordCleanEncounters,
+  getActiveFlaggedWords
+} from './vocab.js';
+import {
+  addItem,
+  addMemoryNote,
+  addSeenEvent,
+  addLinguisticXp,
+  createBookmark,
+  hasMemory,
+  pushDialogueLog,
+  saveProfile,
+  recordError
+} from './state.js';
+
+const MOOD_LABELS_FR = {
+  warm: 'Chaleureux',
+  amused: 'Amusé',
+  neutral: 'Neutre',
+  guarded: 'Réservé',
+  skeptical: 'Sceptique',
+  annoyed: 'Agacé',
+  surprised: 'Surpris'
+};
+
+// Forgiving Levenshtein distance for French tile/typing checks
+export function levenshtein(a, b) {
+  const s = (a || '').toLowerCase().trim();
+  const t = (b || '').toLowerCase().trim();
+  const m = s.length, n = t.length;
+  if (!m) return n;
+  if (!n) return m;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 0; i <= m; i++) dp[i][0] = i;
+  for (let j = 0; j <= n; j++) dp[0][j] = j;
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      dp[i][j] = Math.min(dp[i - 1][j] + 1, dp[i][j - 1] + 1, dp[i - 1][j - 1] + cost);
+    }
+  }
+  return dp[m][n];
+}
+
+function stripAccents(str) {
+  return (str || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
+export function forgivingEquals(a, b) {
+  const x = stripAccents(a);
+  const y = stripAccents(b);
+  if (x === y) return true;
+  if (y.length >= 5 && levenshtein(x, y) <= 1) return true;
+  return false;
+}
+
+function shuffleArray(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+export class DialogueController {
+  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onHudRefresh, onToast }) {
+    this.audio = audio;
+    this.getState = getState;
+    this.getWorldData = getWorldData;
+    this.onWordTap = onWordTap;
+    this.onOpenJournal = onOpenJournal;
+    this.onSceneFinished = onSceneFinished;
+    this.onHudRefresh = onHudRefresh;
+    this.onToast = onToast;
+
+    this.active = false;
+    this.conversationId = 0;
+    this.mode = 'scene'; // 'scene' | 'eavesdrop'
+    this.currentScene = null;
+    this.currentNodeId = null;
+    this.currentEavesdrop = null;
+    this.eavesdropIdx = 0;
+
+    this.currentLineText = '';
+    this.currentSpeakerNpc = null;
+    this.currentGlossary = [];
+    this.textRevealed = false;
+    this.lookedUpThisTurn = new Set();
+    this.inputLocked = false;
+    this.pendingOpenCallback = null;
+
+    // Continuous fr-FR Web Speech API mic state
+    this.recognition = null;
+    this.isRecording = false;
+    this.finalTranscript = '';
+
+    this.bindControls();
+  }
+
+  bindControls() {
+    document.getElementById('btn-dlg-replay')?.addEventListener('click', () => this.replayCurrentLine(false));
+    document.getElementById('btn-dlg-slow')?.addEventListener('click', () => this.replayCurrentLine(true));
+    document.getElementById('btn-dlg-reveal')?.addEventListener('click', () => this.toggleTextVisibility());
+    document.getElementById('dlg-hidden-prompt')?.addEventListener('click', () => this.revealText());
+    document.getElementById('btn-dlg-simplify')?.addEventListener('click', () => this.handleSimplifyLine());
+    document.getElementById('btn-dlg-journal')?.addEventListener('click', () => {
+      if (this.onOpenJournal) this.onOpenJournal();
+    });
+    document.getElementById('btn-dlg-close')?.addEventListener('click', () => this.close(false));
+
+    // Accent chip bar for free typing
+    document.getElementById('dlg-accent-bar')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('.accent-chip');
+      if (!btn) return;
+      const ch = btn.getAttribute('data-char') || '';
+      const input = document.getElementById('dlg-free-input');
+      if (!input) return;
+      const start = input.selectionStart ?? input.value.length;
+      const end = input.selectionEnd ?? input.value.length;
+      input.value = input.value.slice(0, start) + ch + input.value.slice(end);
+      input.focus();
+      input.setSelectionRange(start + ch.length, start + ch.length);
+    });
+
+    // Continuous fr-FR Mic Toggle
+    document.getElementById('btn-mic-toggle')?.addEventListener('click', () => this.toggleMic());
+    document.getElementById('btn-free-send')?.addEventListener('click', () => this.submitFreeInput());
+  }
+
+  hydrateText(raw) {
+    const st = this.getState();
+    return (raw || '').replace(/\{PLAYER\}/g, st?.displayName || 'Voyageur');
+  }
+
+  // ==================== START PRESET SCENE ====================
+  startScene(scene) {
+    this.stopMic();
+    this.audio.stopVoice();
+    this.conversationId += 1;
+    this.active = true;
+    this.mode = 'scene';
+    this.currentScene = scene;
+    this.currentEavesdrop = null;
+    this.inputLocked = false;
+
+    this.hideNuanceCoach();
+    this.hideSimpleBox();
+    this.hideFreeInput();
+
+    const overlay = document.getElementById('dialogue-overlay');
+    const modeBadge = document.getElementById('dlg-mode-badge');
+    const secPortrait = document.getElementById('dlg-portrait-secondary');
+    if (modeBadge) modeBadge.classList.add('hidden');
+    if (secPortrait) secPortrait.classList.add('hidden');
+    if (overlay) overlay.classList.remove('hidden');
+
+    this.showNode(scene.startNode);
+  }
+
+  // ==================== START EAVESDROP (NPC-TO-NPC) ====================
+  startEavesdrop(eavesdrop) {
+    this.stopMic();
+    this.audio.stopVoice();
+    this.conversationId += 1;
+    this.active = true;
+    this.mode = 'eavesdrop';
+    this.currentScene = null;
+    this.currentEavesdrop = eavesdrop;
+    this.eavesdropIdx = 0;
+    this.inputLocked = false;
+
+    this.hideNuanceCoach();
+    this.hideSimpleBox();
+    this.hideFreeInput();
+
+    const overlay = document.getElementById('dialogue-overlay');
+    const modeBadge = document.getElementById('dlg-mode-badge');
+    const secPortrait = document.getElementById('dlg-portrait-secondary');
+    if (modeBadge) modeBadge.classList.remove('hidden');
+    if (secPortrait) secPortrait.classList.remove('hidden');
+    if (overlay) overlay.classList.remove('hidden');
+
+    this.showEavesdropLine(0);
+  }
+
+  showEavesdropLine(idx) {
+    const ev = this.currentEavesdrop;
+    const world = this.getWorldData();
+    const st = this.getState();
+    const line = ev.lines[idx];
+    if (!line) {
+      this.finishEavesdrop();
+      return;
+    }
+
+    this.eavesdropIdx = idx;
+    const npcA = world.npcs[ev.participants[0]];
+    const npcB = world.npcs[ev.participants[1]];
+    const speaker = world.npcs[line.speaker] || npcA;
+
+    const p1 = document.getElementById('dlg-portrait-primary');
+    const p2 = document.getElementById('dlg-portrait-secondary');
+    renderPortrait(p1, npcA.id, line.speaker === npcA.id ? (line.mood || 'neutral') : 'neutral');
+    renderPortrait(p2, npcB.id, line.speaker === npcB.id ? (line.mood || 'neutral') : 'neutral');
+    p1?.classList.toggle('dimmed', line.speaker !== npcA.id);
+    p2?.classList.toggle('dimmed', line.speaker !== npcB.id);
+
+    const textFr = this.hydrateText(line.text);
+    this.renderSpeakerHeader(speaker, line.mood || 'neutral');
+    this.presentAudioFirstLine(speaker, textFr, line.glossary || [], true);
+
+    const area = document.getElementById('dlg-response-area');
+    if (area) {
+      area.innerHTML = '';
+      const btn = document.createElement('button');
+      btn.className = 'btn-primary';
+      const isLast = idx >= ev.lines.length - 1;
+      btn.textContent = isLast ? '👂 Terminer l\'écoute' : 'Continuer à écouter ▶';
+      btn.addEventListener('click', () => {
+        this.recordTurnCompletion(true);
+        this.showEavesdropLine(idx + 1);
+      });
+      area.appendChild(btn);
+    }
+
+    pushDialogueLog(st, {
+      speaker: speaker.name,
+      npcId: speaker.id,
+      text: textFr,
+      isPlayer: false,
+      isEavesdrop: true
+    });
+  }
+
+  finishEavesdrop() {
+    const ev = this.currentEavesdrop;
+    const st = this.getState();
+    if (ev) {
+      st.day.heardEavesdrops[ev.id] = true;
+      if (ev.addsMemory) {
+        const added = addMemoryNote(st, ev.addsMemory);
+        if (added && this.onToast) {
+          this.audio.playSfx('memory');
+          this.onToast(`🧠 Mémoire ajoutée : ${ev.addsMemory.title}`, 'memory');
+        }
+      }
+      if (ev.seenSummary) {
+        addSeenEvent(st, ev.location, ev.seenSummary);
+      }
+      addLinguisticXp(st, 10);
+      saveProfile(st);
+    }
+    this.close(true);
+  }
+
+  // ==================== SHOW SCENE NODE ====================
+  showNode(nodeId) {
+    const scene = this.currentScene;
+    const world = this.getWorldData();
+    const st = this.getState();
+    const node = scene?.nodes?.[nodeId];
+    if (!node) {
+      this.finishScene();
+      return;
+    }
+
+    this.currentNodeId = nodeId;
+    this.inputLocked = false;
+    this.hideSimpleBox();
+    this.hideFreeInput();
+
+    const npc = world.npcs[scene.npcId];
+    const mood = node.mood || st.day.npcMoods[npc.id] || 'neutral';
+    st.day.npcMoods[npc.id] = mood;
+
+    // Apply node-level flags / memories immediately on reaching the node
+    if (node.setsFlag) st.day.dayFlags[node.setsFlag] = true;
+    if (node.addsMemory) {
+      const added = addMemoryNote(st, node.addsMemory);
+      if (added && this.onToast) {
+        this.audio.playSfx('memory');
+        this.onToast(`🧠 Mémoire ajoutée : ${node.addsMemory.title}`, 'memory');
+      }
+    }
+
+    const p1 = document.getElementById('dlg-portrait-primary');
+    p1?.classList.remove('dimmed');
+    renderPortrait(p1, npc.id, mood);
+    this.renderSpeakerHeader(npc, mood);
+
+    const textFr = this.hydrateText(node.text);
+    this.presentAudioFirstLine(npc, textFr, node.glossary || [], false);
+
+    pushDialogueLog(st, {
+      speaker: npc.name,
+      npcId: npc.id,
+      text: textFr,
+      isPlayer: false,
+      isEavesdrop: false
+    });
+
+    // Render appropriate response mode
+    if (node.tileChallenge) {
+      this.renderTileChallenge(node.tileChallenge);
+    } else if (node.openCheck) {
+      this.renderOpenCheck(node.openCheck, npc, textFr);
+    } else if (Array.isArray(node.choices) && node.choices.length) {
+      this.renderSocialChoices(node.choices, npc, textFr);
+    } else {
+      this.renderContinueButton(node);
+    }
+  }
+
+  renderSpeakerHeader(npc, mood) {
+    const nameEl = document.getElementById('dlg-speaker-name');
+    const roleEl = document.getElementById('dlg-speaker-role');
+    const moodEl = document.getElementById('dlg-mood-badge');
+    if (nameEl) nameEl.textContent = npc.name;
+    if (roleEl) roleEl.textContent = npc.role;
+    if (moodEl) moodEl.textContent = MOOD_LABELS_FR[mood] || mood;
+  }
+
+  presentAudioFirstLine(npc, textFr, glossary = [], isEavesdrop = false) {
+    this.currentSpeakerNpc = npc;
+    this.currentLineText = textFr;
+    this.currentGlossary = glossary;
+    this.textRevealed = false;
+    this.lookedUpThisTurn = new Set();
+
+    const promptEl = document.getElementById('dlg-hidden-prompt');
+    const frEl = document.getElementById('dlg-french-text');
+    if (promptEl) promptEl.classList.remove('hidden');
+    if (frEl) {
+      frEl.classList.add('hidden');
+      renderTappableFrench(frEl, textFr, {
+        state: this.getState(),
+        turnGlossary: glossary,
+        onWordTap: (info) => {
+          this.lookedUpThisTurn.add(info.key);
+          if (this.onWordTap) this.onWordTap(info);
+        }
+      });
+    }
+
+    // Play audio immediately (single-channel)
+    this.audio.speak({
+      text: textFr,
+      voiceName: npc.voiceName,
+      gender: npc.gender,
+      slow: false
+    });
+  }
+
+  replayCurrentLine(slow = false) {
+    if (!this.currentLineText || !this.currentSpeakerNpc) return;
+    this.audio.speak({
+      text: this.currentLineText,
+      voiceName: this.currentSpeakerNpc.voiceName,
+      gender: this.currentSpeakerNpc.gender,
+      slow
+    });
+  }
+
+  revealText() {
+    if (this.textRevealed) return;
+    this.textRevealed = true;
+    const st = this.getState();
+    // Revealing text resets audio-first listening streak
+    st.listenStreak = 0;
+    saveProfile(st);
+    if (this.onHudRefresh) this.onHudRefresh();
+
+    document.getElementById('dlg-hidden-prompt')?.classList.add('hidden');
+    document.getElementById('dlg-french-text')?.classList.remove('hidden');
+  }
+
+  toggleTextVisibility() {
+    if (this.textRevealed) {
+      document.getElementById('dlg-hidden-prompt')?.classList.remove('hidden');
+      document.getElementById('dlg-french-text')?.classList.add('hidden');
+      this.textRevealed = false;
+    } else {
+      this.revealText();
+    }
+  }
+
+  // ==================== ✨ SIMPLIFIER LIFEBUOY (FR -> SIMPLER FR) ====================
+  async handleSimplifyLine() {
+    if (!this.currentLineText || !this.currentSpeakerNpc) return;
+    const box = document.getElementById('dlg-simple-box');
+    const txtEl = document.getElementById('dlg-simple-text');
+    const btn = document.getElementById('btn-dlg-simplify');
+    if (!box || !txtEl) return;
+
+    box.classList.remove('hidden');
+    if (!getGeminiKey()) {
+      txtEl.textContent = "Ajoute ta clé API Gemini dans ⚙️ Réglages pour activer la reformulation en français plus simple.";
+      return;
+    }
+
+    if (btn) btn.disabled = true;
+    txtEl.textContent = "⏳ Reformulation en français plus simple…";
+    try {
+      const simple = await simplifyFrenchLine({
+        lineFr: this.currentLineText,
+        speakerName: this.currentSpeakerNpc.name
+      });
+      renderTappableFrench(txtEl, simple, {
+        state: this.getState(),
+        turnGlossary: this.currentGlossary,
+        onWordTap: (info) => {
+          this.lookedUpThisTurn.add(info.key);
+          if (this.onWordTap) this.onWordTap(info);
+        }
+      });
+    } catch (err) {
+      txtEl.textContent = `Impossible de simplifier pour le moment (${err.message}).`;
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  hideSimpleBox() {
+    document.getElementById('dlg-simple-box')?.classList.add('hidden');
+  }
+
+  // ==================== PERSISTENT ENGLISH NUANCE COACH ====================
+  showNuanceCoach({ tier = 'good', why = '', reformulation = '' }) {
+    const box = document.getElementById('dlg-nuance-coach');
+    const badge = document.getElementById('coach-badge');
+    const refEl = document.getElementById('coach-reformulation');
+    const body = document.getElementById('coach-body');
+    if (!box || !badge || !body) return;
+
+    box.className = `dlg-nuance-coach tier-${tier}`;
+    const labels = {
+      best: '✨ Spot-On French Nuance',
+      good: '👍 Polite & Clear (Slightly Reserved)',
+      bad: '⚠️ Awkward Social Nuance in Context'
+    };
+    badge.textContent = labels[tier] || labels.good;
+    if (refEl) {
+      refEl.textContent = reformulation ? `Natural phrasing: « ${reformulation} »` : '';
+    }
+    body.textContent = why || '';
+    box.classList.remove('hidden');
+  }
+
+  hideNuanceCoach() {
+    document.getElementById('dlg-nuance-coach')?.classList.add('hidden');
+  }
+
+  // ==================== AUDIO-FIRST STREAK & SPACED REPETITION ====================
+  recordTurnCompletion(countTowardStreak = true) {
+    const st = this.getState();
+    st.calibration.totalNpcTurns = (st.calibration.totalNpcTurns || 0) + 1;
+
+    if (countTowardStreak && !this.textRevealed) {
+      st.listenStreak = (st.listenStreak || 0) + 1;
+      st.calibration.audioFirstAnswers = (st.calibration.audioFirstAnswers || 0) + 1;
+      if (st.listenStreak > (st.bestListenStreak || 0)) {
+        st.bestListenStreak = st.listenStreak;
+      }
+    }
+
+    // Organic spaced repetition: words in the line NOT looked up advance mastery toward 3/3
+    const newlyMastered = recordCleanEncounters(st, this.currentLineText, this.lookedUpThisTurn);
+    if (newlyMastered.length && this.onToast) {
+      this.onToast(`🌟 Mot maîtrisé : ${newlyMastered.join(', ')}`, 'good');
+    }
+
+    saveProfile(st);
+    if (this.onHudRefresh) this.onHudRefresh();
+  }
+
+  // ==================== 3-CHOICE SUBTLE SOCIAL PRAGMATICS ====================
+  renderSocialChoices(choices, npc, npcLineFr) {
+    const area = document.getElementById('dlg-response-area');
+    if (!area) return;
+    area.innerHTML = '';
+    const st = this.getState();
+
+    // Filter choices by requiresMemory if specified
+    const eligible = choices.filter((c) => !c.requiresMemory || hasMemory(st, c.requiresMemory));
+    const shuffled = shuffleArray(eligible);
+
+    shuffled.forEach((choice) => {
+      const btn = document.createElement('button');
+      btn.className = 'choice-btn';
+      if (choice.isMemoryChoice) btn.classList.add('choice-memory');
+
+      if (choice.isMemoryChoice) {
+        const tag = document.createElement('span');
+        tag.className = 'choice-memory-tag';
+        tag.textContent = '🧠 Mémoire';
+        btn.appendChild(tag);
+      }
+      btn.appendChild(document.createTextNode(this.hydrateText(choice.text)));
+
+      btn.addEventListener('click', () => {
+        if (this.inputLocked) return;
+        this.inputLocked = true;
+        const myConv = this.conversationId;
+
+        btn.classList.add(`choice-${choice.tier}`);
+        area.querySelectorAll('button').forEach((b) => { b.disabled = true; });
+
+        this.recordTurnCompletion(true);
+        this.audio.playSfx(choice.tier);
+
+        // Update calibration nuance stats & rapport
+        if (choice.tier === 'best') {
+          st.calibration.nuanceBest += 1;
+          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 2;
+          addLinguisticXp(st, 18);
+        } else if (choice.tier === 'good') {
+          st.calibration.nuanceGood += 1;
+          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 1;
+          addLinguisticXp(st, 12);
+        } else {
+          st.calibration.nuanceBad += 1;
+          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) - 2;
+          addLinguisticXp(st, 6);
+        }
+
+        pushDialogueLog(st, {
+          speaker: st.displayName,
+          npcId: null,
+          text: this.hydrateText(choice.text),
+          isPlayer: true,
+          isEavesdrop: false
+        });
+
+        // Show persistent English Nuance Coach (stays visible until next reply!)
+        this.showNuanceCoach({ tier: choice.tier, why: choice.why });
+
+        setTimeout(() => {
+          if (myConv !== this.conversationId || !this.active) return;
+          this.showNode(choice.next);
+        }, 520);
+      });
+
+      area.appendChild(btn);
+    });
+
+    // Optional 🎤 Répondre à l'oral toggle even on MCQ turns!
+    const subRow = document.createElement('div');
+    subRow.className = 'dlg-sub-actions';
+    const speakBtn = document.createElement('button');
+    speakBtn.className = 'btn-ghost-sm';
+    speakBtn.textContent = '🎤 Répondre librement à l\'oral / écrit';
+    speakBtn.addEventListener('click', () => {
+      this.openFreeInputBox({
+        promptFr: `Réponds librement à ${npc.name} (en gardant le registre « ${npc.register} ») :`,
+        onSubmit: async (playerText) => {
+          await this.evaluateAndContinueFreeReply({
+            npc,
+            npcLineFr,
+            playerText,
+            sceneContext: `Conversation with ${npc.name} (${npc.role}).`,
+            fallbackNext: (eligible.find((c) => c.tier === 'good') || eligible[0]).next,
+            bestNext: (eligible.find((c) => c.tier === 'best') || eligible[0]).next,
+            badNext: (eligible.find((c) => c.tier === 'bad') || eligible[0]).next
+          });
+        }
+      });
+    });
+    subRow.appendChild(speakBtn);
+    area.appendChild(subRow);
+  }
+
+  // ==================== FILL-IN-THE-BLANK WORD TILE CHALLENGE ====================
+  renderTileChallenge(tc) {
+    const area = document.getElementById('dlg-response-area');
+    if (!area) return;
+    area.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'tile-box';
+
+    const prompt = document.createElement('div');
+    prompt.className = 'tile-prompt';
+    prompt.textContent = tc.promptFr;
+    box.appendChild(prompt);
+
+    const parts = tc.template.split('___');
+    const filled = new Array(tc.answers.length).fill(null);
+
+    const sentEl = document.createElement('div');
+    sentEl.className = 'tile-sentence';
+
+    const bankEl = document.createElement('div');
+    bankEl.className = 'tile-bank';
+    const shuffledBank = shuffleArray(tc.bank);
+
+    const renderSlots = () => {
+      sentEl.innerHTML = '';
+      parts.forEach((part, idx) => {
+        sentEl.appendChild(document.createTextNode(part));
+        if (idx < tc.answers.length) {
+          const slot = document.createElement('span');
+          slot.className = 'tile-slot';
+          slot.textContent = filled[idx] || '______';
+          slot.addEventListener('click', () => {
+            if (!filled[idx]) return;
+            filled[idx] = null;
+            renderSlots();
+            renderBank();
+          });
+          sentEl.appendChild(slot);
+        }
+      });
+    };
+
+    const renderBank = () => {
+      bankEl.innerHTML = '';
+      shuffledBank.forEach((word) => {
+        const chip = document.createElement('button');
+        chip.className = 'tile-chip';
+        chip.textContent = word;
+        if (filled.includes(word)) chip.classList.add('used');
+        chip.addEventListener('click', () => {
+          const emptyIdx = filled.indexOf(null);
+          if (emptyIdx === -1) return;
+          filled[emptyIdx] = word;
+          this.audio.playSfx('tap');
+          renderSlots();
+          renderBank();
+        });
+        bankEl.appendChild(chip);
+      });
+    };
+
+    renderSlots();
+    renderBank();
+    box.appendChild(sentEl);
+    box.appendChild(bankEl);
+
+    const actions = document.createElement('div');
+    actions.className = 'dlg-sub-actions';
+
+    const submitBtn = document.createElement('button');
+    submitBtn.className = 'btn-primary';
+    submitBtn.textContent = '✅ Valider ma phrase';
+    submitBtn.addEventListener('click', () => {
+      if (filled.some((x) => !x)) {
+        if (this.onToast) this.onToast('Remplis tous les trous avant de valider !');
+        return;
+      }
+      const allCorrect = tc.answers.every((ans, idx) => forgivingEquals(filled[idx], ans));
+      const fullSentence = parts.reduce((acc, p, i) => acc + p + (filled[i] || ''), '');
+      const st = this.getState();
+
+      this.recordTurnCompletion(true);
+      pushDialogueLog(st, { speaker: st.displayName, npcId: null, text: fullSentence, isPlayer: true, isEavesdrop: false });
+
+      if (allCorrect) {
+        this.audio.playSfx('best');
+        addLinguisticXp(st, 22);
+        this.showNuanceCoach({ tier: 'best', why: tc.whyBest || 'Natural French phrasing!' });
+        this.showNode(tc.next);
+      } else {
+        this.audio.playSfx('bad');
+        this.showNuanceCoach({
+          tier: 'bad',
+          reformulation: parts.reduce((acc, p, i) => acc + p + (tc.answers[i] || ''), ''),
+          why: `Almost! ${tc.whyBest || 'Try swapping the missing words and submit again, or click Continuer.'}`
+        });
+        // Allow retry OR continue smoothly
+        const skipBtn = document.createElement('button');
+        skipBtn.className = 'btn-secondary';
+        skipBtn.textContent = 'Continuer quand même ▶';
+        skipBtn.addEventListener('click', () => this.showNode(tc.next));
+        if (!actions.querySelector('.btn-skip-tile')) {
+          skipBtn.classList.add('btn-skip-tile');
+          actions.appendChild(skipBtn);
+        }
+      }
+    });
+
+    actions.appendChild(submitBtn);
+    box.appendChild(actions);
+    area.appendChild(box);
+  }
+
+  // ==================== OPEN-ENDED / SPOKEN CALIBRATION CHECKPOINT ====================
+  renderOpenCheck(oc, npc, npcLineFr) {
+    const area = document.getElementById('dlg-response-area');
+    if (area) {
+      area.innerHTML = '';
+      const skipWrap = document.createElement('div');
+      skipWrap.className = 'dlg-sub-actions';
+      const hint = document.createElement('span');
+      hint.className = 'field-hint';
+      hint.textContent = '💡 Astuce : parle librement avec 🎤 ou écris une phrase simple en français.';
+      skipWrap.appendChild(hint);
+      area.appendChild(skipWrap);
+    }
+
+    this.openFreeInputBox({
+      promptFr: oc.promptFr,
+      onSubmit: async (playerText) => {
+        await this.evaluateAndContinueFreeReply({
+          npc,
+          npcLineFr,
+          playerText,
+          sceneContext: oc.sceneContext,
+          offlineFallbackReply: oc.offlineFallbackReply,
+          fallbackNext: oc.next,
+          bestNext: oc.next,
+          badNext: oc.next,
+          isCalibrationPoint: true
+        });
+      }
+    });
+  }
+
+  openFreeInputBox({ promptFr, onSubmit }) {
+    const wrap = document.getElementById('dlg-free-input-wrap');
+    const promptEl = document.getElementById('dlg-free-prompt');
+    const input = document.getElementById('dlg-free-input');
+    const status = document.getElementById('dlg-mic-status');
+    if (!wrap || !input) return;
+
+    this.pendingOpenCallback = onSubmit;
+    if (promptEl) promptEl.textContent = promptFr || 'Réponds en français :';
+    input.value = '';
+    this.finalTranscript = '';
+    if (status) status.textContent = '';
+    wrap.classList.remove('hidden');
+    input.focus();
+  }
+
+  hideFreeInput() {
+    this.stopMic();
+    this.pendingOpenCallback = null;
+    document.getElementById('dlg-free-input-wrap')?.classList.add('hidden');
+  }
+
+  async submitFreeInput() {
+    const input = document.getElementById('dlg-free-input');
+    const sendBtn = document.getElementById('btn-free-send');
+    if (!input || !this.pendingOpenCallback) return;
+    this.stopMic();
+    const text = input.value.trim();
+    if (!text) {
+      if (this.onToast) this.onToast('Écris ou dicte une petite phrase en français d\'abord !');
+      return;
+    }
+    const cb = this.pendingOpenCallback;
+    this.pendingOpenCallback = null;
+    if (sendBtn) sendBtn.disabled = true;
+    try {
+      await cb(text);
+    } finally {
+      if (sendBtn) sendBtn.disabled = false;
+    }
+  }
+
+  async evaluateAndContinueFreeReply({
+    npc,
+    npcLineFr,
+    playerText,
+    sceneContext,
+    offlineFallbackReply,
+    fallbackNext,
+    bestNext,
+    badNext,
+    isCalibrationPoint = false
+  }) {
+    const st = this.getState();
+    const myConv = this.conversationId;
+    this.hideFreeInput();
+
+    this.recordTurnCompletion(true);
+    pushDialogueLog(st, { speaker: st.displayName, npcId: null, text: playerText, isPlayer: true, isEavesdrop: false });
+
+    const area = document.getElementById('dlg-response-area');
+    if (area) area.innerHTML = '<div class="field-hint">⏳ Réaction en cours…</div>';
+
+    if (!getGeminiKey()) {
+      // Clean offline path (never dead-ends without an API key)
+      this.audio.playSfx('best');
+      addLinguisticXp(st, 20);
+      if (isCalibrationPoint) {
+        st.calibration.openEvaluations.push({ score: 0.72, levelEstimate: 'B1', excerpt: playerText.slice(0, 60) });
+        saveProfile(st);
+      }
+      this.showNuanceCoach({
+        tier: 'good',
+        why: 'Nice job producing your own French! Add a Gemini API key in ⚙️ Réglages for personalized AI nuance feedback & reformulations.'
+      });
+      if (offlineFallbackReply) {
+        this.presentAudioFirstLine(npc, offlineFallbackReply, [], false);
+        this.renderContinueButton({ next: fallbackNext });
+      } else {
+        this.showNode(fallbackNext);
+      }
+      return;
+    }
+
+    try {
+      const ev = await evaluateSpokenOrTypedReply({
+        npcName: npc.name,
+        npcRole: npc.role,
+        register: npc.register,
+        npcLastLine: npcLineFr,
+        playerText,
+        sceneContext,
+        flaggedWords: getActiveFlaggedWords(st, 5)
+      });
+      if (myConv !== this.conversationId || !this.active) return;
+
+      this.audio.playSfx(ev.tier);
+      addLinguisticXp(st, ev.tier === 'best' ? 24 : ev.tier === 'good' ? 16 : 10);
+      if (isCalibrationPoint) {
+        st.calibration.openEvaluations.push({
+          score: ev.score,
+          levelEstimate: ev.levelEstimate,
+          excerpt: playerText.slice(0, 60)
+        });
+        saveProfile(st);
+      }
+
+      this.showNuanceCoach({
+        tier: ev.tier,
+        reformulation: ev.reformulationFr,
+        why: ev.toneCoachEn
+      });
+
+      const targetNext = ev.tier === 'best' ? bestNext : ev.tier === 'bad' ? badNext : fallbackNext;
+      this.presentAudioFirstLine(npc, ev.replyFr, ev.glossary || [], false);
+      pushDialogueLog(st, { speaker: npc.name, npcId: npc.id, text: ev.replyFr, isPlayer: false, isEavesdrop: false });
+      this.renderContinueButton({ next: targetNext });
+    } catch (err) {
+      if (myConv !== this.conversationId || !this.active) return;
+      recordError(`Évaluation libre: ${err.message}`, 'dialogue');
+      this.showNuanceCoach({
+        tier: 'good',
+        why: 'Your French reply was logged! (Gemini was briefly busy, continuing the scene smoothly.)'
+      });
+      this.showNode(fallbackNext);
+    }
+  }
+
+  // ==================== CONTINUOUS fr-FR WEB SPEECH API MIC ====================
+  toggleMic() {
+    if (this.isRecording) {
+      this.stopMic();
+    } else {
+      this.startMic();
+    }
+  }
+
+  startMic() {
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const status = document.getElementById('dlg-mic-status');
+    const btn = document.getElementById('btn-mic-toggle');
+    const input = document.getElementById('dlg-free-input');
+
+    if (!SpeechRec) {
+      if (status) status.textContent = "⚠️ Dictée vocale non prise en charge par ce navigateur (fonctionne sur Chrome).";
+      return;
+    }
+
+    this.audio.stopVoice();
+    this.audio.duckBgm(true);
+
+    try {
+      const rec = new SpeechRec();
+      rec.lang = 'fr-FR';
+      // CRITICAL FIX: continuous + interimResults so Chrome never cuts off after a 3-word pause!
+      rec.continuous = true;
+      rec.interimResults = true;
+
+      this.finalTranscript = input && input.value.trim() ? `${input.value.trim()} ` : '';
+      this.isRecording = true;
+      this.recognition = rec;
+
+      if (btn) {
+        btn.classList.add('recording');
+        btn.textContent = '🔴';
+      }
+      if (status) status.textContent = '🎙️ Écoute en français… Appuie sur 🔴 pour arrêter quand tu as fini.';
+
+      rec.onresult = (event) => {
+        let interim = '';
+        for (let i = event.resultIndex; i < event.results.length; i++) {
+          const piece = event.results[i][0]?.transcript || '';
+          if (event.results[i].isFinal) {
+            this.finalTranscript += piece + ' ';
+          } else {
+            interim += piece;
+          }
+        }
+        if (input) {
+          input.value = (this.finalTranscript + interim).trim();
+        }
+      };
+
+      rec.onerror = (e) => {
+        if (e.error !== 'no-speech' && e.error !== 'aborted') {
+          if (status) status.textContent = `⚠️ Micro : ${e.error}`;
+        }
+      };
+
+      rec.onend = () => {
+        this.isRecording = false;
+        this.recognition = null;
+        this.audio.duckBgm(false);
+        if (btn) {
+          btn.classList.remove('recording');
+          btn.textContent = '🎤';
+        }
+        if (status && status.textContent.startsWith('🎙️')) {
+          status.textContent = '✅ Dictée terminée — tu peux corriger le texte ou cliquer sur 📨 Envoyer.';
+        }
+      };
+
+      rec.start();
+    } catch (err) {
+      this.stopMic();
+      if (status) status.textContent = `⚠️ Erreur micro : ${err.message}`;
+    }
+  }
+
+  stopMic() {
+    if (this.recognition) {
+      try { this.recognition.stop(); } catch (_) {}
+      this.recognition = null;
+    }
+    this.isRecording = false;
+    this.audio.duckBgm(false);
+    const btn = document.getElementById('btn-mic-toggle');
+    if (btn) {
+      btn.classList.remove('recording');
+      btn.textContent = '🎤';
+    }
+  }
+
+  // ==================== CONTINUE & FINISH ====================
+  renderContinueButton(node) {
+    const area = document.getElementById('dlg-response-area');
+    if (!area) return;
+    area.innerHTML = '';
+    const btn = document.createElement('button');
+    btn.className = 'btn-primary';
+    btn.textContent = node.end ? 'Terminer la discussion ✓' : 'Continuer ▶';
+    btn.addEventListener('click', () => {
+      if (!node.end) {
+        this.recordTurnCompletion(false);
+        this.showNode(node.next);
+      } else {
+        this.recordTurnCompletion(false);
+        this.finishScene();
+      }
+    });
+    area.appendChild(btn);
+  }
+
+  finishScene() {
+    const scene = this.currentScene;
+    const st = this.getState();
+    if (scene) {
+      st.day.completedScenes[scene.id] = true;
+      if (scene.setsFlag) st.day.dayFlags[scene.setsFlag] = true;
+      if (scene.addsItem) {
+        const added = addItem(st, scene.addsItem);
+        if (added && this.onToast) {
+          this.audio.playSfx('best');
+          this.onToast(`🎒 Reçu : ${scene.addsItem.icon} ${scene.addsItem.name}`, 'good');
+        }
+      }
+      if (scene.advancesMinutes) {
+        st.day.clockMinutes = Math.min(22 * 60 + 30, st.day.clockMinutes + scene.advancesMinutes);
+      }
+      if (scene.forceClockMinAtLeast && st.day.clockMinutes < scene.forceClockMinAtLeast) {
+        st.day.clockMinutes = scene.forceClockMinAtLeast;
+      }
+      if (scene.bookmarkLabel) {
+        createBookmark(st, scene.bookmarkLabel);
+      }
+      saveProfile(st);
+    }
+    this.close(true);
+  }
+
+  close(completed = false) {
+    this.stopMic();
+    this.audio.stopVoice();
+    this.conversationId += 1;
+    this.active = false;
+    this.pendingOpenCallback = null;
+    document.getElementById('dialogue-overlay')?.classList.add('hidden');
+    if (this.onSceneFinished) this.onSceneFinished(completed);
+  }
+}
