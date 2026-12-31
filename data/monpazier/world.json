@@ -13,7 +13,7 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Marché du jeudi matin · Arcades médiévales et halle en bois",
-      "bgImage": "./assets/scenes/place_cornieres.webp?v=4",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=5",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.48,
@@ -312,7 +312,7 @@
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Rue Notre-Dame · Portail gothique et clocher carré",
-      "bgImage": "./assets/scenes/eglise_parvis.webp?v=4",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=5",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -465,7 +465,7 @@
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp?v=4",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=5",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -594,8 +594,8 @@
       "register": "tu",
       "sceneKey": "claire_boulangerie",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp?v=4",
-        "walk": "./assets/sprites/claire_walk1.webp?v=4"
+        "idle": "./assets/sprites/claire_idle.webp?v=5",
+        "walk": "./assets/sprites/claire_walk1.webp?v=5"
       },
       "accentColor": "#d67458",
       "schedule": [
@@ -646,7 +646,7 @@
       "register": "vous/tu",
       "sceneKey": "benoit_market",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp?v=4"
+        "idle": "./assets/sprites/benoit_idle.webp?v=5"
       },
       "accentColor": "#c98b44",
       "schedule": [
@@ -688,7 +688,7 @@
       "register": "vous",
       "sceneKey": "mathilde_market",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp?v=4"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=5"
       },
       "accentColor": "#b89c4a",
       "schedule": [
@@ -739,7 +739,7 @@
       "register": "tu",
       "sceneKey": "lucas_cafe",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp?v=4"
+        "idle": "./assets/sprites/lucas_idle.webp?v=5"
       },
       "accentColor": "#5b89b8",
       "schedule": [
@@ -763,7 +763,7 @@
       "register": "vous",
       "sceneKey": "henri_concert",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp?v=4"
+        "idle": "./assets/sprites/henri_idle.webp?v=5"
       },
       "accentColor": "#7c72b8",
       "schedule": [

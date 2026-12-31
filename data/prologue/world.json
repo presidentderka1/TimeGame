@@ -1,274 +1,479 @@
 {
-  "chapterId": "prologue",
-  "title": "Prologue · La Veille du Départ",
-  "startLocation": "appartement",
-  "startMinutes": 540,
-  "locations": [
-    {
-      "id": "appartement",
-      "name": "Ton Appartement",
-      "shortName": "Appartement",
-      "mapPos": {
-        "x": 18,
+  "actId": "prologue",
+  "title": "The Day Before France",
+  "startMinutes": 570,
+  "startSceneId": "home",
+  "startPos": {
+    "x": 755,
+    "y": 535
+  },
+  "scenes": {
+    "home": {
+      "id": "home",
+      "name": "Home · Living Room",
+      "shortName": "Home",
+      "subtitle": "Wednesday — Packing for tomorrow's flight to France",
+      "bgImage": "./assets/scenes/prologue_home.webp?v=5",
+      "width": 1344,
+      "height": 756,
+      "defaultZoom": 1.06,
+      "minZoom": 0.96,
+      "maxZoom": 1.5,
+      "scaleYMin": 340,
+      "scaleYMax": 725,
+      "heightMin": 122,
+      "heightMax": 190,
+      "mapPin": {
+        "x": 28,
         "y": 54
       },
-      "descByBand": {
-        "morning": "La lumière du matin traverse les rideaux. Ta valise ouverte attend sur le lit, et une carte de la Dordogne est punaisée au mur.",
-        "afternoon": "L'appartement est calme dans la chaleur de l'après-midi. Il reste encore deux ou trois détails à régler avant le vol de demain.",
-        "sunset": "Une lueur dorée caresse les murs. La veille d'un grand départ a toujours ce parfum d'impatience.",
-        "night": "La lampe de chevet éclaire doucement ta valise. Quand tu seras prêt, dormir verrouillera définitivement cette journée."
-      },
-      "travelTimes": {
-        "cafe": 6,
-        "atelier": 10
-      },
-      "hotspots": [
+      "isInterior": true,
+      "walkPolys": [
+        [
+          [
+            580,
+            355
+          ],
+          [
+            755,
+            365
+          ],
+          [
+            975,
+            425
+          ],
+          [
+            1135,
+            468
+          ],
+          [
+            1160,
+            545
+          ],
+          [
+            955,
+            705
+          ],
+          [
+            475,
+            705
+          ],
+          [
+            450,
+            610
+          ],
+          [
+            515,
+            520
+          ],
+          [
+            565,
+            420
+          ]
+        ]
+      ],
+      "obstacles": [],
+      "obstaclePolys": [],
+      "strollerWaypoints": [],
+      "lanterns": [
         {
-          "id": "hs_suitcase",
-          "icon": "🧳",
-          "label": "Vérifier la valise",
-          "action": "inspect_suitcase"
+          "x": 265,
+          "y": 320,
+          "r": 170
         },
         {
-          "id": "hs_sleep",
+          "x": 545,
+          "y": 230,
+          "r": 150
+        },
+        {
+          "x": 860,
+          "y": 365,
+          "r": 140
+        }
+      ],
+      "portals": [
+        {
+          "id": "to_cafe",
+          "icon": "🚪",
+          "label": "Head Out · The Corner Roast",
+          "x": 1075,
+          "y": 482,
+          "radius": 62,
+          "targetScene": "cafe",
+          "spawnX": 465,
+          "spawnY": 570,
+          "travelMinutes": 15,
+          "bookmarkLabel": "Coffee Shop · Meeting Camille",
+          "requiresFlag": "met_sylvie",
+          "lockedToast": "Check in with Hannah and Aunt Sylvie first before heading out!"
+        }
+      ],
+      "hotspots": [
+        {
+          "id": "home_suitcase",
+          "icon": "🧳",
+          "label": "Open Suitcase",
+          "prompt": "Check your suitcase",
+          "x": 508,
+          "y": 565,
+          "description": "Passport, linen overshirt, notebook, walking shoes. Everything's neatly packed—well, except Hannah's European power adapter still sitting on the kitchen counter. You'll grab it later."
+        },
+        {
+          "id": "home_map_france",
+          "icon": "🗺️",
+          "label": "Map of France",
+          "prompt": "Look at the map of France",
+          "x": 855,
+          "y": 395,
+          "description": "A brass pushpin marks Monpazier, a 13th-century bastide town in the Dordogne. Tomorrow morning you fly out—and Thursday is market day on Place des Cornières."
+        },
+        {
+          "id": "home_sleep",
           "icon": "🌙",
-          "label": "Dormir (verrouiller la journée)",
-          "action": "sleep",
-          "style": "sleep"
+          "label": "Get Some Sleep",
+          "prompt": "Turn in for the night",
+          "x": 585,
+          "y": 648,
+          "action": "sleep_prologue",
+          "requiresFlag": "prologue_resolved",
+          "minMinutes": 1140
         }
       ]
     },
-    {
+    "cafe": {
       "id": "cafe",
-      "name": "Café « Le Petit Matin »",
-      "shortName": "Le Petit Matin",
-      "mapPos": {
-        "x": 52,
-        "y": 32
+      "name": "The Corner Roast · Coffee Shop",
+      "shortName": "Coffee Shop",
+      "subtitle": "Wednesday — Last morning coffee before France",
+      "bgImage": "./assets/scenes/prologue_cafe.webp?v=5",
+      "width": 1344,
+      "height": 756,
+      "defaultZoom": 1.06,
+      "minZoom": 0.96,
+      "maxZoom": 1.5,
+      "scaleYMin": 295,
+      "scaleYMax": 720,
+      "heightMin": 118,
+      "heightMax": 188,
+      "mapPin": {
+        "x": 72,
+        "y": 46
       },
-      "descByBand": {
-        "morning": "Odeur de café fraîchement moulu et de croissants chauds. Quelques habitués discutent au comptoir et en terrasse.",
-        "afternoon": "La terrasse est plus tranquille après le coup de feu du déjeuner. Les tasses tintent doucement derrière le bar.",
-        "sunset": "Les lampes suspendues s'allument sous l'auvent bordeaux. L'atmosphère est chaleureuse et détendue.",
-        "night": "Le café range lentement ses chaises en terrasse. Quelques derniers verres s'attardent au comptoir."
-      },
-      "travelTimes": {
-        "appartement": 6,
-        "atelier": 5
-      },
-      "hotspots": [
+      "isInterior": true,
+      "walkPolys": [
+        [
+          [
+            675,
+            310
+          ],
+          [
+            820,
+            360
+          ],
+          [
+            955,
+            455
+          ],
+          [
+            1120,
+            565
+          ],
+          [
+            1045,
+            705
+          ],
+          [
+            645,
+            705
+          ],
+          [
+            420,
+            615
+          ],
+          [
+            435,
+            535
+          ],
+          [
+            595,
+            445
+          ],
+          [
+            670,
+            395
+          ]
+        ]
+      ],
+      "obstacles": [],
+      "obstaclePolys": [],
+      "strollerWaypoints": [
+        [
+          565,
+          575
+        ],
+        [
+          715,
+          555
+        ],
+        [
+          845,
+          625
+        ],
+        [
+          965,
+          565
+        ],
+        [
+          770,
+          440
+        ]
+      ],
+      "lanterns": [
         {
-          "id": "hs_board",
-          "icon": "📋",
-          "label": "Lire l'ardoise du jour",
-          "action": "inspect_cafe_board"
+          "x": 380,
+          "y": 240,
+          "r": 160
+        },
+        {
+          "x": 590,
+          "y": 220,
+          "r": 150
+        },
+        {
+          "x": 1080,
+          "y": 260,
+          "r": 170
         }
-      ]
-    },
-    {
-      "id": "atelier",
-      "name": "L'Atelier Express (Photos & Copies)",
-      "shortName": "L'Atelier Express",
-      "mapPos": {
-        "x": 83,
-        "y": 62
-      },
-      "descByBand": {
-        "morning": "Imprimantes, dossiers jaunes bien alignés et petit comptoir de quartier. Une affiche sur la vitrine indique : « Fermeture exceptionnelle à 12h00 aujourd'hui ».",
-        "afternoon": "Le rideau métallique est baissé. Une pancarte scotchée sur la vitre précise : « Fermé dès 12h00 — Rendez-vous dentiste. À demain ! »",
-        "sunset": "La boutique est fermée pour la soirée. Seule la lumière de la rue se reflète sur la vitrine.",
-        "night": "L'Atelier Express est plongé dans le noir. Il faudrait y passer le matin avant midi."
-      },
-      "travelTimes": {
-        "appartement": 10,
-        "cafe": 5
-      },
+      ],
+      "portals": [
+        {
+          "id": "to_home",
+          "icon": "🚪",
+          "label": "Walk Back Home",
+          "x": 452,
+          "y": 578,
+          "radius": 60,
+          "targetScene": "home",
+          "spawnX": 1020,
+          "spawnY": 505,
+          "travelMinutes": 10
+        }
+      ],
       "hotspots": [
         {
-          "id": "hs_shop_sign",
-          "icon": "🪧",
-          "label": "Lire l'affiche sur la vitrine",
-          "action": "inspect_shop_sign"
+          "id": "cafe_pastry_case",
+          "icon": "🥐",
+          "label": "Pastry Case",
+          "prompt": "Peek at the pastries",
+          "x": 625,
+          "y": 455,
+          "description": "Warm almond croissants and scones. Not quite a Dordogne boulangerie yet, though Sam swears they hold their own."
         }
       ]
     }
+  },
+  "zones": [
+    {
+      "id": "home",
+      "name": "Home · Living Room",
+      "shortName": "Home",
+      "sceneId": "home",
+      "x": 755,
+      "y": 535
+    },
+    {
+      "id": "cafe",
+      "name": "The Corner Roast · Coffee Shop",
+      "shortName": "Coffee Shop",
+      "sceneId": "cafe",
+      "x": 540,
+      "y": 565
+    }
   ],
   "npcs": {
+    "hannah": {
+      "id": "hannah",
+      "name": "Hannah",
+      "role": "Your older sister",
+      "lang": "en-US",
+      "gender": "FEMALE",
+      "voiceName": "en-US-Chirp3-HD-Kore",
+      "register": "en",
+      "spriteSet": {
+        "idle": "./assets/sprites/hannah_idle.webp?v=5"
+      },
+      "scenesByFlag": [
+        {
+          "requiresFlag": "prologue_resolved",
+          "sceneId": "hannah_evening"
+        }
+      ],
+      "sceneKey": "hannah_morning",
+      "schedule": [
+        {
+          "start": 480,
+          "end": 1440,
+          "sceneId": "home",
+          "x": 640,
+          "y": 430,
+          "facing": 1,
+          "activity": "Sipping coffee by the dining table"
+        }
+      ]
+    },
+    "sylvie": {
+      "id": "sylvie",
+      "name": "Aunt Sylvie",
+      "role": "French aunt · Airport driver tomorrow",
+      "lang": "fr-FR",
+      "gender": "FEMALE",
+      "voiceName": "fr-FR-Chirp3-HD-Vindemiatrix",
+      "register": "tu",
+      "spriteSet": {
+        "idle": "./assets/sprites/sylvie_idle.webp?v=5"
+      },
+      "scenesByFlag": [
+        {
+          "requiresFlag": "met_sylvie",
+          "sceneId": "sylvie_followup"
+        }
+      ],
+      "sceneKey": "sylvie_morning",
+      "schedule": [
+        {
+          "start": 480,
+          "end": 1080,
+          "sceneId": "home",
+          "x": 935,
+          "y": 470,
+          "facing": -1,
+          "activity": "Checking flight times (French only!)"
+        }
+      ]
+    },
+    "sam": {
+      "id": "sam",
+      "name": "Sam",
+      "role": "Neighborhood barista",
+      "lang": "en-US",
+      "gender": "MALE",
+      "voiceName": "en-US-Chirp3-HD-Puck",
+      "register": "en",
+      "spriteSet": {
+        "idle": "./assets/sprites/sam_idle.webp?v=5"
+      },
+      "sceneKey": "sam_cafe",
+      "schedule": [
+        {
+          "start": 480,
+          "end": 1440,
+          "sceneId": "cafe",
+          "x": 705,
+          "y": 412,
+          "facing": 1,
+          "activity": "Pouring lattes by the pastry counter"
+        }
+      ]
+    },
     "camille": {
       "id": "camille",
       "name": "Camille",
-      "role": "Amie française de fac",
+      "role": "French college friend",
+      "lang": "fr-FR",
       "gender": "FEMALE",
       "voiceName": "fr-FR-Chirp3-HD-Aoede",
       "register": "tu",
-      "schedules": [
+      "spriteSet": {
+        "idle": "./assets/sprites/camille_idle.webp?v=5"
+      },
+      "scenesByFlag": [
         {
-          "start": 540,
-          "end": 584,
-          "location": "appartement",
-          "activity": "T'aide à faire le point sur ta valise"
+          "requiresFlag": "prologue_resolved",
+          "sceneId": "camille_after_win"
         },
         {
-          "start": 585,
-          "end": 719,
-          "location": "cafe",
-          "activity": "Prend un café en terrasse avant son boulot"
-        },
-        {
-          "start": 720,
-          "end": 1380,
-          "location": "appartement",
-          "activity": "Est repassée te déposer son carnet de Dordogne"
+          "requiresMemory": "code_bastide_1284",
+          "beforeMinutes": 720,
+          "sceneId": "camille_rewind_fix"
         }
-      ]
-    },
-    "enzo": {
-      "id": "enzo",
-      "name": "Enzo",
-      "role": "Barista du Petit Matin",
-      "gender": "MALE",
-      "voiceName": "fr-FR-Chirp3-HD-Puck",
-      "register": "tu",
-      "schedules": [
+      ],
+      "sceneKey": "camille_first_meet",
+      "schedule": [
         {
-          "start": 540,
-          "end": 1200,
-          "location": "cafe",
-          "activity": "Prépare des cafés derrière le comptoir"
-        }
-      ]
-    },
-    "nadia": {
-      "id": "nadia",
-      "name": "Nadia",
-      "role": "Responsable de L'Atelier Express",
-      "gender": "FEMALE",
-      "voiceName": "fr-FR-Chirp3-HD-Kore",
-      "register": "vous",
-      "schedules": [
-        {
-          "start": 540,
-          "end": 719,
-          "location": "atelier",
-          "activity": "Trie les dossiers avant sa fermeture de midi"
-        }
-      ]
-    },
-    "herve": {
-      "id": "herve",
-      "name": "Hervé",
-      "role": "Voisin & photographe retraité",
-      "gender": "MALE",
-      "voiceName": "fr-FR-Chirp3-HD-Charon",
-      "register": "vous",
-      "schedules": [
-        {
-          "start": 540,
-          "end": 930,
-          "location": "cafe",
-          "activity": "Lit son journal en terrasse avec un noisette"
+          "start": 480,
+          "end": 1440,
+          "sceneId": "cafe",
+          "x": 910,
+          "y": 505,
+          "facing": -1,
+          "activity": "Waiting by the sunny window table"
         }
       ]
     }
   },
   "eavesdrops": [
     {
-      "id": "eavesdrop_cafe_nadia",
-      "location": "cafe",
-      "start": 545,
-      "end": 685,
-      "title": "Enzo et Nadia discutent vite au comptoir",
-      "subtitle": "Nadia passe prendre un espresso à emporter avant de retourner à sa boutique…",
+      "id": "eavesdrop_cafe_window",
+      "sceneId": "cafe",
+      "start": 540,
+      "end": 1100,
+      "x": 808,
+      "y": 465,
       "participants": [
-        "enzo",
-        "nadia"
+        "sam",
+        "camille"
       ],
+      "title": "Sam & Camille (By the Window)",
+      "subtitle": "Overheard at The Corner Roast…",
       "addsMemory": {
-        "id": "mem_nadia_hours",
-        "title": "Horaire de Nadia & dernier adaptateur",
-        "text": "Nadia ferme L'Atelier Express à midi pile (12h00) pour son dentiste. Elle n'a plus qu'un seul adaptateur européen derrière le comptoir.",
-        "source": "Écoute discrète au Petit Matin"
+        "id": "camille_cousin_gite",
+        "title": "Camille's Cousin Runs Your Gîte",
+        "text": "Camille mentioned her cousin in Monpazier is strict about noon check-in confirmations for the arcade-view room.",
+        "source": "Coffee Shop"
       },
-      "seenSummary": "Nadia a prévenu Enzo qu'elle ferme à 12h00 pile",
+      "seenSummary": "Overheard Sam & Camille talking about her cousin's Monpazier gîte",
       "lines": [
         {
-          "speaker": "enzo",
+          "speaker": "sam",
+          "lang": "en-US",
           "mood": "warm",
-          "text": "Salut Nadia ! Tu es déjà à la bourre ce matin ou tu as deux minutes pour un allongé ?",
-          "glossary": [
-            {
-              "surface": "à la bourre",
-              "lemma": "être à la bourre",
-              "pos": "expression",
-              "meaning": "running late / behind schedule",
-              "note": "Very common casual spoken French."
-            },
-            {
-              "surface": "allongé",
-              "lemma": "café allongé",
-              "pos": "nom m.",
-              "meaning": "long espresso",
-              "note": "Classic French café order."
-            }
-          ]
+          "text": "Hey Camille, your friend's heading to your cousin's place in southwest France tomorrow, right?"
         },
         {
-          "speaker": "nadia",
-          "mood": "guarded",
-          "text": "À emporter, s'il te plaît Enzo ! J'ai mon dentiste à midi et demi, du coup je ferme la boutique à midi pile aujourd'hui.",
-          "glossary": [
-            {
-              "surface": "À emporter",
-              "lemma": "à emporter",
-              "pos": "expression",
-              "meaning": "to go / takeaway",
-              "note": "Standard phrase in cafés and bakeries."
-            },
-            {
-              "surface": "à midi pile",
-              "lemma": "à midi pile",
-              "pos": "expression",
-              "meaning": "at noon sharp",
-              "note": "'Pile' means right on the dot."
-            }
-          ]
-        },
-        {
-          "speaker": "enzo",
+          "speaker": "camille",
+          "lang": "fr-FR",
           "mood": "amused",
-          "text": "Ah ouais, bon courage pour le dentiste ! Au fait, tu vends toujours des adaptateurs pour l'Europe ?",
+          "text": "Oui ! À Monpazier, en Dordogne. Ma cousine adore recevoir, mais elle est super stricte sur les horaires de confirmation avant midi.",
           "glossary": [
             {
-              "surface": "bon courage",
-              "lemma": "bon courage",
-              "pos": "expression",
-              "meaning": "good luck / hang in there",
-              "note": "Used before errands, work, or appointments."
+              "surface": "cousine",
+              "lemma": "cousine",
+              "pos": "nom f.",
+              "meaning": "cousin (female)",
+              "note": "Cousin (m.) / cousine (f.)."
             },
             {
-              "surface": "Au fait",
-              "lemma": "au fait",
-              "pos": "expression",
-              "meaning": "by the way",
-              "note": "Natural topic shift."
-            }
-          ]
-        },
-        {
-          "speaker": "nadia",
-          "mood": "neutral",
-          "text": "Il ne m'en reste qu'un seul derrière le comptoir ! Et j'ai aussi le dossier jaune de l'ami de Camille qui attend — mais sans le numéro de référence, impossible de le lâcher.",
-          "glossary": [
+              "surface": "horaires",
+              "lemma": "horaire",
+              "pos": "nom m.",
+              "meaning": "schedules / cutoff times",
+              "note": "Very common in everyday French."
+            },
             {
-              "surface": "lâcher",
-              "lemma": "lâcher",
-              "pos": "verbe",
-              "meaning": "to let go of / hand over",
-              "note": "Colloquial way to say she can't release the folder."
+              "surface": "avant midi",
+              "lemma": "avant midi",
+              "pos": "expression",
+              "meaning": "before noon",
+              "note": "Midi = 12:00 PM."
             }
           ]
         }
       ]
     }
+  ],
+  "strollerLines": [
+    "« Morning! Smells like fresh espresso in here. »",
+    "« Grabbing a quick croissant before work! »"
   ]
 }

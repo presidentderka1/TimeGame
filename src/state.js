@@ -1,8 +1,8 @@
-// Persistent 3-profile save engine, Timeline Bookmarks ("Since Last Sleep"), & French Calibration
+// Persistent 3-profile save engine (v5): Prologue (English HUD, hidden Watch) -> Airplane -> Monpazier (French HUD, Sleep Lock)
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -20,19 +20,49 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v4`;
+  return `timegame_save_${profileId}_v5`;
+}
+
+export function createFreshPrologueDay() {
+  return {
+    dayLabel: 'Wednesday · Day Before France',
+    clockMinutes: 9 * 60 + 30, // 09:30 AM
+    sceneId: 'home',
+    locationId: 'home',
+    heroX: 755,
+    heroY: 535,
+    inventory: [
+      { id: 'passport', name: 'Passport & Boarding Pass', icon: '🛂', desc: 'Ready for tomorrow morning’s 7:15 AM flight to France.' }
+    ],
+    dayFlags: {},
+    npcMoods: {
+      hannah: 'warm',
+      sylvie: 'warm',
+      sam: 'warm',
+      camille: 'warm'
+    },
+    npcRapport: {
+      hannah: 0,
+      sylvie: 0,
+      sam: 0,
+      camille: 0
+    },
+    completedScenes: {},
+    heardEavesdrops: {}
+  };
 }
 
 export function createFreshMonpazierDay() {
   return {
     dayLabel: 'Jeudi · Marché de Monpazier',
-    clockMinutes: 9 * 60 + 40, // 09:40 Thursday morning market!
+    clockMinutes: 9 * 60 + 40, // 09:40 Thursday morning market
     sceneId: 'place_cornieres',
     locationId: 'place_cornieres',
     heroX: 600,
     heroY: 612,
     inventory: [
-      { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du jeudi.' }
+      { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du jeudi.' },
+      { id: 'gite_confirmation', name: 'Confirmation du Gîte (BASTIDE-1284)', icon: '🔑', desc: 'Chambre avec vue sur les arcades de la Place des Cornières.' }
     ],
     dayFlags: {},
     npcMoods: {
@@ -59,9 +89,12 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
     schemaVersion: SCHEMA_VERSION,
     profileId,
     initialized: Boolean(displayName),
-    displayName: displayName || 'Voyageur',
+    displayName: displayName || 'Traveler',
     phoneticName: phoneticName || '',
-    chapterId: 'monpazier_painted_v3',
+    act: 'prologue',       // 'prologue' | 'monpazier'
+    uiLang: 'en',          // 'en' in Prologue -> flips to 'fr' on landing in Monpazier!
+    watchUnlocked: false,  // Hidden until the 12:10 PM Watch Cutscene reveal!
+    sleepBarrierDiscovered: false,
     chapterCompleted: {},
     pace: ['lent', 'normal', 'rapide'].includes(pace) ? pace : 'normal',
     linguisticXp: 0,
@@ -82,8 +115,9 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
       openEvaluations: [],
       profileSummary: null
     },
-    day: createFreshMonpazierDay(),
+    day: createFreshPrologueDay(),
     bookmarks: [],
+    sealedPrologueBookmarks: [], // Locked behind last night's sleep once you arrive in France!
     updatedAt: Date.now()
   };
 }
@@ -91,14 +125,22 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
 export function hydrateSave(raw, profileId = 'profile_1') {
   const base = createDefaultSave(profileId);
   if (!raw || typeof raw !== 'object') return base;
-  const validScenes = ['place_cornieres', 'eglise_parvis', 'eglise_interieur'];
+  const act = raw.act === 'monpazier' ? 'monpazier' : 'prologue';
+  const freshDay = act === 'monpazier' ? createFreshMonpazierDay() : createFreshPrologueDay();
+  const validScenes = act === 'monpazier'
+    ? ['place_cornieres', 'eglise_parvis', 'eglise_interieur']
+    : ['home', 'cafe'];
   const rawDay = raw.day || {};
-  const sceneId = validScenes.includes(rawDay.sceneId) ? rawDay.sceneId : 'place_cornieres';
+  const sceneId = validScenes.includes(rawDay.sceneId) ? rawDay.sceneId : freshDay.sceneId;
+
   return {
     ...base,
     ...raw,
     schemaVersion: SCHEMA_VERSION,
     profileId,
+    act,
+    uiLang: act === 'monpazier' ? 'fr' : (raw.uiLang === 'fr' ? 'fr' : 'en'),
+    watchUnlocked: act === 'monpazier' ? true : Boolean(raw.watchUnlocked),
     chapterCompleted: { ...base.chapterCompleted, ...(raw.chapterCompleted || {}) },
     flaggedVocab: { ...base.flaggedVocab, ...(raw.flaggedVocab || {}) },
     memoryNotes: Array.isArray(raw.memoryNotes) ? raw.memoryNotes : [],
@@ -110,18 +152,19 @@ export function hydrateSave(raw, profileId = 'profile_1') {
       openEvaluations: Array.isArray(raw.calibration?.openEvaluations) ? raw.calibration.openEvaluations : []
     },
     day: {
-      ...createFreshMonpazierDay(),
+      ...freshDay,
       ...rawDay,
       sceneId,
       locationId: sceneId,
-      inventory: Array.isArray(rawDay.inventory) ? rawDay.inventory : createFreshMonpazierDay().inventory,
+      inventory: Array.isArray(rawDay.inventory) ? rawDay.inventory : freshDay.inventory,
       dayFlags: { ...(rawDay.dayFlags || {}) },
-      npcMoods: { ...createFreshMonpazierDay().npcMoods, ...(rawDay.npcMoods || {}) },
-      npcRapport: { ...createFreshMonpazierDay().npcRapport, ...(rawDay.npcRapport || {}) },
+      npcMoods: { ...freshDay.npcMoods, ...(rawDay.npcMoods || {}) },
+      npcRapport: { ...freshDay.npcRapport, ...(rawDay.npcRapport || {}) },
       completedScenes: { ...(rawDay.completedScenes || {}) },
       heardEavesdrops: { ...(rawDay.heardEavesdrops || {}) }
     },
-    bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : []
+    bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
+    sealedPrologueBookmarks: Array.isArray(raw.sealedPrologueBookmarks) ? raw.sealedPrologueBookmarks : []
   };
 }
 
@@ -129,8 +172,10 @@ export function loadProfile(profileId) {
   try {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
-      // Seamless migration from v2 or v1 saves (keeps player name, phonetic override, vocab & XP!)
-      const prev = localStorage.getItem(`timegame_save_${profileId}_v3`) ||
+      // Seamless migration from v4/v3/v2/v1: carries over name, phonetic pronunciation, tracked vocab & XP,
+      // and starts cleanly at the brand-new playable Prologue so you can experience it fresh!
+      const prev = localStorage.getItem(`timegame_save_${profileId}_v4`) ||
+                   localStorage.getItem(`timegame_save_${profileId}_v3`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v2`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v1`);
       if (prev) {
@@ -168,6 +213,7 @@ export function listAllProfiles() {
       initialized: st.initialized,
       displayName: st.displayName,
       phoneticName: st.phoneticName,
+      act: st.act,
       clockMinutes: st.day.clockMinutes,
       linguisticXp: st.linguisticXp,
       updatedAt: st.updatedAt
@@ -181,7 +227,7 @@ export function deepClone(obj) {
 
 export function createBookmark(state, label, force = false) {
   const clock = state.day.clockMinutes;
-  const loc = state.day.sceneId || state.day.locationId || 'place_cornieres';
+  const loc = state.day.sceneId || state.day.locationId || 'home';
   const existingIdx = state.bookmarks.findIndex(
     (b) => b.clockMinutes === clock && b.locationId === loc && !force
   );
@@ -190,7 +236,7 @@ export function createBookmark(state, label, force = false) {
     clockMinutes: clock,
     timeLabel: formatClock(clock),
     locationId: loc,
-    label: label || `Passage à ${formatClock(clock)}`,
+    label: label || `Bookmark · ${formatClock(clock)}`,
     snapshot: deepClone(state.day)
   };
   if (existingIdx >= 0) {
@@ -214,6 +260,41 @@ export function rewindToBookmark(state, bookmarkId) {
   state.rewindCount = (state.rewindCount || 0) + 1;
   saveProfile(state);
   return bm;
+}
+
+// Seals the Prologue behind last night's sleep and starts Thursday morning in Monpazier!
+export function transitionPrologueToMonpazier(state) {
+  const profile = computeFrenchProfile(state);
+  state.chapterCompleted.prologue = true;
+  // Archive yesterday's bookmarks as SEALED (non-rewindable!) so the player discovers the sleep barrier organically!
+  state.sealedPrologueBookmarks = (state.bookmarks || []).map((b) => ({
+    timeLabel: b.timeLabel,
+    label: b.label,
+    locationId: b.locationId
+  }));
+  state.act = 'monpazier';
+  state.uiLang = 'fr';
+  state.watchUnlocked = true;
+  state.sleepBarrierDiscovered = false;
+  state.day = createFreshMonpazierDay();
+  state.bookmarks = [];
+  createBookmark(state, 'Arrivée Place des Cornières (Jeudi matin)', true);
+  saveProfile(state);
+  return profile;
+}
+
+export function resetToPrologue(state) {
+  state.act = 'prologue';
+  state.uiLang = 'en';
+  state.watchUnlocked = false;
+  state.sleepBarrierDiscovered = false;
+  state.day = createFreshPrologueDay();
+  state.bookmarks = [];
+  state.sealedPrologueBookmarks = [];
+  // Keep flaggedVocab, linguisticXp, bestListenStreak, displayName, phoneticName!
+  state.memoryNotes = state.memoryNotes.filter((n) => !['code_bastide_1284', 'camille_cousin_gite', 'sylvie_market_tip'].includes(n.id));
+  createBookmark(state, 'Morning at Home · Packing for France', true);
+  saveProfile(state);
 }
 
 export function addMemoryNote(state, { id, title, text, source = '' }) {

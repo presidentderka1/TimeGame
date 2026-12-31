@@ -4,27 +4,29 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#181424" />
-  <title>Contretemps — Monpazier (Jeudi)</title>
-  <link rel="manifest" href="./manifest.json?v=4" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=4" />
+  <title>Contretemps — Prologue &amp; Monpazier</title>
+  <link rel="manifest" href="./manifest.json?v=5" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=5" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=4" />
+  <link rel="stylesheet" href="./styles.css?v=5" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=4",
-      "./src/art.js": "./src/art.js?v=4",
-      "./src/audio.js": "./src/audio.js?v=4",
-      "./src/clock.js": "./src/clock.js?v=4",
-      "./src/dialogue.js": "./src/dialogue.js?v=4",
-      "./src/main.js": "./src/main.js?v=4",
-      "./src/map.js": "./src/map.js?v=4",
-      "./src/state.js": "./src/state.js?v=4",
-      "./src/timeline.js": "./src/timeline.js?v=4",
-      "./src/vocab.js": "./src/vocab.js?v=4",
-      "./src/painted_world.js": "./src/painted_world.js?v=4"
+      "./src/api.js": "./src/api.js?v=5",
+      "./src/art.js": "./src/art.js?v=5",
+      "./src/audio.js": "./src/audio.js?v=5",
+      "./src/clock.js": "./src/clock.js?v=5",
+      "./src/dialogue.js": "./src/dialogue.js?v=5",
+      "./src/main.js": "./src/main.js?v=5",
+      "./src/map.js": "./src/map.js?v=5",
+      "./src/state.js": "./src/state.js?v=5",
+      "./src/timeline.js": "./src/timeline.js?v=5",
+      "./src/vocab.js": "./src/vocab.js?v=5",
+      "./src/painted_world.js": "./src/painted_world.js?v=5",
+      "./src/i18n.js": "./src/i18n.js?v=5",
+      "./src/cutscenes.js": "./src/cutscenes.js?v=5"
     }
   }
   </script>
@@ -72,6 +74,22 @@
     </div>
   </div>
 
+  <!-- Painted Ken Burns Cutscene Overlay (z-index: 195) -->
+  <section id="cutscene-overlay" class="cutscene-overlay hidden" aria-modal="true" role="dialog">
+    <div class="cutscene-frame">
+      <img id="cutscene-img" class="cutscene-img" src="" alt="Cutscene" />
+      <div class="cutscene-vignette"></div>
+      <button id="cutscene-skip-btn" class="btn-mini cutscene-skip-btn">Skip ⏭</button>
+      <div class="cutscene-caption-card">
+        <div id="cutscene-kicker" class="cutscene-kicker"></div>
+        <p id="cutscene-caption" class="cutscene-caption"></p>
+        <div class="cutscene-actions">
+          <button id="cutscene-next-btn" class="btn-primary">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <!-- Toast notifications -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
@@ -79,23 +97,23 @@
   <section id="title-screen" class="title-screen">
     <div class="title-bg-art painted-title-bg" id="title-bg-art"></div>
     <div class="title-card">
-      <div class="title-eyebrow">EXPLORATION 2.5D · MONPAZIER (DORDOGNE)</div>
+      <div class="title-eyebrow">PROLOGUE · THE DAY BEFORE FRANCE → MONPAZIER</div>
       <h1 class="title-heading">Contretemps</h1>
-      <p class="title-sub">Promenade libre peinte à Monpazier · Marché du jeudi, Église Saint-Dominique, écoute &amp; portraits expressifs</p>
+      <p class="title-sub">Walkable painted 2.5D time-loop RPG · Play the English→French Prologue, board the flight, and land in Monpazier</p>
 
       <div class="profile-section">
         <div class="profile-section-header">
-          <span>Choisis un profil (tes clés API &amp; vocabulaire sont conservés)</span>
-          <button id="btn-title-settings" class="btn-ghost-sm">⚙️ Clés API &amp; Voix</button>
+          <span>Choose a profile (API keys &amp; French vocab carry over)</span>
+          <button id="btn-title-settings" class="btn-ghost-sm">⚙️ API Keys &amp; Voices</button>
         </div>
         <div id="profile-slots-list" class="profile-slots-list"></div>
       </div>
 
       <div class="title-actions">
-        <button id="btn-start-game" class="btn-primary btn-lg">▶ Explorer Monpazier</button>
-        <button id="btn-new-profile-setup" class="btn-secondary">✨ Nouvelle partie / Renommer</button>
+        <button id="btn-start-game" class="btn-primary btn-lg">▶ Play Profile</button>
+        <button id="btn-new-profile-setup" class="btn-secondary">✨ New Game / Rename</button>
       </div>
-      <p id="boot-status" class="boot-status">⏳ Chargement de Monpazier…</p>
+      <p id="boot-status" class="boot-status">⏳ Loading game engine…</p>
     </div>
   </section>
 
@@ -105,7 +123,7 @@
     <header class="top-hud">
       <div class="hud-left">
         <button id="btn-hud-watch" class="hud-watch-btn" title="Ouvrir la Chronologie (Montre)">
-          <span class="watch-icon">⏳</span>
+          <span id="hud-watch-icon" class="watch-icon">🕒</span>
           <span id="hud-clock" class="watch-time">09:40</span>
           <span id="hud-clock-state" class="watch-badge">Jeudi · Matin</span>
         </button>
@@ -149,7 +167,7 @@
       </div>
 
       <!-- Floating Bottom-Right Time-of-Day & Schedule Preview Controls -->
-      <div class="canvas-dock-right">
+      <div id="canvas-time-dock" class="canvas-dock-right">
         <button id="btn-wait-30" class="btn-canvas-mini" title="Avancer de 30 minutes">🕰️ +30m</button>
         <div class="time-preview-group" title="Tester la lumière &amp; les horaires de Monpazier">
           <button id="btn-time-morning" class="btn-canvas-mini">🌅 Matin</button>
@@ -282,11 +300,11 @@
   <div id="modal-map" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-lg">
       <div class="modal-head">
-        <h2>🗺️ Plan de Monpazier (Bastide à 8 entrées)</h2>
+        <h2 id="modal-map-title">🗺️ Neighborhood Map</h2>
         <button class="btn-icon modal-close" data-close="modal-map">✕</button>
       </div>
       <div class="modal-body">
-        <p class="modal-intro">Explore la vraie bastide de Monpazier (Place des Cornières, Halle au sud et Église Saint-Dominique au nord-est). Clique sur un lieu sur la carte ou ci-dessous pour t'y rendre.</p>
+        <p id="modal-map-intro" class="modal-intro"></p>
         <div id="map-visual-canvas" class="map-visual-canvas"></div>
         <div id="map-locations-list" class="map-locations-list"></div>
       </div>
@@ -297,16 +315,16 @@
   <div id="modal-timeline" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-lg">
       <div class="modal-head">
-        <h2>⏳ Chronologie &amp; Mémoire</h2>
+        <h2 id="modal-timeline-title">⏳ Timeline &amp; Memory</h2>
         <button class="btn-icon modal-close" data-close="modal-timeline">✕</button>
       </div>
       <div class="modal-tabs">
-        <button class="tab-btn active" data-tab="timeline-bookmarks">⏪ Repères du jour</button>
-        <button class="tab-btn" data-tab="timeline-memory">🧠 Carnet de mémoire</button>
+        <button id="tab-btn-bookmarks" class="tab-btn active" data-tab="timeline-bookmarks">⏪ Today's Bookmarks</button>
+        <button id="tab-btn-memory" class="tab-btn" data-tab="timeline-memory">🧠 Memory Notebook</button>
       </div>
       <div class="modal-body">
         <div id="tab-timeline-bookmarks" class="tab-pane active">
-          <div class="timeline-rule-banner">
+          <div id="timeline-rule-banner" class="timeline-rule-banner">
             <strong>Règle du temps :</strong> Rembobine à n'importe quel repère de la journée — ta position, la lumière et tous les habitants sur la place reviennent en arrière, <strong>mais tu gardes tout ton français et ton Carnet de mémoire</strong>.
           </div>
           <div id="timeline-bookmarks-list" class="timeline-list"></div>
@@ -323,7 +341,7 @@
   <div id="modal-bag" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-md">
       <div class="modal-head">
-        <h2>🎒 Sac de voyage</h2>
+        <h2 id="modal-bag-title">🎒 Travel Bag</h2>
         <button class="btn-icon modal-close" data-close="modal-bag">✕</button>
       </div>
       <div class="modal-body">
@@ -337,7 +355,7 @@
   <div id="modal-journal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-lg">
       <div class="modal-head">
-        <h2>📜 Journal &amp; Français</h2>
+        <h2 id="modal-journal-title">📜 Journal &amp; French Notes</h2>
         <button class="btn-icon modal-close" data-close="modal-journal">✕</button>
       </div>
       <div class="modal-tabs">
@@ -365,7 +383,7 @@
   <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-panel modal-lg">
       <div class="modal-head">
-        <h2>⚙️ Réglages, Clés API &amp; Voix</h2>
+        <h2 id="modal-settings-title">⚙️ Settings, API Keys &amp; Voices</h2>
         <button class="btn-icon modal-close" data-close="modal-settings">✕</button>
       </div>
       <div class="modal-body settings-body">
@@ -440,7 +458,9 @@
             <button id="btn-export-save" class="btn-secondary">⬇️ Exporter JSON</button>
             <button id="btn-import-save" class="btn-secondary">⬆️ Importer JSON</button>
             <input id="import-save-file" type="file" accept="application/json,.json" class="hidden" />
-            <button id="btn-back-title" class="btn-ghost-sm">🏠 Écran titre</button>
+            <button id="btn-replay-prologue" class="btn-ghost-sm">🔄 Replay Prologue</button>
+            <button id="btn-skip-to-monpazier" class="btn-ghost-sm">✈️ Play Flight → Monpazier</button>
+            <button id="btn-back-title" class="btn-ghost-sm">🏠 Title Screen</button>
           </div>
         </div>
 
@@ -494,11 +514,11 @@
   <!-- Boot Script -->
   <script type="module">
     const bootEl = document.getElementById('boot-status');
-    import('./src/main.js?v=4')
+    import('./src/main.js?v=5')
       .then(() => {
         window.__TIMEGAME_BOOTED__ = true;
         if (bootEl) {
-          bootEl.textContent = '✅ Prêt ! Entre dans Monpazier pour tester l\'exploration libre.';
+          bootEl.textContent = '✅ Ready! Choose a profile to start the Prologue.';
           bootEl.style.color = '#7de6a8';
         }
       })

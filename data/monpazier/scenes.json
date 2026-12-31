@@ -83,7 +83,7 @@
     "id": "claire_boulangerie",
     "npcId": "claire",
     "advancesMinutes": 10,
-    "bookmarkLabel": "le stand de Claire avec Claire",
+    "bookmarkLabel": "Stand artisanal avec Claire",
     "startNode": "n1",
     "nodes": {
       "n1": {
@@ -142,7 +142,7 @@
           "id": "tourte_seigle",
           "name": "Tourte de seigle chaude",
           "icon": "🥖",
-          "desc": "Encore tiède, tout juste sortie du four de le stand de pain artisanal Place des Cornières."
+          "desc": "Encore tiède, tout juste sortie du four du stand de pain artisanal Place des Cornières."
         },
         "end": true
       }
@@ -229,7 +229,7 @@
       },
       "n2_best": {
         "mood": "amused",
-        "text": "Félicitations pour votre diplôme ! Alors un conseil d'habituée : passez à le stand de pain artisanal Place des Cornières et n'hésitez pas à emprunter les carreyrous pour voir les vieilles pierres.",
+        "text": "Félicitations pour votre diplôme ! Alors un conseil d'habituée : passez au stand de pain artisanal Place des Cornières et n'hésitez pas à emprunter les carreyrous pour voir les vieilles pierres.",
         "end": true
       },
       "n2_good": {

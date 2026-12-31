@@ -76,13 +76,16 @@ function shuffleArray(arr) {
 }
 
 export class DialogueController {
-  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onHudRefresh, onToast }) {
+  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onCutsceneRequested, onHudRefresh, onToast }) {
     this.audio = audio;
     this.getState = getState;
     this.getWorldData = getWorldData;
     this.onWordTap = onWordTap;
     this.onOpenJournal = onOpenJournal;
     this.onSceneFinished = onSceneFinished;
+    this.onCutsceneRequested = onCutsceneRequested;
+    this.pendingCutscene = null;
+    this.currentLineLang = 'fr-FR';
     this.onHudRefresh = onHudRefresh;
     this.onToast = onToast;
 
@@ -154,6 +157,7 @@ export class DialogueController {
     this.mode = 'scene';
     this.currentScene = scene;
     this.currentEavesdrop = null;
+    this.pendingCutscene = null;
     this.inputLocked = false;
 
     this.hideNuanceCoach();
@@ -224,9 +228,10 @@ export class DialogueController {
     p1?.classList.toggle('dimmed', line.speaker !== npcA.id);
     p2?.classList.toggle('dimmed', line.speaker !== npcB.id);
 
-    const textFr = this.hydrateText(line.text);
-    this.renderSpeakerHeader(speaker, line.mood || 'neutral');
-    this.presentAudioFirstLine(speaker, textFr, line.glossary || [], true);
+    const textLine = this.hydrateText(line.text);
+    const lineLang = line.lang || speaker.lang || 'fr-FR';
+    this.renderSpeakerHeader(speaker, line.mood || 'neutral', lineLang);
+    this.presentAudioFirstLine(speaker, textLine, line.glossary || [], true, lineLang);
 
     const area = document.getElementById('dlg-response-area');
     if (area) {
@@ -234,9 +239,10 @@ export class DialogueController {
       const btn = document.createElement('button');
       btn.className = 'btn-primary';
       const isLast = idx >= ev.lines.length - 1;
-      btn.textContent = isLast ? '👂 Terminer l\'écoute' : 'Continuer à écouter ▶';
+      const uiEn = st?.uiLang === 'en';
+      btn.textContent = isLast ? (uiEn ? '👂 Finish listening' : '👂 Terminer l\'écoute') : (uiEn ? 'Keep listening ▶' : 'Continuer à écouter ▶');
       btn.addEventListener('click', () => {
-        this.recordTurnCompletion(true);
+        if (lineLang.startsWith('fr')) this.recordTurnCompletion(true);
         this.showEavesdropLine(idx + 1);
       });
       area.appendChild(btn);
@@ -245,7 +251,8 @@ export class DialogueController {
     pushDialogueLog(st, {
       speaker: speaker.name,
       npcId: speaker.id,
-      text: textFr,
+      text: textLine,
+      lang: lineLang,
       isPlayer: false,
       isEavesdrop: true
     });
@@ -269,7 +276,12 @@ export class DialogueController {
       addLinguisticXp(st, 10);
       saveProfile(st);
     }
+    const cut = this.pendingCutscene;
+    this.pendingCutscene = null;
     this.close(true);
+    if (cut && this.onCutsceneRequested) {
+      this.onCutsceneRequested(cut);
+    }
   }
 
   // ==================== SHOW SCENE NODE ====================
@@ -294,6 +306,14 @@ export class DialogueController {
 
     // Apply node-level flags / memories immediately on reaching the node
     if (node.setsFlag) st.day.dayFlags[node.setsFlag] = true;
+    if (typeof node.setClockMinutes === 'number') {
+      st.day.clockMinutes = node.setClockMinutes;
+      saveProfile(st);
+      if (this.onHudRefresh) this.onHudRefresh();
+    }
+    if (node.triggerCutscene) {
+      this.pendingCutscene = node.triggerCutscene;
+    }
     if (node.addsItem) {
       const got = addItem(st, node.addsItem);
       if (got && this.onToast) {
@@ -314,15 +334,17 @@ export class DialogueController {
     renderPortrait(p1, npc.id, mood, true);
     const p1Cap = document.getElementById('dlg-portrait-primary-caption');
     if (p1Cap) p1Cap.textContent = `${npc.name} · ${MOOD_LABELS_FR[mood] || mood}`;
-    this.renderSpeakerHeader(npc, mood);
+    const lineLang = node.lang || npc.lang || 'fr-FR';
+    this.renderSpeakerHeader(npc, mood, lineLang);
 
     const textFr = this.hydrateText(node.text);
-    this.presentAudioFirstLine(npc, textFr, node.glossary || [], false);
+    this.presentAudioFirstLine(npc, textFr, node.glossary || [], false, lineLang);
 
     pushDialogueLog(st, {
       speaker: npc.name,
       npcId: npc.id,
       text: textFr,
+      lang: lineLang,
       isPlayer: false,
       isEavesdrop: false
     });
@@ -333,48 +355,72 @@ export class DialogueController {
     } else if (node.openCheck) {
       this.renderOpenCheck(node.openCheck, npc, textFr);
     } else if (Array.isArray(node.choices) && node.choices.length) {
-      this.renderSocialChoices(node.choices, npc, textFr);
+      this.renderSocialChoices(node.choices, npc, textFr, lineLang);
     } else {
-      this.renderContinueButton(node);
+      this.renderContinueButton(node, lineLang);
     }
   }
 
-  renderSpeakerHeader(npc, mood) {
+  renderSpeakerHeader(npc, mood, lang = 'fr-FR') {
     const nameEl = document.getElementById('dlg-speaker-name');
     const roleEl = document.getElementById('dlg-speaker-role');
     const moodEl = document.getElementById('dlg-mood-badge');
+    const isEn = String(lang || 'fr-FR').startsWith('en');
+    const MOOD_LABELS_EN = { warm: 'Warm', amused: 'Amused', neutral: 'Calm', guarded: 'Thoughtful', skeptical: 'Skeptical', annoyed: 'Annoyed', surprised: 'Surprised' };
     if (nameEl) nameEl.textContent = npc.name;
     if (roleEl) roleEl.textContent = npc.role;
-    if (moodEl) moodEl.textContent = MOOD_LABELS_FR[mood] || mood;
+    if (moodEl) moodEl.textContent = isEn ? (MOOD_LABELS_EN[mood] || mood) : (MOOD_LABELS_FR[mood] || mood);
   }
 
-  presentAudioFirstLine(npc, textFr, glossary = [], isEavesdrop = false) {
+  presentAudioFirstLine(npc, textLine, glossary = [], isEavesdrop = false, lang = 'fr-FR') {
+    const isEn = String(lang || 'fr-FR').startsWith('en');
     this.currentSpeakerNpc = npc;
-    this.currentLineText = textFr;
+    this.currentLineText = textLine;
+    this.currentLineLang = lang || 'fr-FR';
     this.currentGlossary = glossary;
-    this.textRevealed = false;
+    this.textRevealed = isEn;
     this.lookedUpThisTurn = new Set();
 
     const promptEl = document.getElementById('dlg-hidden-prompt');
     const frEl = document.getElementById('dlg-french-text');
-    if (promptEl) promptEl.classList.remove('hidden');
-    if (frEl) {
-      frEl.classList.add('hidden');
-      renderTappableFrench(frEl, textFr, {
-        state: this.getState(),
-        turnGlossary: glossary,
-        onWordTap: (info) => {
-          this.lookedUpThisTurn.add(info.key);
-          if (this.onWordTap) this.onWordTap(info);
-        }
-      });
+    const revealBtn = document.getElementById('btn-dlg-reveal');
+    const simplifyBtn = document.getElementById('btn-dlg-simplify');
+    const slowBtn = document.getElementById('btn-dlg-slow');
+
+    if (isEn) {
+      // English lines (Prologue home/barista): display text immediately, hide French-only tools!
+      if (promptEl) promptEl.classList.add('hidden');
+      if (revealBtn) revealBtn.classList.add('hidden');
+      if (simplifyBtn) simplifyBtn.classList.add('hidden');
+      if (slowBtn) slowBtn.classList.add('hidden');
+      if (frEl) {
+        frEl.classList.remove('hidden');
+        frEl.textContent = textLine;
+      }
+    } else {
+      // French lines: full audio-first listening, idiom tapping, 🐢 slow, ✨ Simplifier!
+      if (promptEl) promptEl.classList.remove('hidden');
+      if (revealBtn) revealBtn.classList.remove('hidden');
+      if (simplifyBtn) simplifyBtn.classList.remove('hidden');
+      if (slowBtn) slowBtn.classList.remove('hidden');
+      if (frEl) {
+        frEl.classList.add('hidden');
+        renderTappableFrench(frEl, textLine, {
+          state: this.getState(),
+          turnGlossary: glossary,
+          onWordTap: (info) => {
+            this.lookedUpThisTurn.add(info.key);
+            if (this.onWordTap) this.onWordTap(info);
+          }
+        });
+      }
     }
 
-    // Play audio immediately (single-channel)
     this.audio.speak({
-      text: textFr,
+      text: textLine,
       voiceName: npc.voiceName,
       gender: npc.gender,
+      lang: this.currentLineLang,
       slow: false
     });
   }
@@ -385,6 +431,7 @@ export class DialogueController {
       text: this.currentLineText,
       voiceName: this.currentSpeakerNpc.voiceName,
       gender: this.currentSpeakerNpc.gender,
+      lang: this.currentLineLang || 'fr-FR',
       slow
     });
   }
@@ -502,7 +549,8 @@ export class DialogueController {
   }
 
   // ==================== 3-CHOICE SUBTLE SOCIAL PRAGMATICS ====================
-  renderSocialChoices(choices, npc, npcLineFr) {
+  renderSocialChoices(choices, npc, npcLineFr, lineLang = 'fr-FR') {
+    const isEn = String(lineLang || 'fr-FR').startsWith('en');
     const area = document.getElementById('dlg-response-area');
     if (!area) return;
     area.innerHTML = '';
@@ -533,34 +581,40 @@ export class DialogueController {
         btn.classList.add(`choice-${choice.tier}`);
         area.querySelectorAll('button').forEach((b) => { b.disabled = true; });
 
-        this.recordTurnCompletion(true);
-        this.audio.playSfx(choice.tier);
-
-        // Update calibration nuance stats & rapport
-        if (choice.tier === 'best') {
-          st.calibration.nuanceBest += 1;
-          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 2;
-          addLinguisticXp(st, 18);
-        } else if (choice.tier === 'good') {
-          st.calibration.nuanceGood += 1;
-          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 1;
-          addLinguisticXp(st, 12);
+        if (!isEn) {
+          this.recordTurnCompletion(true);
+          this.audio.playSfx(choice.tier);
+          if (choice.tier === 'best') {
+            st.calibration.nuanceBest += 1;
+            st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 2;
+            addLinguisticXp(st, 18);
+          } else if (choice.tier === 'good') {
+            st.calibration.nuanceGood += 1;
+            st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) + 1;
+            addLinguisticXp(st, 12);
+          } else {
+            st.calibration.nuanceBad += 1;
+            st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) - 2;
+            addLinguisticXp(st, 6);
+          }
         } else {
-          st.calibration.nuanceBad += 1;
-          st.day.npcRapport[npc.id] = (st.day.npcRapport[npc.id] || 0) - 2;
-          addLinguisticXp(st, 6);
+          this.audio.playSfx('tap');
         }
 
         pushDialogueLog(st, {
           speaker: st.displayName,
           npcId: null,
+          lang: lineLang,
           text: this.hydrateText(choice.text),
           isPlayer: true,
           isEavesdrop: false
         });
 
-        // Show persistent English Nuance Coach (stays visible until next reply!)
-        this.showNuanceCoach({ tier: choice.tier, why: choice.why });
+        if (choice.why) {
+          this.showNuanceCoach({ tier: choice.tier, why: choice.why });
+        } else {
+          this.hideNuanceCoach();
+        }
 
         setTimeout(() => {
           if (myConv !== this.conversationId || !this.active) return;
@@ -571,7 +625,8 @@ export class DialogueController {
       area.appendChild(btn);
     });
 
-    // Optional 🎤 Répondre à l'oral toggle even on MCQ turns!
+    // Optional 🎤 Répondre à l'oral toggle on French MCQ turns!
+    if (isEn) return;
     const subRow = document.createElement('div');
     subRow.className = 'dlg-sub-actions';
     const speakBtn = document.createElement('button');
@@ -967,19 +1022,23 @@ export class DialogueController {
   }
 
   // ==================== CONTINUE & FINISH ====================
-  renderContinueButton(node) {
+  renderContinueButton(node, lineLang = 'fr-FR') {
     const area = document.getElementById('dlg-response-area');
     if (!area) return;
     area.innerHTML = '';
+    const st = this.getState();
+    const isEn = String(lineLang || 'fr-FR').startsWith('en') || st?.uiLang === 'en';
     const btn = document.createElement('button');
     btn.className = 'btn-primary';
-    btn.textContent = node.end ? 'Terminer la discussion ✓' : 'Continuer ▶';
+    btn.textContent = node.end
+      ? (isEn ? 'Finish conversation ✓' : 'Terminer la discussion ✓')
+      : (isEn ? 'Continue ▶' : 'Continuer ▶');
     btn.addEventListener('click', () => {
       if (!node.end) {
-        this.recordTurnCompletion(false);
+        if (!String(lineLang || 'fr-FR').startsWith('en')) this.recordTurnCompletion(false);
         this.showNode(node.next);
       } else {
-        this.recordTurnCompletion(false);
+        if (!String(lineLang || 'fr-FR').startsWith('en')) this.recordTurnCompletion(false);
         this.finishScene();
       }
     });

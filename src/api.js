@@ -219,7 +219,7 @@ export async function generateStructuredJson({ systemInstruction, prompt, temper
 
 // ==================== GOOGLE CLOUD CHIRP 3: HD TTS ====================
 // CRITICAL: NEVER send pitch on Chirp3-HD voices (returns HTTP 400). Only send speakingRate!
-export async function synthesizeCloudTts({ text, voiceName, gender = 'FEMALE', speakingRate = 1.0 }) {
+export async function synthesizeCloudTts({ text, voiceName, gender = 'FEMALE', lang = null, speakingRate = 1.0 }) {
   const apiKey = getEffectiveCloudTtsKey();
   if (!apiKey) return { ok: false, reason: 'no_key' };
 
@@ -232,10 +232,16 @@ export async function synthesizeCloudTts({ text, voiceName, gender = 'FEMALE', s
     return { ok: false, reason: 'quota_cap' };
   }
 
+  const languageCode = lang || (voiceName && voiceName.startsWith('en-') ? 'en-US' : 'fr-FR');
+  const isEn = languageCode.startsWith('en');
   const ssmlGender = gender === 'MALE' ? 'MALE' : 'FEMALE';
-  const fallbackChain = ssmlGender === 'MALE'
-    ? [voiceName || 'fr-FR-Chirp3-HD-Charon', 'fr-FR-Chirp3-HD-Charon', 'fr-FR-Neural2-D', null]
-    : [voiceName || 'fr-FR-Chirp3-HD-Aoede', 'fr-FR-Chirp3-HD-Aoede', 'fr-FR-Neural2-A', null];
+  const fallbackChain = isEn
+    ? (ssmlGender === 'MALE'
+        ? [voiceName || 'en-US-Chirp3-HD-Puck', 'en-US-Chirp3-HD-Puck', 'en-US-Neural2-D', null]
+        : [voiceName || 'en-US-Chirp3-HD-Kore', 'en-US-Chirp3-HD-Kore', 'en-US-Neural2-F', null])
+    : (ssmlGender === 'MALE'
+        ? [voiceName || 'fr-FR-Chirp3-HD-Charon', 'fr-FR-Chirp3-HD-Charon', 'fr-FR-Neural2-D', null]
+        : [voiceName || 'fr-FR-Chirp3-HD-Aoede', 'fr-FR-Chirp3-HD-Aoede', 'fr-FR-Neural2-A', null]);
 
   // Deduplicate chain while preserving order
   const uniqueVoices = [];
@@ -247,7 +253,7 @@ export async function synthesizeCloudTts({ text, voiceName, gender = 'FEMALE', s
   const url = `https://texttospeech.googleapis.com/v1/text:synthesize?key=${encodeURIComponent(apiKey)}`;
 
   for (const candidateVoice of uniqueVoices) {
-    const voiceObj = { languageCode: 'fr-FR', ssmlGender };
+    const voiceObj = { languageCode, ssmlGender };
     if (candidateVoice) voiceObj.name = candidateVoice;
 
     // Never include pitch!

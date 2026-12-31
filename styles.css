@@ -1386,7 +1386,7 @@ button:disabled {
 .painted-title-bg {
   background:
     linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
-    url('./assets/scenes/place_aerial.webp?v=4') center / cover no-repeat;
+    url('./assets/scenes/place_aerial.webp?v=5') center / cover no-repeat;
 }
 
 /* Expressive Mood Rim Glow on Real Oil Portraits */
@@ -1471,4 +1471,201 @@ button:disabled {
   background: rgba(24, 52, 82, 0.95);
   color: #e4f6ff;
   box-shadow: 0 0 18px rgba(124, 203, 245, 0.55);
+}
+
+
+/* =========================================================
+   PROLOGUE, KEN BURNS CUTSCENES & EN->FR MENU FLIP (v5)
+   ========================================================= */
+
+.watch-locked-static {
+  cursor: default !important;
+  opacity: 0.92;
+}
+.watch-locked-static:hover {
+  filter: none !important;
+}
+
+/* Signature English -> French Menu Shimmer Flip */
+.hud-lang-flip {
+  animation: hudLangFlip 0.56s cubic-bezier(.22, 1.15, .36, 1);
+}
+@keyframes hudLangFlip {
+  0% { transform: perspective(420px) rotateX(0deg) scale(1); }
+  45% {
+    transform: perspective(420px) rotateX(88deg) scale(1.08);
+    border-color: #fae0a2;
+    box-shadow: 0 0 22px rgba(235, 192, 108, 0.72);
+    color: #fae0a2;
+  }
+  100% { transform: perspective(420px) rotateX(0deg) scale(1); }
+}
+
+/* Painted Ken Burns Cutscene Overlay */
+.cutscene-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 195;
+  background: #0b0912;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fadeIn 0.35s ease;
+}
+.cutscene-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.cutscene-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: center center;
+}
+.cutscene-img.kb-zoom-in {
+  animation: kbZoomIn 14s ease-out forwards;
+}
+.cutscene-img.kb-pan-right {
+  animation: kbPanRight 14s ease-out forwards;
+}
+.cutscene-img.kb-rewind-swirl {
+  animation: kbRewindSwirl 11s ease-out forwards;
+}
+@keyframes kbZoomIn {
+  from { transform: scale(1.02) translateY(0px); }
+  to { transform: scale(1.16) translateY(-10px); }
+}
+@keyframes kbPanRight {
+  from { transform: scale(1.12) translateX(-3%); }
+  to { transform: scale(1.18) translateX(3%); }
+}
+@keyframes kbRewindSwirl {
+  0% { transform: scale(1.18) rotate(1.2deg); filter: saturate(1.25) brightness(1.12); }
+  100% { transform: scale(1.03) rotate(-0.8deg); filter: saturate(1.05) brightness(1.0); }
+}
+.cutscene-vignette {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(10, 8, 18, 0.25) 0%, rgba(10, 8, 18, 0.08) 45%, rgba(10, 8, 18, 0.90) 100%);
+  pointer-events: none;
+}
+.cutscene-skip-btn {
+  position: absolute;
+  top: 16px;
+  right: 18px;
+  z-index: 4;
+  background: rgba(18, 15, 28, 0.78);
+  border: 1px solid var(--border-soft);
+}
+.cutscene-caption-card {
+  position: relative;
+  z-index: 3;
+  width: min(760px, 92vw);
+  margin-bottom: 34px;
+  padding: 20px 24px 18px;
+  border-radius: 20px;
+  background: rgba(18, 15, 28, 0.88);
+  border: 1px solid var(--border-gold);
+  box-shadow: var(--shadow-lg);
+  backdrop-filter: blur(12px);
+}
+.cutscene-kicker {
+  font-size: 0.76rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--gold);
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+.cutscene-caption {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.06rem, 2.1vw, 1.28rem);
+  line-height: 1.5;
+  color: var(--text-main);
+}
+.cutscene-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 14px;
+}
+
+/* Sealed Yesterday Sleep Barrier in Timeline Modal */
+.sleep-barrier-divider {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(70, 42, 82, 0.28);
+  border: 1px dashed rgba(242, 123, 144, 0.55);
+}
+.sleep-barrier-title {
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #ffc2ce;
+}
+.sleep-barrier-sub {
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+.bookmark-sealed {
+  opacity: 0.52;
+  filter: grayscale(0.45);
+  border-style: dashed;
+}
+
+/* Prologue 2-Stop Neighborhood Map */
+.prologue-map-card {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 18px 14px;
+  flex-wrap: wrap;
+}
+.prologue-map-node {
+  width: 245px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid var(--border-soft);
+  background: #1a1628;
+  cursor: pointer;
+  transition: transform 0.14s, border-color 0.14s;
+}
+.prologue-map-node:hover {
+  transform: translateY(-2px);
+  border-color: var(--gold);
+}
+.prologue-map-node.is-here {
+  border-color: var(--accent-sky);
+  box-shadow: 0 0 18px rgba(124, 203, 245, 0.35);
+}
+.prologue-map-node img {
+  width: 100%;
+  height: 132px;
+  object-fit: cover;
+  display: block;
+}
+.prologue-map-label {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--gold-bright);
+  text-align: center;
+}
+.prologue-map-connector {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border-soft);
 }

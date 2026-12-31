@@ -1,4 +1,5 @@
-// Single-Channel Audio Manager: Chirp 3: HD + IndexedDB Cache + Preloading + Phonetic Guard + Web Audio Ambient
+// Single-Channel Audio Manager: Bilingual Chirp 3: HD (fr-FR & en-US) + IndexedDB Cache + Preloading
+// + Phonetic Guard (FR only) + Web Audio Ambient + Painted Cutscene SFX (Watch Rewind & Flight/Dordogne)
 
 import {
   getVoiceEngine,
@@ -11,9 +12,9 @@ const IDB_NAME = 'timegame_voice_cache_v1';
 const IDB_STORE = 'clips';
 const BGM_VOL_KEY = 'timegame_bgm_vol_v1';
 
-// Gender-strict on-device voice matcher (Android / ChromeOS / macOS / Windows fr-FR voices)
-const MALE_VOICE_HINTS = ['frb', 'frd', 'thomas', 'henri', 'paul', 'nicolas', 'alain', 'daniel', 'mathieu', 'antoine', 'claude', 'remy', 'rémy', 'male', 'homme'];
-const FEMALE_VOICE_HINTS = ['fra', 'frc', 'amélie', 'amelie', 'audrey', 'denise', 'hortense', 'julie', 'léa', 'lea', 'céline', 'celine', 'virginie', 'claire', 'brigitte', 'marie', 'female', 'femme'];
+// Gender-strict on-device voice matchers (French & English)
+const MALE_VOICE_HINTS = ['frb', 'frd', 'thomas', 'henri', 'paul', 'nicolas', 'alain', 'daniel', 'mathieu', 'antoine', 'claude', 'remy', 'rémy', 'david', 'mark', 'alex', 'aaron', 'guy', 'ryan', 'male', 'homme'];
+const FEMALE_VOICE_HINTS = ['fra', 'frc', 'amélie', 'amelie', 'audrey', 'denise', 'hortense', 'julie', 'léa', 'lea', 'céline', 'celine', 'virginie', 'claire', 'brigitte', 'marie', 'samantha', 'victoria', 'zira', 'jenny', 'aria', 'ava', 'female', 'femme'];
 
 function openVoiceDb() {
   return new Promise((resolve) => {
@@ -98,6 +99,7 @@ export class AudioManager {
     this.bgmVolume = this.loadBgmVolume();
     this.activeVoiceEl = null;
     this.activeBlobUrl = null;
+    this.cutsceneNodes = [];
     this.playSessionId = 0;
     this.preloadGen = 0;
     this.inFlightFetches = new Map();
@@ -123,8 +125,10 @@ export class AudioManager {
     this.playerPhoneticName = (phoneticName || '').trim();
   }
 
-  applyPhoneticSubstitution(text) {
+  applyPhoneticSubstitution(text, lang = 'fr-FR') {
     if (!text) return '';
+    // Only substitute French phonetic spelling when speaking French!
+    if (!String(lang || 'fr-FR').toLowerCase().startsWith('fr')) return text;
     if (!this.playerDisplayName || !this.playerPhoneticName) return text;
     if (this.playerDisplayName.toLowerCase() === this.playerPhoneticName.toLowerCase()) return text;
     const escaped = this.playerDisplayName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -155,12 +159,11 @@ export class AudioManager {
     this.stopAmbient();
     this.bgmTrackId = band;
 
-    // Gentle warm acoustic chord frequencies per time of day (placeholder until Chapter 1 soundtrack pass)
     const chords = {
-      morning: [261.63, 329.63, 392.00, 493.88],   // Cmaj7 warm sunlit
-      afternoon: [293.66, 369.99, 440.00, 523.25], // D7/9 bright café
-      sunset: [220.00, 261.63, 329.63, 392.00],    // Am7 golden hour
-      night: [196.00, 246.94, 293.66, 369.99]      // Gmaj7 calm night
+      morning: [261.63, 329.63, 392.00, 493.88],
+      afternoon: [293.66, 369.99, 440.00, 523.25],
+      sunset: [220.00, 261.63, 329.63, 392.00],
+      night: [196.00, 246.94, 293.66, 369.99]
     };
     const freqs = chords[band] || chords.morning;
     const filter = this.ctx.createBiquadFilter();
@@ -210,7 +213,7 @@ export class AudioManager {
     this.applyBgmGain(target, 0.18);
   }
 
-  // ==================== CRISP UI & REWIND SFX ====================
+  // ==================== CRISP UI, REWIND & CUTSCENE SFX ====================
   playSfx(type = 'tap') {
     this.unlock();
     if (!this.ctx) return;
@@ -242,12 +245,163 @@ export class AudioManager {
       playTone(880.0, now + 0.09, 0.26, 0.08, 'sine');
     } else if (type === 'rewind') {
       [784, 659, 523, 392, 523].forEach((f, i) => playTone(f, now + i * 0.08, 0.18, 0.08, 'triangle'));
+    } else if (type === 'flip') {
+      [440, 554.37, 659.25, 880].forEach((f, i) => playTone(f, now + i * 0.09, 0.2, 0.07, 'sine'));
     } else {
       playTone(520, now, 0.06, 0.04, 'sine');
     }
   }
 
-  // ==================== SINGLE-CHANNEL VOICE PLAYBACK ====================
+  stopCutsceneSfx() {
+    this.cutsceneNodes.forEach((n) => {
+      try { if (n.stop) n.stop(); } catch (_) {}
+      try { if (n.disconnect) n.disconnect(); } catch (_) {}
+    });
+    this.cutsceneNodes = [];
+    this.duckBgm(false);
+  }
+
+  playRewindCutsceneSfx() {
+    this.unlock();
+    this.stopCutsceneSfx();
+    if (!this.ctx) return;
+    this.duckBgm(true);
+    const now = this.ctx.currentTime;
+
+    // Accelerating reverse brass watch ticks + ethereal harmonic shimmer
+    for (let i = 0; i < 14; i++) {
+      const t = now + i * Math.max(0.055, 0.16 - i * 0.008);
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(1200 - i * 42, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.07, t + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.05);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + 0.06);
+      this.cutsceneNodes.push(o, g);
+    }
+
+    // Golden-blue temporal sweep pad
+    [392, 523.25, 659.25].forEach((freq, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(freq * 1.15, now + 0.2);
+      o.frequency.exponentialRampToValueAtTime(freq * 0.75, now + 2.6);
+      g.gain.setValueAtTime(0.0001, now + 0.2);
+      g.gain.linearRampToValueAtTime(0.05, now + 0.9 + idx * 0.15);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 3.1);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(now + 0.2);
+      o.stop(now + 3.2);
+      this.cutsceneNodes.push(o, g);
+    });
+  }
+
+  playFlightCutsceneSfx(phase = 'takeoff') {
+    this.unlock();
+    this.stopCutsceneSfx();
+    if (!this.ctx) return;
+    this.duckBgm(true);
+    const now = this.ctx.currentTime;
+
+    // Create soft pink-filtered cabin/engine noise buffer
+    const sr = this.ctx.sampleRate;
+    const len = sr * 5;
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      last = (last + 0.025 * white) / 1.025;
+      data[i] = last * 3.0;
+    }
+
+    const src = this.ctx.createBufferSource();
+    src.buffer = buf;
+    src.loop = true;
+
+    const filter = this.ctx.createBiquadFilter();
+    filter.type = 'lowpass';
+    const gain = this.ctx.createGain();
+
+    if (phase === 'takeoff') {
+      // Classic gentle cabin ding-dong chime first!
+      const chime = (f, t, dur) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(f, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.linearRampToValueAtTime(0.075, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(t);
+        o.stop(t + dur + 0.05);
+        this.cutsceneNodes.push(o, g);
+      };
+      chime(659.25, now + 0.15, 0.55); // E5
+      chime(523.25, now + 0.62, 0.75); // C5
+
+      filter.frequency.setValueAtTime(160, now);
+      filter.frequency.linearRampToValueAtTime(340, now + 3.2);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.11, now + 1.8);
+    } else {
+      // Descent spool-down + distant French village church bell & gentle morning bird chirps!
+      filter.frequency.setValueAtTime(280, now);
+      filter.frequency.exponentialRampToValueAtTime(95, now + 2.4);
+      gain.gain.setValueAtTime(0.09, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 2.6);
+
+      // Warm distant stone church bell chime in Monpazier
+      [now + 1.8, now + 3.1].forEach((bt) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(392.0, bt);
+        g.gain.setValueAtTime(0.0001, bt);
+        g.gain.linearRampToValueAtTime(0.055, bt + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, bt + 1.5);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(bt);
+        o.stop(bt + 1.55);
+        this.cutsceneNodes.push(o, g);
+      });
+
+      // Soft morning birdsong chirps
+      [now + 2.2, now + 2.42, now + 3.5].forEach((ct, idx) => {
+        const o = this.ctx.createOscillator();
+        const g = this.ctx.createGain();
+        o.type = 'sine';
+        o.frequency.setValueAtTime(2100 + idx * 180, ct);
+        o.frequency.exponentialRampToValueAtTime(2750 + idx * 120, ct + 0.11);
+        g.gain.setValueAtTime(0.0001, ct);
+        g.gain.linearRampToValueAtTime(0.025, ct + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ct + 0.13);
+        o.connect(g);
+        g.connect(this.ctx.destination);
+        o.start(ct);
+        o.stop(ct + 0.15);
+        this.cutsceneNodes.push(o, g);
+      });
+    }
+
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.ctx.destination);
+    src.start(now);
+    this.cutsceneNodes.push(src, filter, gain);
+  }
+
+  // ==================== SINGLE-CHANNEL BILINGUAL VOICE PLAYBACK ====================
   stopVoice() {
     this.playSessionId += 1;
     if (this.activeVoiceEl) {
@@ -269,21 +423,21 @@ export class AudioManager {
     this.duckBgm(false);
   }
 
-  cacheKey(gender, voiceName, text) {
-    return `chirp3g::${gender || 'FEMALE'}::${voiceName || 'default'}::${text}`;
+  cacheKey(lang, gender, voiceName, text) {
+    return `chirp3g::${lang || 'fr-FR'}::${gender || 'FEMALE'}::${voiceName || 'default'}::${text}`;
   }
 
-  // Fetch or load cached clip without playing (used by preload & speak)
-  async fetchClip({ text, voiceName, gender = 'FEMALE', rate = null }) {
-    const spokenText = this.applyPhoneticSubstitution(text).trim();
+  async fetchClip({ text, voiceName, gender = 'FEMALE', lang = null, rate = null }) {
+    const resolvedLang = lang || (voiceName && voiceName.startsWith('en-') ? 'en-US' : 'fr-FR');
+    const spokenText = this.applyPhoneticSubstitution(text, resolvedLang).trim();
     if (!spokenText) return null;
     const engine = getVoiceEngine();
-    if (engine === 'device') return { engine: 'device', spokenText };
+    if (engine === 'device') return { engine: 'device', spokenText, lang: resolvedLang };
 
-    const key = this.cacheKey(gender, voiceName, spokenText);
+    const key = this.cacheKey(resolvedLang, gender, voiceName, spokenText);
     const cached = await idbGet(key);
     if (cached && cached.base64) {
-      return { engine: 'cached', base64: cached.base64, mimeType: cached.mimeType || 'audio/mpeg', spokenText };
+      return { engine: 'cached', base64: cached.base64, mimeType: cached.mimeType || 'audio/mpeg', spokenText, lang: resolvedLang };
     }
 
     if (this.inFlightFetches.has(key)) {
@@ -297,25 +451,25 @@ export class AudioManager {
             text: spokenText,
             voiceName,
             gender,
-            speakingRate: rate || getSpeakingRate()
+            lang: resolvedLang,
+            speakingRate: rate || (resolvedLang.startsWith('en') ? 1.0 : getSpeakingRate())
           });
           if (res.ok) {
             await idbSet(key, { base64: res.base64, mimeType: res.mimeType });
             if (this.onQuotaChanged) this.onQuotaChanged();
-            return { engine: 'cloud', base64: res.base64, mimeType: res.mimeType, spokenText };
+            return { engine: 'cloud', base64: res.base64, mimeType: res.mimeType, spokenText, lang: resolvedLang };
           }
-          return { engine: 'device', spokenText };
+          return { engine: 'device', spokenText, lang: resolvedLang };
         } else {
-          // gemini-fast with isolated word guard
           const wordCount = spokenText.split(/\s+/).filter(Boolean).length;
-          const guarded = wordCount <= 2 ? `En français : « ${spokenText} ».` : spokenText;
+          const guarded = (resolvedLang.startsWith('fr') && wordCount <= 2) ? `En français : « ${spokenText} ».` : spokenText;
           const shortVoice = (voiceName || 'Aoede').split('-').pop();
           const res = await synthesizeGeminiTts({ text: guarded, voiceShortName: shortVoice });
           if (res.ok) {
             await idbSet(key, { base64: res.base64, mimeType: res.mimeType });
-            return { engine: 'gemini-fast', base64: res.base64, mimeType: res.mimeType, spokenText };
+            return { engine: 'gemini-fast', base64: res.base64, mimeType: res.mimeType, spokenText, lang: resolvedLang };
           }
-          return { engine: 'device', spokenText };
+          return { engine: 'device', spokenText, lang: resolvedLang };
         }
       } finally {
         this.inFlightFetches.delete(key);
@@ -339,7 +493,6 @@ export class AudioManager {
     let ready = 0;
     if (this.onPreloadProgress) this.onPreloadProgress(0, total, false);
 
-    // Concurrency cap = 2
     const queue = [...items];
     const worker = async () => {
       while (queue.length && gen === this.preloadGen) {
@@ -353,19 +506,21 @@ export class AudioManager {
     await Promise.all([worker(), worker()]);
   }
 
-  async speak({ text, voiceName, gender = 'FEMALE', slow = false, isolatedWord = false, forceRate = null }) {
+  async speak({ text, voiceName, gender = 'FEMALE', lang = null, slow = false, isolatedWord = false, forceRate = null }) {
     this.stopVoice();
     const mySession = this.playSessionId;
-    const baseRate = forceRate || getSpeakingRate();
+    const resolvedLang = lang || (voiceName && voiceName.startsWith('en-') ? 'en-US' : 'fr-FR');
+    const baseRate = forceRate || (resolvedLang.startsWith('en') ? 1.0 : getSpeakingRate());
     const playbackRate = slow ? 0.8 : 1.0;
 
-    const spokenRaw = this.applyPhoneticSubstitution(text).trim();
+    const spokenRaw = this.applyPhoneticSubstitution(text, resolvedLang).trim();
     if (!spokenRaw) return;
 
     const clip = await this.fetchClip({
       text: spokenRaw,
       voiceName,
       gender,
+      lang: resolvedLang,
       rate: baseRate
     });
     if (mySession !== this.playSessionId) return;
@@ -373,7 +528,7 @@ export class AudioManager {
     if (clip && clip.base64) {
       await this.playBase64Audio(clip.base64, clip.mimeType, playbackRate, mySession);
     } else {
-      await this.speakWithDevice(spokenRaw, gender, slow ? baseRate * 0.8 : baseRate, isolatedWord, mySession);
+      await this.speakWithDevice(spokenRaw, gender, slow ? baseRate * 0.8 : baseRate, isolatedWord, mySession, resolvedLang);
     }
   }
 
@@ -405,38 +560,40 @@ export class AudioManager {
     });
   }
 
-  pickGenderStrictDeviceVoice(gender = 'FEMALE') {
+  pickGenderStrictDeviceVoice(gender = 'FEMALE', lang = 'fr-FR') {
     if (!('speechSynthesis' in window)) return null;
     const voices = window.speechSynthesis.getVoices() || [];
-    const frVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith('fr'));
-    if (!frVoices.length) return null;
+    const prefix = lang.toLowerCase().startsWith('en') ? 'en' : 'fr';
+    const langVoices = voices.filter((v) => (v.lang || '').toLowerCase().startsWith(prefix));
+    if (!langVoices.length) return null;
 
     const hints = gender === 'MALE' ? MALE_VOICE_HINTS : FEMALE_VOICE_HINTS;
     const opposite = gender === 'MALE' ? FEMALE_VOICE_HINTS : MALE_VOICE_HINTS;
 
-    const exact = frVoices.find((v) => {
+    const exact = langVoices.find((v) => {
       const n = `${v.name} ${v.voiceURI}`.toLowerCase();
       return hints.some((h) => n.includes(h));
     });
     if (exact) return exact;
 
-    const nonOpposite = frVoices.find((v) => {
+    const nonOpposite = langVoices.find((v) => {
       const n = `${v.name} ${v.voiceURI}`.toLowerCase();
       return !opposite.some((h) => n.includes(h));
     });
-    return nonOpposite || frVoices[0];
+    return nonOpposite || langVoices[0];
   }
 
-  speakWithDevice(text, gender = 'FEMALE', rate = 1.0, isolatedWord = false, expectedSession = null) {
+  speakWithDevice(text, gender = 'FEMALE', rate = 1.0, isolatedWord = false, expectedSession = null, lang = 'fr-FR') {
     const mySession = expectedSession ?? this.playSessionId;
     if (!('speechSynthesis' in window)) return Promise.resolve();
     return new Promise((resolve) => {
+      const isFr = lang.toLowerCase().startsWith('fr');
       const wordCount = text.split(/\s+/).filter(Boolean).length;
-      const guarded = (isolatedWord || wordCount <= 2) ? `En français : « ${text} ».` : text;
+      const guarded = (isFr && (isolatedWord || wordCount <= 2)) ? `En français : « ${text} ».` : text;
       const utt = new SpeechSynthesisUtterance(guarded);
-      utt.lang = 'fr-FR';
+      utt.lang = isFr ? 'fr-FR' : 'en-US';
       utt.rate = Math.max(0.6, Math.min(1.5, rate));
-      const voice = this.pickGenderStrictDeviceVoice(gender);
+      const voice = this.pickGenderStrictDeviceVoice(gender, utt.lang);
       if (voice) utt.voice = voice;
 
       this.duckBgm(true);
