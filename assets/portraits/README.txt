@@ -1,11 +1,10 @@
-ASSET DROP-IN GUIDE — CHARACTER PORTRAITS (RTX 3080 READY)
+RTX 3080 ART DROP-IN GUIDE — EXPRESSIVE DIALOGUE PORTRAITS
 Place .webp portraits here using: <npcId>_<mood>.webp
 Moods: warm | neutral | amused | guarded | skeptical | annoyed | surprised
 
-Prologue cast:
-- camille_<mood>.webp
-- enzo_<mood>.webp
-- nadia_<mood>.webp
-- herve_<mood>.webp
-
-If a file is not present, the engine automatically renders the built-in illustrated portrait.
+Walkabout Monpazier cast:
+- benoit_<mood>.webp    (Marchand de champignons)
+- claire_<mood>.webp    (La Petite Boulangerie)
+- lucas_<mood>.webp     (Serveur — Café des Cornières)
+- mathilde_<mood>.webp  (Habituée du marché)
+- henri_<mood>.webp     (Organisateur du concert)

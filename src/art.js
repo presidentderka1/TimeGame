@@ -1,27 +1,14 @@
-// Asset-Swappable Illustrated Art Engine (RTX 3080 .webp drop-in + high-craft SVG fallbacks)
+// Expressive Painterly Portraits (Side-by-side Disco Elysium / Persona style + RTX 3080 .webp drop-in ready)
 
-// Renders an atmospheric location backdrop: tries assets/bg/<loc>_<band>.webp first, seamlessly falls back to SVG
-export function renderLocationBackdrop(containerEl, locationId, timeBand = 'morning') {
+export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop = false) {
   if (!containerEl) return;
+
+  const prevKey = containerEl.getAttribute('data-portrait-key');
+  const nextKey = `${npcId}:${mood}`;
+  if (prevKey === nextKey && containerEl.childElementCount > 0) return;
+  containerEl.setAttribute('data-portrait-key', nextKey);
+
   containerEl.innerHTML = '';
-
-  const fallbackSvg = buildLocationSvg(locationId, timeBand);
-  const imgPath = `./assets/bg/${locationId}_${timeBand}.webp`;
-
-  const img = document.createElement('img');
-  img.alt = locationId;
-  img.src = imgPath;
-  img.onerror = () => {
-    containerEl.innerHTML = fallbackSvg;
-  };
-  containerEl.appendChild(img);
-}
-
-// Renders an expressive character portrait: tries assets/portraits/<npcId>_<mood>.webp first, falls back to SVG
-export function renderPortrait(containerEl, npcId, mood = 'neutral') {
-  if (!containerEl) return;
-  containerEl.innerHTML = '';
-
   const fallbackSvg = buildPortraitSvg(npcId, mood);
   const imgPath = `./assets/portraits/${npcId}_${mood}.webp`;
 
@@ -32,225 +19,242 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral') {
     containerEl.innerHTML = fallbackSvg;
   };
   containerEl.appendChild(img);
-}
 
-function getSkyPalette(band) {
-  const palettes = {
-    morning:   { top: '#2b476e', mid: '#6e94b8', low: '#f5cfa0', sun: '#fff1c1', glow: '#ffd78a', lamp: 0.2 },
-    afternoon: { top: '#244b7c', mid: '#568bc2', low: '#dbe7f2', sun: '#fff8d6', glow: '#ffe9aa', lamp: 0.1 },
-    sunset:    { top: '#29224a', mid: '#8f4757', low: '#f29c64', sun: '#ffba73', glow: '#ff8a5b', lamp: 0.7 },
-    night:     { top: '#0e1024', mid: '#1c2042', low: '#2c294b', sun: '#dce6ff', glow: '#85b6ff', lamp: 1.0 }
-  };
-  return palettes[band] || palettes.morning;
-}
-
-function buildLocationSvg(locId, band) {
-  const p = getSkyPalette(band);
-  if (locId === 'appartement') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="skyA" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${p.top}"/><stop offset="65%" stop-color="${p.mid}"/><stop offset="100%" stop-color="${p.low}"/>
-        </linearGradient>
-        <linearGradient id="wallA" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#2c2438"/><stop offset="100%" stop-color="#191424"/>
-        </linearGradient>
-      </defs>
-      <rect width="1200" height="700" fill="url(#wallA)"/>
-      <!-- Large tall apartment window -->
-      <rect x="420" y="65" width="380" height="330" rx="8" fill="url(#skyA)" stroke="#4c3e5e" stroke-width="10"/>
-      <circle cx="670" cy="155" r="34" fill="${p.sun}" opacity="0.9"/>
-      <!-- City silhouettes outside -->
-      <path d="M425 390 L425 290 L485 270 L485 390 Z M495 390 L495 250 L565 250 L565 390 Z M580 390 L580 280 L670 260 L670 390 Z M685 390 L685 235 L795 255 L795 390 Z" fill="#1e1b2f" opacity="0.72"/>
-      <line x1="610" y1="65" x2="610" y2="395" stroke="#4c3e5e" stroke-width="7"/>
-      <line x1="420" y1="230" x2="800" y2="230" stroke="#4c3e5e" stroke-width="6"/>
-      <!-- Warm sunlit beam -->
-      <polygon points="420,395 800,395 960,700 220,700" fill="${p.glow}" opacity="${band === 'night' ? 0.06 : 0.14}"/>
-      <!-- Hardwood floor -->
-      <rect x="0" y="470" width="1200" height="230" fill="#231a26"/>
-      <line x1="0" y1="470" x2="1200" y2="470" stroke="#47384d" stroke-width="4"/>
-      <!-- Bed & Open Suitcase on left -->
-      <rect x="55" y="405" width="330" height="145" rx="14" fill="#3a2f4d" stroke="#5c4b75" stroke-width="3"/>
-      <rect x="70" y="385" width="120" height="44" rx="12" fill="#e8dcc8" opacity="0.9"/>
-      <rect x="175" y="368" width="155" height="92" rx="10" fill="#7c4b34" stroke="#d9a557" stroke-width="4"/>
-      <rect x="188" y="380" width="129" height="68" rx="6" fill="#5e3624"/>
-      <!-- France map pinned to wall -->
-      <rect x="860" y="125" width="230" height="185" rx="8" fill="#efe3c6" stroke="#8a6842" stroke-width="5"/>
-      <path d="M940 160 L995 168 L1035 205 L1015 268 L955 278 L915 245 L912 195 Z" fill="#c9ad78" stroke="#6c5131" stroke-width="3"/>
-      <circle cx="952" cy="248" r="6" fill="#d94e4e"/>
-      <text x="965" y="252" fill="#4f3820" font-family="sans-serif" font-size="13" font-weight="bold">Monpazier</text>
-      <!-- Warm bedside lamp -->
-      <rect x="920" y="385" width="140" height="130" rx="8" fill="#32253d"/>
-      <polygon points="965,330 1015,330 1030,375 950,375" fill="#f5d38c" opacity="${0.5 + p.lamp * 0.45}"/>
-      <circle cx="990" cy="355" r="78" fill="#f7c873" opacity="${0.12 + p.lamp * 0.24}"/>
-    </svg>`;
+  if (animatePop) {
+    containerEl.classList.remove('portrait-react');
+    void containerEl.offsetWidth; // trigger reflow
+    containerEl.classList.add('portrait-react');
   }
-
-  if (locId === 'cafe') {
-    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
-      <defs>
-        <linearGradient id="skyC" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${p.top}"/><stop offset="60%" stop-color="${p.mid}"/><stop offset="100%" stop-color="${p.low}"/>
-        </linearGradient>
-      </defs>
-      <rect width="1200" height="700" fill="url(#skyC)"/>
-      <!-- Street facade across the road -->
-      <rect x="0" y="250" width="1200" height="230" fill="#2c2436" opacity="0.55"/>
-      <!-- Warm café interior & awning -->
-      <rect x="0" y="0" width="1200" height="115" fill="#7d2b37"/>
-      <path d="M0 115 L1200 115 L1200 145 Q1140 165 1080 145 Q1020 165 960 145 Q900 165 840 145 Q780 165 720 145 Q660 165 600 145 Q540 165 480 145 Q420 165 360 145 Q300 165 240 145 Q180 165 120 145 Q60 165 0 145 Z" fill="#9e3847"/>
-      <!-- Café sign -->
-      <rect x="370" y="34" width="460" height="58" rx="10" fill="#1e1726" stroke="#ebc06c" stroke-width="3"/>
-      <text x="600" y="72" text-anchor="middle" fill="#fae0a2" font-family="Georgia, serif" font-size="30" font-weight="bold">LE PETIT MATIN · CAFÉ</text>
-      <!-- Warm glowing windows -->
-      <rect x="80" y="185" width="320" height="240" rx="12" fill="#3a2824" stroke="#6b4b3e" stroke-width="8"/>
-      <rect x="96" y="200" width="288" height="210" rx="6" fill="#f7c879" opacity="${0.22 + p.lamp * 0.35}"/>
-      <!-- Espresso counter -->
-      <rect x="440" y="330" width="380" height="165" rx="12" fill="#4f3328" stroke="#855a44" stroke-width="4"/>
-      <rect x="520" y="268" width="110" height="62" rx="8" fill="#c7cbd4"/>
-      <circle cx="575" cy="298" r="14" fill="#303642"/>
-      <!-- Hanging café pendant lamps -->
-      <line x1="240" y1="145" x2="240" y2="225" stroke="#1f1a24" stroke-width="3"/>
-      <circle cx="240" cy="235" r="24" fill="#ffe19e" opacity="${0.55 + p.lamp * 0.4}"/>
-      <line x1="630" y1="145" x2="630" y2="215" stroke="#1f1a24" stroke-width="3"/>
-      <circle cx="630" cy="225" r="22" fill="#ffe19e" opacity="${0.55 + p.lamp * 0.4}"/>
-      <!-- Bistro terrace floor & round tables -->
-      <rect x="0" y="485" width="1200" height="215" fill="#241e2e"/>
-      <ellipse cx="960" cy="520" rx="95" ry="26" fill="#e6d6bc" stroke="#8c6c46" stroke-width="4"/>
-      <rect x="954" y="544" width="12" height="90" fill="#3d3548"/>
-      <ellipse cx="260" cy="545" rx="88" ry="24" fill="#e6d6bc" stroke="#8c6c46" stroke-width="4"/>
-      <rect x="254" y="568" width="12" height="80" fill="#3d3548"/>
-    </svg>`;
-  }
-
-  // atelier — L'Atelier Express (Papeterie & Photos)
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
-    <defs>
-      <linearGradient id="skyT" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%" stop-color="${p.top}"/><stop offset="100%" stop-color="${p.low}"/>
-      </linearGradient>
-    </defs>
-    <rect width="1200" height="700" fill="#201d2e"/>
-    <!-- Large storefront glass -->
-    <rect x="60" y="95" width="440" height="330" rx="8" fill="url(#skyT)" opacity="0.62" stroke="#4f4868" stroke-width="8"/>
-    <!-- Shop Sign -->
-    <rect x="540" y="75" width="590" height="76" rx="10" fill="#18263a" stroke="#7ccbf5" stroke-width="3"/>
-    <text x="835" y="122" text-anchor="middle" fill="#d7f0ff" font-family="Georgia, serif" font-size="28" font-weight="bold">L'ATELIER EXPRESS · PHOTOS &amp; COPIES</text>
-    <!-- Shelving with yellow envelopes & boxes -->
-    <rect x="560" y="190" width="550" height="235" rx="8" fill="#29243b" stroke="#4b4266" stroke-width="3"/>
-    <line x1="560" y1="265" x2="1110" y2="265" stroke="#5b5078" stroke-width="5"/>
-    <line x1="560" y1="340" x2="1110" y2="340" stroke="#5b5078" stroke-width="5"/>
-    <rect x="595" y="212" width="64" height="48" rx="4" fill="#e8be5a"/>
-    <rect x="675" y="212" width="64" height="48" rx="4" fill="#e8be5a"/>
-    <rect x="755" y="212" width="64" height="48" rx="4" fill="#6ea5d8"/>
-    <rect x="850" y="285" width="90" height="50" rx="5" fill="#d97b59"/>
-    <rect x="965" y="285" width="110" height="50" rx="5" fill="#78b89b"/>
-    <!-- Service counter -->
-    <rect x="0" y="455" width="1200" height="245" fill="#191625"/>
-    <rect x="480" y="420" width="660" height="120" rx="12" fill="#3a334e" stroke="#6c608c" stroke-width="4"/>
-    <!-- Opening hours placard on glass -->
-    <rect x="115" y="165" width="195" height="110" rx="8" fill="#f7eedc" stroke="#2c3e55" stroke-width="4"/>
-    <text x="212" y="205" text-anchor="middle" fill="#1f2c3d" font-family="sans-serif" font-size="16" font-weight="bold">HORAIRES MARDI</text>
-    <text x="212" y="236" text-anchor="middle" fill="#b03648" font-family="sans-serif" font-size="15" font-weight="bold">09h00 – 12h00</text>
-    <text x="212" y="260" text-anchor="middle" fill="#4f5c6e" font-family="sans-serif" font-size="12">(Fermeture exceptionnelle)</text>
-  </svg>`;
 }
 
-// Expressive stylized illustrated SVG portraits reacting to 7 moods
 function buildPortraitSvg(npcId, mood = 'neutral') {
   const specs = {
-    camille: {
-      bg1: '#42315a', bg2: '#1f182e',
-      skin: '#f2cbb2', hair: '#4a281d', hairStyle: 'long-wavy',
-      outfit: '#c95e4b', accent: '#f5d284', glasses: false, beard: false
+    benoit: {
+      name: 'Benoît',
+      bgTop: '#473624', bgBot: '#1c1510', rim: '#f5c76b',
+      skin: '#e7b590', skinShade: '#c78f69',
+      hair: '#4d3b31', hairHi: '#786050', hairStyle: 'wavy-short',
+      outfit: '#5a4632', collar: '#e8d8be', scarf: '#b85b35',
+      beard: 'full', glasses: false, hat: 'beret', eyeColor: '#3d2a1d'
     },
-    enzo: {
-      bg1: '#3d3024', bg2: '#1c1614',
-      skin: '#e7b898', hair: '#241b18', hairStyle: 'curly-short',
-      outfit: '#345c4f', accent: '#d9a45b', glasses: false, beard: true
+    claire: {
+      name: 'Claire',
+      bgTop: '#57363a', bgBot: '#1e141c', rim: '#ffd996',
+      skin: '#f4ccb0', skinShade: '#d9a482',
+      hair: '#5a3122', hairHi: '#8c523b', hairStyle: 'messy-bun',
+      outfit: '#ede2d0', collar: '#b85542', scarf: '#d67458',
+      beard: 'none', glasses: false, hat: 'none', eyeColor: '#3c5e4d'
     },
-    nadia: {
-      bg1: '#233b52', bg2: '#141c2c',
-      skin: '#d9a583', hair: '#1d1924', hairStyle: 'bun',
-      outfit: '#354b73', accent: '#8ad4f5', glasses: true, beard: false
+    lucas: {
+      name: 'Lucas',
+      bgTop: '#243a54', bgBot: '#121826', rim: '#8ad4f5',
+      skin: '#e9ba96', skinShade: '#c9936d',
+      hair: '#241c1a', hairHi: '#4a3a35', hairStyle: 'curly-tousled',
+      outfit: '#26384f', collar: '#f2eadc', scarf: '#d9a552',
+      beard: 'stubble', glasses: false, hat: 'none', eyeColor: '#30241e'
     },
-    herve: {
-      bg1: '#3d3629', bg2: '#1c1916',
-      skin: '#ecc2a6', hair: '#c9cdd4', hairStyle: 'short-silver',
-      outfit: '#6b4f3a', accent: '#e3c07d', glasses: true, beard: true
+    mathilde: {
+      name: 'Mathilde',
+      bgTop: '#294842', bgBot: '#131f1e', rim: '#f3d285',
+      skin: '#f0c5a6', skinShade: '#d19d7b',
+      hair: '#78442a', hairHi: '#a86947', hairStyle: 'bob-waves',
+      outfit: '#395d54', collar: '#f4e6cc', scarf: '#d99a4e',
+      beard: 'none', glasses: true, hat: 'none', eyeColor: '#3a4f5e'
+    },
+    henri: {
+      name: 'Henri',
+      bgTop: '#3a2d52', bgBot: '#171324', rim: '#9bd2f7',
+      skin: '#edc2a4', skinShade: '#cb997a',
+      hair: '#cfd3dc', hairHi: '#eef2f7', hairStyle: 'swept-silver',
+      outfit: '#453559', collar: '#e8e2d8', scarf: '#6ea8cf',
+      beard: 'neat', glasses: true, hat: 'none', eyeColor: '#35495c'
     }
   };
-  const s = specs[npcId] || specs.camille;
+  const s = specs[npcId] || specs.claire;
 
-  // Mood expressions (eyebrows, eyes, mouth, aura)
-  const moodMap = {
-    warm:      { aura: '#f5ca73', browL: 'M82 96 Q92 90 102 95', browR: 'M118 95 Q128 90 138 96', mouth: 'M95 138 Q110 151 125 138', blush: 0.35 },
-    amused:    { aura: '#7de6a8', browL: 'M82 93 Q92 86 102 93', browR: 'M118 93 Q128 86 138 93', mouth: 'M92 136 Q110 154 128 136', blush: 0.42 },
-    neutral:   { aura: '#8cb6de', browL: 'M82 97 L102 97', browR: 'M118 97 L138 97', mouth: 'M98 141 Q110 143 122 141', blush: 0.12 },
-    guarded:   { aura: '#b5a2d6', browL: 'M82 95 L103 99', browR: 'M117 99 L138 95', mouth: 'M99 143 L121 142', blush: 0.05 },
-    skeptical: { aura: '#f2be63', browL: 'M82 98 L102 96', browR: 'M118 91 Q128 87 138 94', mouth: 'M98 143 Q112 139 124 142', blush: 0.08 },
-    annoyed:   { aura: '#f27b90', browL: 'M82 92 L104 101', browR: 'M116 101 L138 92', mouth: 'M96 146 Q110 138 124 146', blush: 0.25 },
-    surprised: { aura: '#7ccbf5', browL: 'M82 90 Q92 82 102 90', browR: 'M118 90 Q128 82 138 90', mouth: 'M103 141 A7 7 0 1 0 117 141 A7 7 0 1 0 103 141', blush: 0.2 }
+  // Expressive facial geometry for all 7 moods
+  const moods = {
+    warm: {
+      aura: '#f5ca73',
+      browL: 'M86 118 Q100 109 114 116', browR: 'M136 116 Q150 109 164 118',
+      eyeScaleY: 0.92, pupilDy: 0, lidArc: 0,
+      mouth: 'M103 175 Q125 194 147 175', mouthFill: 'rgba(130,48,54,0.38)',
+      blush: 0.36, sweat: false, sparkle: true
+    },
+    amused: {
+      aura: '#7de6a8',
+      browL: 'M85 113 Q100 102 115 112', browR: 'M135 112 Q150 102 165 113',
+      eyeScaleY: 0.72, pupilDy: -1, lidArc: 1,
+      mouth: 'M98 172 Q125 199 152 172 Q125 184 98 172 Z', mouthFill: '#a8444d',
+      blush: 0.45, sweat: false, sparkle: true
+    },
+    neutral: {
+      aura: '#8cb6de',
+      browL: 'M86 119 Q100 116 114 119', browR: 'M136 119 Q150 116 164 119',
+      eyeScaleY: 1.0, pupilDy: 0, lidArc: 0,
+      mouth: 'M108 179 Q125 183 142 179', mouthFill: 'none',
+      blush: 0.14, sweat: false, sparkle: false
+    },
+    guarded: {
+      aura: '#b5a2d6',
+      browL: 'M86 118 L115 122', browR: 'M135 122 L164 118',
+      eyeScaleY: 0.85, pupilDy: 1, lidArc: 0,
+      mouth: 'M110 182 Q125 180 140 182', mouthFill: 'none',
+      blush: 0.06, sweat: false, sparkle: false
+    },
+    skeptical: {
+      aura: '#f2be63',
+      browL: 'M85 121 Q100 119 115 121', browR: 'M136 114 Q150 104 165 115',
+      eyeScaleY: 0.86, pupilDy: -1, lidArc: 0,
+      mouth: 'M107 182 Q124 176 143 180', mouthFill: 'none',
+      blush: 0.09, sweat: false, sparkle: false
+    },
+    annoyed: {
+      aura: '#f27b90',
+      browL: 'M85 113 L116 124', browR: 'M134 124 L165 113',
+      eyeScaleY: 0.78, pupilDy: 0, lidArc: 0,
+      mouth: 'M105 186 Q125 174 145 186', mouthFill: 'none',
+      blush: 0.28, sweat: false, sparkle: false
+    },
+    surprised: {
+      aura: '#7ccbf5',
+      browL: 'M85 108 Q100 97 115 108', browR: 'M135 108 Q150 97 165 108',
+      eyeScaleY: 1.18, pupilDy: 0, lidArc: 0,
+      mouth: 'M117 180 A8 10 0 1 0 133 180 A8 10 0 1 0 117 180 Z', mouthFill: '#7a2f39',
+      blush: 0.22, sweat: false, sparkle: true
+    }
   };
-  const m = moodMap[mood] || moodMap.neutral;
+  const m = moods[mood] || moods.neutral;
+  const uid = `${npcId}_${mood}`;
 
-  const hairBack = s.hairStyle === 'long-wavy'
-    ? `<path d="M56 96 Q50 175 68 205 L152 205 Q170 175 164 96 Q158 42 110 40 Q62 42 56 96 Z" fill="${s.hair}"/>`
-    : s.hairStyle === 'bun'
-    ? `<circle cx="110" cy="40" r="24" fill="${s.hair}"/><path d="M62 96 Q64 46 110 46 Q156 46 158 96 Z" fill="${s.hair}"/>`
-    : `<path d="M62 95 Q64 44 110 44 Q156 44 158 95 Z" fill="${s.hair}"/>`;
+  // Back hair layer
+  let hairBack = `<path d="M68 122 Q70 52 125 50 Q180 52 182 122 Q178 158 166 174 L84 174 Q72 158 68 122 Z" fill="${s.hair}"/>`;
+  if (s.hairStyle === 'messy-bun') {
+    hairBack = `
+      <circle cx="125" cy="44" r="30" fill="${s.hair}"/>
+      <path d="M104 38 Q125 22 146 38" fill="none" stroke="${s.hairHi}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M66 124 Q68 54 125 54 Q182 54 184 124 Q176 168 166 184 L84 184 Q74 168 66 124 Z" fill="${s.hair}"/>`;
+  } else if (s.hairStyle === 'bob-waves') {
+    hairBack = `<path d="M60 124 Q58 52 125 48 Q192 52 190 124 Q194 186 172 206 L78 206 Q56 186 60 124 Z" fill="${s.hair}"/>`;
+  }
 
-  const hairFront = s.hairStyle === 'curly-short'
-    ? `<path d="M65 88 Q74 54 110 52 Q146 54 155 88 Q144 74 128 76 Q110 68 92 76 Q76 74 65 88 Z" fill="${s.hair}"/>`
-    : s.hairStyle === 'short-silver'
-    ? `<path d="M66 88 Q72 52 110 50 Q148 52 154 88 Q138 72 110 72 Q82 72 66 88 Z" fill="${s.hair}"/>`
-    : `<path d="M64 92 Q78 52 114 54 Q148 56 156 92 Q142 74 118 76 Q90 72 64 92 Z" fill="${s.hair}"/>`;
+  // Front hair / bangs
+  let hairFront = `<path d="M72 114 Q86 64 126 62 Q166 64 178 114 Q162 88 136 90 Q106 84 72 114 Z" fill="${s.hair}"/>`;
+  if (s.hairStyle === 'curly-tousled') {
+    hairFront = `<path d="M70 112 Q78 62 104 60 Q125 50 148 60 Q174 64 180 112 Q162 88 144 96 Q125 82 106 96 Q88 88 70 112 Z" fill="${s.hair}"/>`;
+  } else if (s.hairStyle === 'swept-silver') {
+    hairFront = `<path d="M72 110 Q84 58 128 56 Q172 60 178 110 Q158 84 126 84 Q96 86 72 110 Z" fill="${s.hair}"/>`;
+  }
 
+  // Hat (Benoît's Périgord beret)
+  const hatSvg = s.hat === 'beret'
+    ? `<path d="M62 84 Q74 44 132 42 Q186 44 192 74 Q158 88 114 82 Q82 80 62 84 Z" fill="#2d2622" stroke="#181412" stroke-width="2"/>
+       <path d="M126 42 L130 33" stroke="#2d2622" stroke-width="4" stroke-linecap="round"/>`
+    : '';
+
+  // Beard styles
+  let beardSvg = '';
+  if (s.beard === 'full') {
+    beardSvg = `<path d="M78 156 Q80 202 125 212 Q170 202 172 156 Q154 178 125 180 Q96 178 78 156 Z" fill="${s.hair}" opacity="0.82"/>`;
+  } else if (s.beard === 'neat') {
+    beardSvg = `<path d="M84 164 Q88 198 125 204 Q162 198 166 164 Q148 182 125 184 Q102 182 84 164 Z" fill="${s.hair}" opacity="0.65"/>`;
+  } else if (s.beard === 'stubble') {
+    beardSvg = `<path d="M84 162 Q88 196 125 202 Q162 196 166 162 Q148 178 125 180 Q102 178 84 162 Z" fill="${s.hair}" opacity="0.22"/>`;
+  }
+
+  // Glasses
   const glassesSvg = s.glasses
-    ? `<g stroke="#221e2b" stroke-width="3" fill="rgba(255,255,255,0.12)">
-         <rect x="78" y="102" width="26" height="16" rx="5"/>
-         <rect x="116" y="102" width="26" height="16" rx="5"/>
-         <line x1="104" y1="110" x2="116" y2="110"/>
+    ? `<g stroke="#2a222e" stroke-width="3.2" fill="rgba(255,255,255,0.12)">
+         <rect x="82" y="123" width="36" height="23" rx="8"/>
+         <rect x="132" y="123" width="36" height="23" rx="8"/>
+         <line x1="118" y1="133" x2="132" y2="133"/>
        </g>`
     : '';
 
-  const beardSvg = s.beard
-    ? `<path d="M76 132 Q78 164 110 168 Q142 164 144 132 Q132 148 110 150 Q88 148 76 132 Z" fill="${s.hair}" opacity="0.45"/>`
+  const sparkleSvg = m.sparkle
+    ? `<g fill="${s.rim}" opacity="0.72">
+         <path d="M206 58 L209 66 L217 69 L209 72 L206 80 L203 72 L195 69 L203 66 Z"/>
+       </g>`
     : '';
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 240" preserveAspectRatio="xMidYMid slice">
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 250 310" preserveAspectRatio="xMidYMid slice">
     <defs>
-      <radialGradient id="pbg_${npcId}_${mood}" cx="50%" cy="35%" r="72%">
-        <stop offset="0%" stop-color="${s.bg1}"/><stop offset="100%" stop-color="${s.bg2}"/>
+      <linearGradient id="bg_${uid}" x1="0" y1="0" x2="0.2" y2="1">
+        <stop offset="0%" stop-color="${s.bgTop}"/>
+        <stop offset="100%" stop-color="${s.bgBot}"/>
+      </linearGradient>
+      <radialGradient id="glow_${uid}" cx="50%" cy="38%" r="58%">
+        <stop offset="0%" stop-color="${m.aura}" stop-opacity="0.34"/>
+        <stop offset="100%" stop-color="${m.aura}" stop-opacity="0"/>
       </radialGradient>
+      <linearGradient id="skin_${uid}" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="${s.skin}"/>
+        <stop offset="100%" stop-color="${s.skinShade}"/>
+      </linearGradient>
     </defs>
-    <rect width="220" height="240" fill="url(#pbg_${npcId}_${mood})"/>
-    <circle cx="110" cy="108" r="72" fill="${m.aura}" opacity="0.16"/>
+
+    <!-- Painterly Backdrop & Rim Aura -->
+    <rect width="250" height="310" fill="url(#bg_${uid})"/>
+    <rect width="250" height="310" fill="url(#glow_${uid})"/>
+    <!-- Subtle sunlit stone arch motif behind portrait -->
+    <path d="M24 310 L24 120 A101 101 0 0 1 226 120 L226 310" fill="none" stroke="${s.rim}" stroke-opacity="0.16" stroke-width="5"/>
+
     ${hairBack}
-    <!-- Shoulders / Outfit -->
-    <path d="M32 240 Q42 184 82 178 L138 178 Q178 184 188 240 Z" fill="${s.outfit}"/>
-    <path d="M90 178 L110 202 L130 178 Z" fill="${s.accent}" opacity="0.88"/>
-    <!-- Neck -->
-    <rect x="96" y="154" width="28" height="32" rx="10" fill="${s.skin}"/>
-    <!-- Head -->
-    <ellipse cx="110" cy="112" rx="44" ry="52" fill="${s.skin}"/>
-    <!-- Subtle blush -->
-    <ellipse cx="86" cy="126" rx="10" ry="6" fill="#e87a7a" opacity="${m.blush}"/>
-    <ellipse cx="134" cy="126" rx="10" ry="6" fill="#e87a7a" opacity="${m.blush}"/>
+
+    <!-- Shoulders / Clothing / Scarf -->
+    <path d="M20 310 Q32 232 88 220 L162 220 Q218 232 230 310 Z" fill="${s.outfit}"/>
+    <path d="M88 220 L125 260 L162 220 Z" fill="${s.collar}"/>
+    <path d="M82 224 Q125 256 168 224 Q158 248 125 252 Q92 248 82 224 Z" fill="${s.scarf}" opacity="0.92"/>
+
+    <!-- Neck & Shadow -->
+    <rect x="106" y="192" width="38" height="38" rx="14" fill="${s.skinShade}"/>
+    <ellipse cx="125" cy="204" rx="22" ry="12" fill="#5e3628" opacity="0.22"/>
+
+    <!-- Ears -->
+    <ellipse cx="73" cy="144" rx="9" ry="14" fill="${s.skinShade}"/>
+    <ellipse cx="177" cy="144" rx="9" ry="14" fill="${s.skinShade}"/>
+
+    <!-- Face Shape -->
+    <path d="M74 132 Q74 72 125 72 Q176 72 176 132 Q176 186 125 204 Q74 186 74 132 Z" fill="url(#skin_${uid})"/>
+
+    <!-- Soft Cheek Blush -->
+    <ellipse cx="94" cy="158" rx="15" ry="9" fill="#e87474" opacity="${m.blush}"/>
+    <ellipse cx="156" cy="158" rx="15" ry="9" fill="#e87474" opacity="${m.blush}"/>
+
     ${beardSvg}
     ${hairFront}
-    <!-- Eyes -->
-    <circle cx="91" cy="110" r="4.5" fill="#1d1826"/>
-    <circle cx="129" cy="110" r="4.5" fill="#1d1826"/>
-    <circle cx="92.5" cy="108.5" r="1.4" fill="#ffffff"/>
-    <circle cx="130.5" cy="108.5" r="1.4" fill="#ffffff"/>
+    ${hatSvg}
+
+    <!-- Expressive Eyes -->
+    <g transform="translate(100, 136) scale(1, ${m.eyeScaleY})">
+      <ellipse cx="0" cy="0" rx="11" ry="8" fill="#fbf7f2"/>
+      <circle cx="0" cy="${m.pupilDy}" r="5.6" fill="${s.eyeColor}"/>
+      <circle cx="0" cy="${m.pupilDy}" r="2.8" fill="#141019"/>
+      <circle cx="2.5" cy="${m.pupilDy - 2.4}" r="1.9" fill="#ffffff"/>
+      <path d="M-12 -1 Q0 -10 12 -1" fill="none" stroke="#291b18" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+    <g transform="translate(150, 136) scale(1, ${m.eyeScaleY})">
+      <ellipse cx="0" cy="0" rx="11" ry="8" fill="#fbf7f2"/>
+      <circle cx="0" cy="${m.pupilDy}" r="5.6" fill="${s.eyeColor}"/>
+      <circle cx="0" cy="${m.pupilDy}" r="2.8" fill="#141019"/>
+      <circle cx="2.5" cy="${m.pupilDy - 2.4}" r="1.9" fill="#ffffff"/>
+      <path d="M-12 -1 Q0 -10 12 -1" fill="none" stroke="#291b18" stroke-width="2.6" stroke-linecap="round"/>
+    </g>
+
     <!-- Eyebrows -->
-    <path d="${m.browL}" fill="none" stroke="#2c1d18" stroke-width="3.2" stroke-linecap="round"/>
-    <path d="${m.browR}" fill="none" stroke="#2c1d18" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="${m.browL}" fill="none" stroke="${s.hair}" stroke-width="4.2" stroke-linecap="round"/>
+    <path d="${m.browR}" fill="none" stroke="${s.hair}" stroke-width="4.2" stroke-linecap="round"/>
+
     <!-- Nose -->
-    <path d="M110 112 L107 125 L113 126" fill="none" stroke="#b88468" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M125 134 L120 156 Q125 161 131 156" fill="none" stroke="#a66f52" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+
     <!-- Mouth -->
-    <path d="${m.mouth}" fill="none" stroke="#6e3636" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="${m.mouth}" fill="${m.mouthFill}" stroke="#75343b" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+
     ${glassesSvg}
+    ${sparkleSvg}
+
+    <!-- Subtle Warm Vignette Frame -->
+    <rect x="0" y="258" width="250" height="52" fill="url(#bg_${uid})" opacity="0.28"/>
   </svg>`;
 }

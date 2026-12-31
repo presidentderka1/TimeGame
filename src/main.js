@@ -1,4 +1,4 @@
-// Contretemps — Main Application Controller (Profiles, HUD, Modals, Safe Keyboard, Error Log, Calibration)
+// Contretemps — Walkable Monpazier 2.5D Main Controller
 
 import {
   getActiveProfileId,
@@ -12,9 +12,6 @@ import {
   rewindToBookmark,
   getTierInfo,
   computeFrenchProfile,
-  sleepAndLockPrologue,
-  hasItem,
-  hasMemory,
   recordError,
   getErrorLog,
   clearErrorLog
@@ -35,24 +32,17 @@ import {
   runApiDiagnostics
 } from './api.js';
 import { AudioManager } from './audio.js';
-import { formatClock, getTimeBandLabelFr } from './clock.js';
-import {
-  renderTappableFrench,
-  resolveTokenDefinition,
-  flagWord
-} from './vocab.js';
+import { formatClock, getTimeBand, getTimeBandLabelFr } from './clock.js';
+import { renderTappableFrench, resolveTokenDefinition, flagWord } from './vocab.js';
 import { DialogueController } from './dialogue.js';
-import {
-  renderLocationStage,
-  computeObjectiveWhisper,
-  getLocationById
-} from './world.js';
+import { MonpazierWorldEngine, getZoneAt } from './world_canvas.js';
 import { renderMapModal } from './map.js';
 import { renderTimelineModal, playRewindAnimation } from './timeline.js';
 
 let worldData = null;
 let scenesData = null;
 let state = null;
+let worldEngine = null;
 let selectedSlotId = getActiveProfileId();
 let currentVocabLookupTerm = '';
 
@@ -66,7 +56,8 @@ const dialogue = new DialogueController({
   onOpenJournal: () => openJournalModal(),
   onSceneFinished: () => {
     refreshHud();
-    renderCurrentScene();
+    if (worldEngine) worldEngine.syncSchedules(false);
+    audio.startAmbient(getTimeBand(state.day.clockMinutes));
   },
   onHudRefresh: () => refreshHud(),
   onToast: (msg, kind) => showToast(msg, kind)
@@ -75,26 +66,17 @@ const dialogue = new DialogueController({
 audio.onPreloadProgress = (ready, total, isDevice) => {
   const el = document.getElementById('hud-preload-status');
   if (!el) return;
-  if (isDevice) {
-    el.textContent = '🔊 Voix locale prête';
-  } else if (!total) {
-    el.textContent = '🔊 Audio prêt';
-  } else if (ready < total) {
-    el.textContent = `⏳ Voix ${ready}/${total}…`;
-  } else {
-    el.textContent = `🔊 Voix ${ready}/${total} prêtes`;
-  }
+  if (isDevice) el.textContent = '🔊 Voix locale prête';
+  else if (!total) el.textContent = '🔊 Audio prêt';
+  else if (ready < total) el.textContent = `⏳ Voix ${ready}/${total}…`;
+  else el.textContent = `🔊 Voix ${ready}/${total} prêtes`;
 };
-
 audio.onQuotaChanged = () => refreshQuotaUi();
 
-// ==================== TOASTS & ESCAPING ====================
 function escapeHtml(str) {
   return String(str || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function showToast(message, kind = 'default') {
@@ -104,12 +86,20 @@ function showToast(message, kind = 'default') {
   el.className = `toast ${kind === 'good' ? 'toast-good' : kind === 'memory' ? 'toast-memory' : ''}`;
   el.textContent = message;
   container.appendChild(el);
-  setTimeout(() => el.remove(), 3600);
+  setTimeout(() => el.remove(), 3800);
+}
+
+function isAnyModalOpen() {
+  if (dialogue.active) return true;
+  const modals = document.querySelectorAll('.modal-backdrop');
+  for (const m of modals) {
+    if (!m.classList.contains('hidden')) return true;
+  }
+  return false;
 }
 
 // ==================== BOOT ====================
 async function boot() {
-  // Flush any early boot errors into persistent log
   if (Array.isArray(window.__TIMEGAME_EARLY_ERRORS__)) {
     window.__TIMEGAME_EARLY_ERRORS__.forEach((e) => recordError(e.msg, 'boot'));
     window.__TIMEGAME_EARLY_ERRORS__ = [];
@@ -119,13 +109,12 @@ async function boot() {
     recordError((e.reason && e.reason.message) || String(e.reason || 'Promesse rejetée'), 'async');
   });
 
-  // Load modular Prologue JSON data
   const [wRes, sRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=1'),
-    fetch('./data/prologue/scenes.json?v=1')
+    fetch('./data/monpazier/world.json?v=2'),
+    fetch('./data/monpazier/scenes.json?v=2')
   ]);
   if (!wRes.ok || !sRes.ok) {
-    throw new Error('Impossible de charger les fichiers de données du Prologue.');
+    throw new Error('Impossible de charger les données de Monpazier.');
   }
   worldData = await wRes.json();
   scenesData = await sRes.json();
@@ -141,17 +130,12 @@ function renderProfileSlots() {
   const list = document.getElementById('profile-slots-list');
   if (!list) return;
   list.innerHTML = '';
-  const profiles = listAllProfiles();
-
-  profiles.forEach((p) => {
+  listAllProfiles().forEach((p) => {
     const btn = document.createElement('button');
     btn.className = `profile-slot ${p.profileId === selectedSlotId ? 'selected' : ''}`;
     const statusStr = !p.initialized
       ? 'Emplacement vide'
-      : p.completedPrologue
-      ? `✅ Prologue terminé · ${p.linguisticXp} XP`
-      : `⏳ Prologue · ${formatClock(p.clockMinutes)} · ${p.linguisticXp} XP`;
-
+      : `⏳ Monpazier · ${formatClock(p.clockMinutes)} · ${p.linguisticXp} XP`;
     btn.innerHTML = `
       <div>
         <div class="profile-slot-name">Profil ${p.slotNumber} — ${p.initialized ? escapeHtml(p.displayName) : 'Nouveau voyageur'}</div>
@@ -180,6 +164,17 @@ function openSetupModal() {
   nameIn?.focus();
 }
 
+function resolveNpcScene(npcId) {
+  const map = {
+    benoit: 'benoit_market',
+    claire: 'claire_boulangerie',
+    lucas: 'lucas_cafe',
+    mathilde: 'mathilde_market',
+    henri: 'henri_concert'
+  };
+  return scenesData[map[npcId]] || null;
+}
+
 function enterGameWithCurrentSlot() {
   audio.unlock();
   state = loadProfile(selectedSlotId);
@@ -187,205 +182,158 @@ function enterGameWithCurrentSlot() {
     openSetupModal();
     return;
   }
-  if (!state.bookmarks.length && !state.chapterCompleted.prologue) {
-    createBookmark(state, "Réveil à l'appartement (Début du jour)", true);
+  if (!state.bookmarks.length) {
+    createBookmark(state, 'Arrivée Place des Cornières (Mercredi matin)', true);
   }
   audio.setPlayerNamePronunciation(state.displayName, state.phoneticName);
 
   document.getElementById('title-screen')?.classList.add('hidden');
   document.getElementById('game-shell')?.classList.remove('hidden');
 
+  if (!worldEngine) {
+    worldEngine = new MonpazierWorldEngine({
+      canvas: document.getElementById('world-canvas'),
+      worldData,
+      getState: () => state,
+      isBlockedByUi: () => isAnyModalOpen(),
+      onTalkNpc: (npc) => {
+        const sc = resolveNpcScene(npc.id);
+        if (sc) dialogue.startScene(sc);
+      },
+      onEavesdrop: (ev) => dialogue.startEavesdrop(ev),
+      onHotspot: (hs) => handleHotspot(hs),
+      onZoneChanged: (zone) => {
+        const locEl = document.getElementById('hud-location-name');
+        const descEl = document.getElementById('objective-text');
+        if (locEl) locEl.textContent = zone.shortName;
+        if (descEl) descEl.textContent = `${zone.name} — ${zone.desc}`;
+      },
+      onProximityChanged: (prompt) => updateProximityButton(prompt)
+    });
+  }
+
+  worldEngine.resize();
+  worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+  worldEngine.syncSchedules(true);
+  worldEngine.start();
+
+  audio.startAmbient(getTimeBand(state.day.clockMinutes));
+  preloadCastOpeningLines();
   syncSettingsUi();
   refreshHud();
-  renderCurrentScene();
 }
 
-// ==================== HUD & SCENE RENDERING ====================
-function refreshHud() {
-  if (!state || !worldData) return;
-  const loc = getLocationById(worldData, state.day.locationId);
-  const tierInfo = getTierInfo(state.linguisticXp);
-
-  const clockEl = document.getElementById('hud-clock');
-  const bandEl = document.getElementById('hud-clock-state');
-  const locEl = document.getElementById('hud-location-name');
-  const streakEl = document.getElementById('hud-streak-pill');
-  const tierEl = document.getElementById('hud-tier-pill');
-
-  if (clockEl) clockEl.textContent = formatClock(state.day.clockMinutes);
-  if (bandEl) bandEl.textContent = getTimeBandLabelFr(state.day.clockMinutes);
-  if (locEl) locEl.textContent = loc.shortName;
-  if (streakEl) streakEl.textContent = `🎧 ×${state.listenStreak || 0}`;
-  if (tierEl) tierEl.textContent = `Nv. ${tierInfo.tier}`;
-
-  const obj = computeObjectiveWhisper(state);
-  const objTxt = document.getElementById('objective-text');
-  const rewindBtn = document.getElementById('btn-rewind-hint');
-  const chronoBtn = document.getElementById('btn-hud-timeline');
-  if (objTxt) objTxt.textContent = obj.text;
-  if (rewindBtn) rewindBtn.classList.toggle('hidden', !obj.pulseWatch);
-  if (chronoBtn) chronoBtn.classList.toggle('pulse-glow', obj.pulseWatch);
+function preloadCastOpeningLines() {
+  if (!worldData || !scenesData || !state) return;
+  const items = [];
+  for (const npc of Object.values(worldData.npcs)) {
+    const sc = resolveNpcScene(npc.id);
+    const first = sc?.nodes?.[sc.startNode]?.text;
+    if (first) {
+      items.push({
+        text: first.replace(/\{PLAYER\}/g, state.displayName || 'Voyageur'),
+        voiceName: npc.voiceName,
+        gender: npc.gender
+      });
+    }
+  }
+  audio.preloadLines(items);
 }
 
-function renderCurrentScene() {
-  if (!state || !worldData) return;
-  renderLocationStage({
-    worldData,
-    scenesData,
-    state,
-    audio,
-    onTalkNpc: (scene) => dialogue.startScene(scene),
-    onEavesdrop: (ev) => dialogue.startEavesdrop(ev),
-    onHotspot: (hs) => handleHotspot(hs)
-  });
+function updateProximityButton(prompt) {
+  const pill = document.getElementById('btn-proximity-interact');
+  if (!pill) return;
+  if (!prompt) {
+    pill.classList.add('hidden');
+  } else {
+    pill.textContent = `[E] ${prompt.label}`;
+    pill.classList.remove('hidden');
+  }
 }
 
 function handleHotspot(hs) {
   audio.playSfx('tap');
-  if (hs.action === 'inspect_suitcase') {
-    const items = state.day.inventory.map((i) => `${i.icon} ${i.name}`).join(', ');
-    showToast(`🧳 Dans ta valise : ${items}`);
-  } else if (hs.action === 'inspect_cafe_board') {
-    showToast('📋 Ardoise : Espresso 2€, Allongé 2,50€, Noisette 2,40€, Croissant chaud 1,50€.');
-  } else if (hs.action === 'inspect_shop_sign') {
-    showToast('🪧 Vitrine : « Mardi : fermeture exceptionnelle à 12h00 pile (dentiste). »');
+  if (hs.action === 'wait30') {
+    advanceClockMinutes(30);
   } else if (hs.action === 'sleep') {
-    openSleepModal();
+    openGiteReportModal();
+  } else if (hs.toast) {
+    showToast(hs.toast);
   }
 }
 
-function travelToLocation(locId, minutesCost) {
-  closeModal('modal-map');
-  state.day.locationId = locId;
-  state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + minutesCost);
-  const loc = getLocationById(worldData, locId);
-  createBookmark(state, `Arrivée · ${loc.shortName}`);
-  saveProfile(state);
-  audio.playSfx('tap');
-  refreshHud();
-  renderCurrentScene();
-}
-
-function waitMinutes(mins) {
+function advanceClockMinutes(mins) {
   if (!state) return;
   state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + mins);
   saveProfile(state);
   audio.playSfx('tap');
-  showToast(`⏳ Tu prends ${mins} minutes tranquilles (${formatClock(state.day.clockMinutes)}).`);
+  audio.startAmbient(getTimeBand(state.day.clockMinutes));
+  if (worldEngine) worldEngine.syncSchedules(false);
   refreshHud();
-  renderCurrentScene();
+  showToast(`⏳ ${formatClock(state.day.clockMinutes)} (${getTimeBandLabelFr(state.day.clockMinutes)}) — observe les habitants se déplacer sur la place !`);
 }
 
-// ==================== SLEEP LOCK-IN & CALIBRATION REPORT ====================
-function openSleepModal() {
+function jumpTimeBand(targetMinutes, label) {
+  if (!state) return;
+  state.day.clockMinutes = targetMinutes;
+  createBookmark(state, `${label} · ${getZoneAt(worldData, state.day.heroX, state.day.heroY).shortName}`);
+  saveProfile(state);
+  audio.playSfx('tap');
+  audio.startAmbient(getTimeBand(targetMinutes));
+  if (worldEngine) worldEngine.syncSchedules(false);
+  refreshHud();
+  showToast(`☀️ Horloge réglée sur ${formatClock(targetMinutes)} (${label})`, 'memory');
+}
+
+function refreshHud() {
+  if (!state || !worldData) return;
+  const tierInfo = getTierInfo(state.linguisticXp);
+  const clockEl = document.getElementById('hud-clock');
+  const bandEl = document.getElementById('hud-clock-state');
+  const streakEl = document.getElementById('hud-streak-pill');
+  const tierEl = document.getElementById('hud-tier-pill');
+  const locEl = document.getElementById('hud-location-name');
+
+  if (clockEl) clockEl.textContent = formatClock(state.day.clockMinutes);
+  if (bandEl) bandEl.textContent = getTimeBandLabelFr(state.day.clockMinutes);
+  if (streakEl) streakEl.textContent = `🎧 ×${state.listenStreak || 0}`;
+  if (tierEl) tierEl.textContent = `Nv. ${tierInfo.tier}`;
+  const z = getZoneAt(worldData, state.day.heroX || 1152, state.day.heroY || 768);
+  if (locEl && z) locEl.textContent = z.shortName;
+}
+
+// ==================== GÎTE / CALIBRATION MODAL ====================
+function openGiteReportModal() {
   const titleEl = document.getElementById('sleep-modal-title');
   const bodyEl = document.getElementById('sleep-modal-body');
   if (!titleEl || !bodyEl) return;
+  const profile = computeFrenchProfile(state);
 
-  const ready = Boolean(state.day.dayFlags.readyToSleep) ||
-    (hasItem(state, 'dossier_adaptateur') && hasItem(state, 'carnet_dordogne'));
-
-  if (!ready && !state.chapterCompleted.prologue) {
-    titleEl.textContent = '🌙 Pas encore l\'heure de dormir';
-    const missing = [];
-    if (!hasItem(state, 'dossier_adaptateur')) missing.push('📁 Ton dossier de location & l\'adaptateur (chez Nadia avant 12h00)');
-    if (!hasItem(state, 'carnet_dordogne')) missing.push('📓 Le carnet de Dordogne de Camille');
-    bodyEl.innerHTML = `
-      <p class="modal-intro">Tu ne peux pas encore fermer l'œil avant d'avoir terminé tes préparatifs pour la France !</p>
-      <div class="memory-card">
-        <div class="memory-card-title">Il te manque encore :</div>
-        <div class="memory-card-body">${missing.map((m) => `• ${escapeHtml(m)}`).join('<br>')}</div>
-      </div>
-      <div class="modal-actions-end">
-        <button class="btn-primary" id="btn-sleep-not-yet">D'accord, je m'en occupe</button>
-      </div>
-    `;
-    bodyEl.querySelector('#btn-sleep-not-yet')?.addEventListener('click', () => closeModal('modal-sleep'));
-    openModal('modal-sleep');
-    return;
-  }
-
-  if (state.chapterCompleted.prologue) {
-    renderCalibrationReportInSleepModal(computeFrenchProfile(state));
-    openModal('modal-sleep');
-    return;
-  }
-
-  titleEl.textContent = '🌙 Aller dormir — Verrouiller la journée';
-  bodyEl.innerHTML = `
-    <div class="timeline-rule-banner">
-      <strong>Règle absolue du temps :</strong> Une fois que tu t'endors, cette journée est <strong>verrouillée à jamais</strong>. Tu ne pourras plus jamais rembobiner avant ton réveil de demain en France.
-    </div>
-    <p class="modal-intro">Ta valise est prête : Passeport, Dossier de location &amp; Adaptateur, et le Carnet de la Dordogne de Camille. Prêt à t'endormir et découvrir ton <strong>Profil de français</strong> ?</p>
-    <div class="modal-actions-end">
-      <button class="btn-secondary" id="btn-sleep-cancel">Pas encore</button>
-      <button class="btn-primary" id="btn-sleep-confirm">🌙 Dormir et verrouiller</button>
-    </div>
-  `;
-  bodyEl.querySelector('#btn-sleep-cancel')?.addEventListener('click', () => closeModal('modal-sleep'));
-  bodyEl.querySelector('#btn-sleep-confirm')?.addEventListener('click', () => {
-    const profile = sleepAndLockPrologue(state);
-    // Apply recommended speaking rate & pace automatically (still editable in Settings)
-    setSpeakingRate(profile.recommendedRate);
-    state.pace = profile.recommendedPace;
-    saveProfile(state);
-    syncSettingsUi();
-    audio.playSfx('memory');
-    renderCalibrationReportInSleepModal(profile);
-    refreshHud();
-  });
-  openModal('modal-sleep');
-}
-
-function renderCalibrationReportInSleepModal(profile) {
-  const titleEl = document.getElementById('sleep-modal-title');
-  const bodyEl = document.getElementById('sleep-modal-body');
-  if (titleEl) titleEl.textContent = '✈️ Prologue terminé · En route pour Monpazier !';
-  if (!bodyEl) return;
-
+  titleEl.textContent = '🏠 Ton Gîte à Monpazier · Bilan de balade';
   bodyEl.innerHTML = `
     <div class="profile-report">
       <div class="report-hero">
-        <div style="font-size:0.78rem;color:#ebc06c;font-weight:700;text-transform:uppercase;">Profil de français calibré</div>
+        <div style="font-size:0.76rem;color:#ebc06c;font-weight:700;text-transform:uppercase;">Estimation actuelle du français</div>
         <div class="report-level">${escapeHtml(profile.cefr)}</div>
-        <p style="margin:6px 0 0;font-size:0.88rem;line-height:1.48;">${escapeHtml(profile.summaryFr)}</p>
+        <p style="margin:6px 0 0;font-size:0.88rem;line-height:1.45;">${escapeHtml(profile.summaryFr)}</p>
       </div>
       <div class="report-stats-grid">
         <div class="stat-tile"><div class="stat-tile-val">${profile.audioPct}%</div><div class="stat-tile-lbl">Réponses à l'oreille</div></div>
         <div class="stat-tile"><div class="stat-tile-val">${profile.nuancePct}%</div><div class="stat-tile-lbl">Instinct de nuance</div></div>
         <div class="stat-tile"><div class="stat-tile-val">${state.rewindCount || 0}</div><div class="stat-tile-lbl">Retours en arrière</div></div>
-        <div class="stat-tile"><div class="stat-tile-val">${profile.recommendedRate.toFixed(2)}x</div><div class="stat-tile-lbl">Vitesse vocale idéale</div></div>
+        <div class="stat-tile"><div class="stat-tile-val">${state.memoryNotes.length}</div><div class="stat-tile-lbl">Notes de mémoire</div></div>
       </div>
-      <div class="memory-card">
-        <div class="memory-card-title">🌅 Prochaine étape : Chapitre 1 — Mercredi à Monpazier</div>
-        <div class="memory-card-body">Le marché aux champignons sous la halle de la Place des Cornières, la petite boulangerie de la rue Saint-Jacques, une vingtaine d'habitants sur leurs rails du mercredi et le concert du soir à l'Église Saint-Dominique t'attendent dans le prochain jalon !</div>
-      </div>
+      <p class="modal-intro">Ce test de Monpazier te sert à tester le déplacement libre, les arcades, les portraits expressifs et les horaires. Quand le feeling te plaît, on déploiera toute la bastide et le vrai Chapitre 1 !</p>
       <div class="modal-actions-end">
-        <button class="btn-secondary" id="btn-prologue-replay">🔄 Rejouer le Prologue</button>
-        <button class="btn-primary" id="btn-prologue-close">Continuer l'exploration</button>
+        <button class="btn-primary" id="btn-gite-close">Retourner sur la place</button>
       </div>
     </div>
   `;
-
-  bodyEl.querySelector('#btn-prologue-close')?.addEventListener('click', () => closeModal('modal-sleep'));
-  bodyEl.querySelector('#btn-prologue-replay')?.addEventListener('click', () => {
-    const keepName = state.displayName;
-    const keepPhon = state.phoneticName;
-    const keepPace = state.pace;
-    const fresh = createDefaultSave(state.profileId, keepName, keepPhon, keepPace);
-    fresh.flaggedVocab = state.flaggedVocab;
-    fresh.linguisticXp = state.linguisticXp;
-    state = fresh;
-    createBookmark(state, "Réveil à l'appartement (Début du jour)", true);
-    saveProfile(state);
-    closeModal('modal-sleep');
-    refreshHud();
-    renderCurrentScene();
-    showToast('🔄 Prologue relancé (ton vocabulaire et ton XP ont été conservés !)', 'good');
-  });
+  bodyEl.querySelector('#btn-gite-close')?.addEventListener('click', () => closeModal('modal-sleep'));
+  openModal('modal-sleep');
 }
 
-// ==================== VOCAB POPOVER (z-index: 130, ABOVE JOURNAL) ====================
+// ==================== VOCAB POPOVER (z-index: 130) ====================
 async function openVocabModal({ surface, key, sentenceFr, turnGlossary }) {
   currentVocabLookupTerm = surface;
   const titleEl = document.getElementById('vocab-word-title');
@@ -401,7 +349,6 @@ async function openVocabModal({ surface, key, sentenceFr, turnGlossary }) {
   if (meaningEl) meaningEl.textContent = 'Recherche en contexte…';
   if (noteEl) noteEl.textContent = '';
   if (masteryEl) masteryEl.textContent = '';
-
   openModal('modal-vocab');
 
   const def = await resolveTokenDefinition({ surface, key, sentenceFr, turnGlossary });
@@ -421,14 +368,13 @@ async function openVocabModal({ surface, key, sentenceFr, turnGlossary }) {
   }
 }
 
-// ==================== JOURNAL MODAL (NEWEST-FIRST + VOCAB + PROFILE) ====================
+// ==================== JOURNAL MODAL ====================
 function openJournalModal() {
   if (!state) return;
   const histEl = document.getElementById('journal-history-list');
   const vocabEl = document.getElementById('journal-vocab-list');
   const profEl = document.getElementById('journal-profile-content');
 
-  // 1. Newest-first Dialogue History (scrollTop = 0)
   if (histEl) {
     histEl.innerHTML = '';
     if (!state.dialogueLog.length) {
@@ -440,29 +386,18 @@ function openJournalModal() {
         const head = document.createElement('div');
         head.className = 'journal-entry-head';
         head.innerHTML = `<span><strong>${escapeHtml(entry.speaker)}</strong> · ${entry.time}${entry.isEavesdrop ? ' · 👂 Écoute' : ''}</span>`;
-
         const replayBtn = document.createElement('button');
         replayBtn.className = 'btn-mini';
         replayBtn.textContent = '🔊';
-        replayBtn.title = 'Réécouter cette réplique';
         replayBtn.addEventListener('click', () => {
           const npc = entry.npcId ? worldData.npcs[entry.npcId] : null;
-          audio.speak({
-            text: entry.text,
-            voiceName: npc?.voiceName || 'fr-FR-Chirp3-HD-Charon',
-            gender: npc?.gender || 'MALE'
-          });
+          audio.speak({ text: entry.text, voiceName: npc?.voiceName || 'fr-FR-Chirp3-HD-Charon', gender: npc?.gender || 'MALE' });
         });
         head.appendChild(replayBtn);
 
         const body = document.createElement('div');
         body.className = 'journal-entry-text';
-        renderTappableFrench(body, entry.text, {
-          state,
-          turnGlossary: [],
-          onWordTap: (info) => openVocabModal(info)
-        });
-
+        renderTappableFrench(body, entry.text, { state, turnGlossary: [], onWordTap: (info) => openVocabModal(info) });
         card.appendChild(head);
         card.appendChild(body);
         histEl.appendChild(card);
@@ -472,7 +407,6 @@ function openJournalModal() {
     if (pane) pane.scrollTop = 0;
   }
 
-  // 2. Tracked Vocabulary (0/3 mastery)
   if (vocabEl) {
     vocabEl.innerHTML = '';
     const words = Object.values(state.flaggedVocab || {});
@@ -494,13 +428,12 @@ function openJournalModal() {
     }
   }
 
-  // 3. Live French Calibration Profile
   if (profEl) {
     const profile = computeFrenchProfile(state);
     const tierInfo = getTierInfo(state.linguisticXp);
     profEl.innerHTML = `
       <div class="report-hero">
-        <div style="font-size:0.75rem;color:#ebc06c;font-weight:700;">ESTIMATION ACTUELLE (PROLOGUE)</div>
+        <div style="font-size:0.75rem;color:#ebc06c;font-weight:700;">PROFIL DE FRANÇAIS</div>
         <div class="report-level">${escapeHtml(profile.cefr)}</div>
         <p style="margin:6px 0 0;font-size:0.86rem;line-height:1.45;">${escapeHtml(profile.summaryFr)}</p>
       </div>
@@ -512,11 +445,9 @@ function openJournalModal() {
       </div>
     `;
   }
-
   openModal('modal-journal');
 }
 
-// ==================== BAG MODAL ====================
 function openBagModal() {
   const list = document.getElementById('bag-items-list');
   if (!list || !state) return;
@@ -533,7 +464,7 @@ function openBagModal() {
   openModal('modal-bag');
 }
 
-// ==================== SETTINGS & QUOTA & ERROR LOG ====================
+// ==================== SETTINGS, QUOTA & ERROR LOG ====================
 function syncSettingsUi() {
   const gIn = document.getElementById('set-gemini-key');
   const tIn = document.getElementById('set-tts-key');
@@ -574,61 +505,65 @@ function refreshErrorLogUi() {
   const el = document.getElementById('error-log-list');
   if (!el) return;
   const list = getErrorLog();
-  if (!list.length) {
-    el.textContent = 'Aucune erreur enregistrée.';
-    return;
-  }
-  el.textContent = list.map((e) => `[${e.ts}] (${e.source}) ${e.msg}`).join('\n');
+  el.textContent = list.length ? list.map((e) => `[${e.ts}] (${e.source}) ${e.msg}`).join('\n') : 'Aucune erreur enregistrée.';
 }
 
-// ==================== MODAL HELPERS ====================
-function openModal(id) {
-  document.getElementById(id)?.classList.remove('hidden');
-}
-function closeModal(id) {
-  document.getElementById(id)?.classList.add('hidden');
-}
+function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
 
-// ==================== EVENT BINDING (WITH SAFE KEYBOARD HANDLING!) ====================
+// ==================== GLOBAL UI BINDING ====================
 function bindGlobalUi() {
-  // Error banner
-  document.getElementById('btn-error-dismiss')?.addEventListener('click', () => {
-    document.getElementById('error-banner')?.classList.add('hidden');
-  });
-  document.getElementById('btn-error-open-log')?.addEventListener('click', () => {
-    refreshErrorLogUi();
-    openModal('modal-settings');
-  });
+  document.getElementById('btn-error-dismiss')?.addEventListener('click', () => document.getElementById('error-banner')?.classList.add('hidden'));
+  document.getElementById('btn-error-open-log')?.addEventListener('click', () => { refreshErrorLogUi(); openModal('modal-settings'); });
 
-  // Title screen
   document.getElementById('btn-start-game')?.addEventListener('click', () => enterGameWithCurrentSlot());
   document.getElementById('btn-new-profile-setup')?.addEventListener('click', () => openSetupModal());
-  document.getElementById('btn-title-settings')?.addEventListener('click', () => {
-    syncSettingsUi();
-    refreshErrorLogUi();
-    openModal('modal-settings');
-  });
+  document.getElementById('btn-title-settings')?.addEventListener('click', () => { syncSettingsUi(); refreshErrorLogUi(); openModal('modal-settings'); });
 
-  // Setup confirmation
   document.getElementById('btn-setup-confirm')?.addEventListener('click', () => {
     const name = (document.getElementById('setup-name')?.value || '').trim();
     const phonetic = (document.getElementById('setup-phonetic')?.value || '').trim();
     const pace = document.getElementById('setup-pace')?.value || 'normal';
-    if (!name) {
-      showToast('Entre un prénom pour ton personnage !');
-      return;
-    }
+    if (!name) { showToast('Entre un prénom pour ton personnage !'); return; }
     const fresh = createDefaultSave(selectedSlotId, name, phonetic, pace);
-    createBookmark(fresh, "Réveil à l'appartement (Début du jour)", true);
+    createBookmark(fresh, 'Arrivée Place des Cornières (Mercredi matin)', true);
     saveProfile(fresh);
     closeModal('modal-setup');
     renderProfileSlots();
     enterGameWithCurrentSlot();
   });
 
-  // HUD buttons
+  // Floating proximity interact button
+  document.getElementById('btn-proximity-interact')?.addEventListener('click', () => {
+    if (worldEngine) worldEngine.triggerNearestPrompt();
+  });
+
+  // Canvas overlay controls: Zoom & Time-of-Day Test Bar
+  document.getElementById('btn-zoom-in')?.addEventListener('click', () => worldEngine?.adjustZoom(0.14));
+  document.getElementById('btn-zoom-out')?.addEventListener('click', () => worldEngine?.adjustZoom(-0.14));
+  document.getElementById('btn-wait-30')?.addEventListener('click', () => advanceClockMinutes(30));
+  document.getElementById('btn-time-morning')?.addEventListener('click', () => jumpTimeBand(580, 'Matin au marché'));
+  document.getElementById('btn-time-afternoon')?.addEventListener('click', () => jumpTimeBand(840, 'Après-midi en terrasse'));
+  document.getElementById('btn-time-sunset')?.addEventListener('click', () => jumpTimeBand(1110, 'Heure dorée'));
+  document.getElementById('btn-time-night')?.addEventListener('click', () => jumpTimeBand(1230, 'Soirée concert'));
+
+  // HUD Modals
   document.getElementById('btn-hud-map')?.addEventListener('click', () => {
-    renderMapModal({ worldData, state, onTravel: (id, mins) => travelToLocation(id, mins) });
+    renderMapModal({
+      worldData,
+      state,
+      onWalkToZone: (z) => {
+        closeModal('modal-map');
+        worldEngine?.walkToPoint(z.spawn.x, z.spawn.y);
+      },
+      onJumpToZone: (z) => {
+        closeModal('modal-map');
+        worldEngine?.teleportHero(z.spawn.x, z.spawn.y, true);
+        state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + 2);
+        saveProfile(state);
+        refreshHud();
+      }
+    });
     openModal('modal-map');
   });
 
@@ -641,9 +576,13 @@ function bindGlobalUi() {
         audio.playSfx('rewind');
         playRewindAnimation(bm.clockMinutes, bm.label, () => {
           rewindToBookmark(state, bm.id);
+          if (worldEngine) {
+            worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+            worldEngine.syncSchedules(true);
+          }
+          audio.startAmbient(getTimeBand(state.day.clockMinutes));
           refreshHud();
-          renderCurrentScene();
-          showToast(`⏪ Revenu à ${bm.timeLabel} — ton Carnet de mémoire est intact !`, 'memory');
+          showToast(`⏪ Revenu à ${bm.timeLabel} — toute la place est revenue en arrière !`, 'memory');
         });
       }
     });
@@ -651,32 +590,15 @@ function bindGlobalUi() {
   };
   document.getElementById('btn-hud-watch')?.addEventListener('click', openChrono);
   document.getElementById('btn-hud-timeline')?.addEventListener('click', openChrono);
-  document.getElementById('btn-rewind-hint')?.addEventListener('click', openChrono);
-
   document.getElementById('btn-hud-bag')?.addEventListener('click', () => openBagModal());
   document.getElementById('btn-hud-journal')?.addEventListener('click', () => openJournalModal());
-  document.getElementById('btn-hud-settings')?.addEventListener('click', () => {
-    syncSettingsUi();
-    refreshErrorLogUi();
-    openModal('modal-settings');
-  });
+  document.getElementById('btn-hud-settings')?.addEventListener('click', () => { syncSettingsUi(); refreshErrorLogUi(); openModal('modal-settings'); });
 
-  // Wait buttons
-  document.getElementById('btn-wait-15')?.addEventListener('click', () => waitMinutes(15));
-  document.getElementById('btn-wait-30')?.addEventListener('click', () => waitMinutes(30));
-
-  // Vocab modal speak button (with isolated word guard!)
   document.getElementById('btn-vocab-speak')?.addEventListener('click', () => {
     if (!currentVocabLookupTerm) return;
-    audio.speak({
-      text: currentVocabLookupTerm,
-      voiceName: 'fr-FR-Chirp3-HD-Aoede',
-      gender: 'FEMALE',
-      isolatedWord: true
-    });
+    audio.speak({ text: currentVocabLookupTerm, voiceName: 'fr-FR-Chirp3-HD-Aoede', gender: 'FEMALE', isolatedWord: true });
   });
 
-  // Generic modal close buttons & tabs
   document.querySelectorAll('.modal-close, [data-close]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const target = btn.getAttribute('data-close');
@@ -691,13 +613,11 @@ function bindGlobalUi() {
       const targetId = tabBtn.getAttribute('data-tab');
       const modal = bar.closest('.modal-panel');
       bar.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b === tabBtn));
-      modal?.querySelectorAll('.tab-pane').forEach((p) => {
-        p.classList.toggle('hidden', p.id !== `tab-${targetId}`);
-      });
+      modal?.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${targetId}`));
     });
   });
 
-  // Settings controls
+  // Settings
   document.getElementById('btn-save-keys')?.addEventListener('click', () => {
     setGeminiKey(document.getElementById('set-gemini-key')?.value || '');
     setCloudTtsKey(document.getElementById('set-tts-key')?.value || '');
@@ -708,10 +628,7 @@ function bindGlobalUi() {
     setGeminiKey(document.getElementById('set-gemini-key')?.value || '');
     setCloudTtsKey(document.getElementById('set-tts-key')?.value || '');
     const out = document.getElementById('api-diag-output');
-    if (out) {
-      out.classList.remove('hidden');
-      out.textContent = '⏳ Diagnostics en cours…';
-    }
+    if (out) { out.classList.remove('hidden'); out.textContent = '⏳ Diagnostics en cours…'; }
     const report = await runApiDiagnostics(audio);
     if (out) out.textContent = report;
     refreshQuotaUi();
@@ -721,37 +638,21 @@ function bindGlobalUi() {
     setVoiceEngine(e.target.value);
     showToast(`🗣️ Moteur vocal : ${e.target.value}`);
   });
-
   document.getElementById('set-speaking-rate')?.addEventListener('input', (e) => {
     const val = parseFloat(e.target.value);
     setSpeakingRate(val);
     const lbl = document.getElementById('set-rate-val');
     if (lbl) lbl.textContent = `${val.toFixed(2)}x`;
   });
-
   document.getElementById('set-bgm-vol')?.addEventListener('input', (e) => {
     const pct = parseInt(e.target.value, 10);
     audio.setBgmVolume(pct / 100);
     const lbl = document.getElementById('set-bgm-val');
     if (lbl) lbl.textContent = `${pct}%`;
   });
-
-  document.getElementById('set-tts-cap-enabled')?.addEventListener('change', (e) => {
-    setCloudTtsCapEnabled(e.target.checked);
-  });
-
-  document.getElementById('btn-reset-quota')?.addEventListener('click', () => {
-    resetCloudTtsQuota();
-    refreshQuotaUi();
-    showToast('Compteur mensuel Cloud TTS remis à zéro.');
-  });
-
-  document.getElementById('set-pace')?.addEventListener('change', (e) => {
-    if (!state) return;
-    state.pace = e.target.value;
-    saveProfile(state);
-  });
-
+  document.getElementById('set-tts-cap-enabled')?.addEventListener('change', (e) => setCloudTtsCapEnabled(e.target.checked));
+  document.getElementById('btn-reset-quota')?.addEventListener('click', () => { resetCloudTtsQuota(); refreshQuotaUi(); showToast('Compteur Cloud TTS remis à zéro.'); });
+  document.getElementById('set-pace')?.addEventListener('change', (e) => { if (!state) return; state.pace = e.target.value; saveProfile(state); });
   document.getElementById('set-player-phonetic')?.addEventListener('change', (e) => {
     if (!state) return;
     state.phoneticName = (e.target.value || '').trim();
@@ -760,7 +661,6 @@ function bindGlobalUi() {
     showToast('Prononciation TTS mise à jour.');
   });
 
-  // JSON Save Export / Import (using hydrateSave!)
   document.getElementById('btn-export-save')?.addEventListener('click', () => {
     const target = state || loadProfile(selectedSlotId);
     const blob = new Blob([JSON.stringify(target, null, 2)], { type: 'application/json' });
@@ -778,14 +678,16 @@ function bindGlobalUi() {
     const file = e.target.files?.[0];
     if (!file) return;
     try {
-      const parsed = JSON.parse(await file.text());
-      state = hydrateSave(parsed, selectedSlotId);
+      state = hydrateSave(JSON.parse(await file.text()), selectedSlotId);
       saveProfile(state);
       audio.setPlayerNamePronunciation(state.displayName, state.phoneticName);
+      if (worldEngine) {
+        worldEngine.teleportHero(state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+        worldEngine.syncSchedules(true);
+      }
       renderProfileSlots();
       refreshHud();
-      renderCurrentScene();
-      showToast('⬆️ Sauvegarde importée avec succès !', 'good');
+      showToast('⬆️ Sauvegarde importée !', 'good');
     } catch (err) {
       recordError(`Import JSON: ${err.message}`, 'save');
       showToast('❌ Fichier JSON invalide.');
@@ -797,21 +699,18 @@ function bindGlobalUi() {
   document.getElementById('btn-back-title')?.addEventListener('click', () => {
     closeModal('modal-settings');
     dialogue.close(false);
+    worldEngine?.stop();
     audio.stopAmbient();
     document.getElementById('game-shell')?.classList.add('hidden');
     document.getElementById('title-screen')?.classList.remove('hidden');
     renderProfileSlots();
   });
 
-  // Error log copy / clear
   document.getElementById('btn-copy-errors')?.addEventListener('click', async () => {
-    const txt = document.getElementById('error-log-list')?.textContent || '';
     try {
-      await navigator.clipboard.writeText(txt);
+      await navigator.clipboard.writeText(document.getElementById('error-log-list')?.textContent || '');
       showToast('📋 Journal d\'erreurs copié !');
-    } catch (_) {
-      showToast('Impossible de copier automatiquement.');
-    }
+    } catch (_) { showToast('Impossible de copier automatiquement.'); }
   });
   document.getElementById('btn-clear-errors')?.addEventListener('click', () => {
     clearErrorLog();
@@ -820,24 +719,19 @@ function bindGlobalUi() {
     showToast('Journal d\'erreurs effacé.');
   });
 
-  // CRITICAL SAFE KEYBOARD GUARD: never capture keys when an <input> or <textarea> is focused!
+  // Safe Escape handler
   window.addEventListener('keydown', (e) => {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.key === 'Escape') {
-      // Close topmost open modal only (Vocab -> Sleep -> others)
       const order = ['modal-vocab', 'modal-sleep', 'modal-settings', 'modal-journal', 'modal-timeline', 'modal-map', 'modal-bag', 'modal-setup'];
       for (const id of order) {
         const el = document.getElementById(id);
-        if (el && !el.classList.contains('hidden')) {
-          closeModal(id);
-          return;
-        }
+        if (el && !el.classList.contains('hidden')) { closeModal(id); return; }
       }
+      if (dialogue.active) dialogue.close(false);
     }
   });
 }
 
-boot().catch((err) => {
-  recordError(err.message || String(err), 'boot');
-});
+boot().catch((err) => recordError(err.message || String(err), 'boot'));

@@ -162,7 +162,7 @@ export class DialogueController {
 
     const overlay = document.getElementById('dialogue-overlay');
     const modeBadge = document.getElementById('dlg-mode-badge');
-    const secPortrait = document.getElementById('dlg-portrait-secondary');
+    const secPortrait = document.getElementById('dlg-portrait-secondary-wrap');
     if (modeBadge) modeBadge.classList.add('hidden');
     if (secPortrait) secPortrait.classList.add('hidden');
     if (overlay) overlay.classList.remove('hidden');
@@ -188,7 +188,7 @@ export class DialogueController {
 
     const overlay = document.getElementById('dialogue-overlay');
     const modeBadge = document.getElementById('dlg-mode-badge');
-    const secPortrait = document.getElementById('dlg-portrait-secondary');
+    const secPortrait = document.getElementById('dlg-portrait-secondary-wrap');
     if (modeBadge) modeBadge.classList.remove('hidden');
     if (secPortrait) secPortrait.classList.remove('hidden');
     if (overlay) overlay.classList.remove('hidden');
@@ -213,8 +213,14 @@ export class DialogueController {
 
     const p1 = document.getElementById('dlg-portrait-primary');
     const p2 = document.getElementById('dlg-portrait-secondary');
-    renderPortrait(p1, npcA.id, line.speaker === npcA.id ? (line.mood || 'neutral') : 'neutral');
-    renderPortrait(p2, npcB.id, line.speaker === npcB.id ? (line.mood || 'neutral') : 'neutral');
+    const mA = line.speaker === npcA.id ? (line.mood || 'neutral') : 'neutral';
+    const mB = line.speaker === npcB.id ? (line.mood || 'neutral') : 'neutral';
+    renderPortrait(p1, npcA.id, mA, line.speaker === npcA.id);
+    renderPortrait(p2, npcB.id, mB, line.speaker === npcB.id);
+    const p1Cap = document.getElementById('dlg-portrait-primary-caption');
+    const p2Cap = document.getElementById('dlg-portrait-secondary-caption');
+    if (p1Cap) p1Cap.textContent = `${npcA.name} · ${MOOD_LABELS_FR[mA] || mA}`;
+    if (p2Cap) p2Cap.textContent = `${npcB.name} · ${MOOD_LABELS_FR[mB] || mB}`;
     p1?.classList.toggle('dimmed', line.speaker !== npcA.id);
     p2?.classList.toggle('dimmed', line.speaker !== npcB.id);
 
@@ -258,7 +264,7 @@ export class DialogueController {
         }
       }
       if (ev.seenSummary) {
-        addSeenEvent(st, ev.location, ev.seenSummary);
+        addSeenEvent(st, ev.location || st.day.locationId || 'place', ev.seenSummary);
       }
       addLinguisticXp(st, 10);
       saveProfile(st);
@@ -288,6 +294,13 @@ export class DialogueController {
 
     // Apply node-level flags / memories immediately on reaching the node
     if (node.setsFlag) st.day.dayFlags[node.setsFlag] = true;
+    if (node.addsItem) {
+      const got = addItem(st, node.addsItem);
+      if (got && this.onToast) {
+        this.audio.playSfx('best');
+        this.onToast(`🎒 Reçu : ${node.addsItem.icon} ${node.addsItem.name}`, 'good');
+      }
+    }
     if (node.addsMemory) {
       const added = addMemoryNote(st, node.addsMemory);
       if (added && this.onToast) {
@@ -298,7 +311,9 @@ export class DialogueController {
 
     const p1 = document.getElementById('dlg-portrait-primary');
     p1?.classList.remove('dimmed');
-    renderPortrait(p1, npc.id, mood);
+    renderPortrait(p1, npc.id, mood, true);
+    const p1Cap = document.getElementById('dlg-portrait-primary-caption');
+    if (p1Cap) p1Cap.textContent = `${npc.name} · ${MOOD_LABELS_FR[mood] || mood}`;
     this.renderSpeakerHeader(npc, mood);
 
     const textFr = this.hydrateText(node.text);

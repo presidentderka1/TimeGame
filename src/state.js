@@ -2,7 +2,7 @@
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 1;
+export const SCHEMA_VERSION = 2;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -20,7 +20,37 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v1`;
+  return `timegame_save_${profileId}_v2`;
+}
+
+export function createFreshMonpazierDay() {
+  return {
+    dayLabel: 'Mercredi · Marché de Monpazier',
+    clockMinutes: 9 * 60 + 40, // 09:40 Wednesday morning!
+    locationId: 'place',
+    heroX: 1152,
+    heroY: 768,
+    inventory: [
+      { id: 'carnet_dordogne', name: 'Carnet de Monpazier', icon: '📓', desc: 'Tes notes de voyage sur la bastide et le marché du mercredi.' }
+    ],
+    dayFlags: {},
+    npcMoods: {
+      benoit: 'warm',
+      claire: 'warm',
+      lucas: 'warm',
+      mathilde: 'warm',
+      henri: 'warm'
+    },
+    npcRapport: {
+      benoit: 0,
+      claire: 0,
+      lucas: 0,
+      mathilde: 0,
+      henri: 0
+    },
+    completedScenes: {},
+    heardEavesdrops: {}
+  };
 }
 
 export function createDefaultSave(profileId, displayName = '', phoneticName = '', pace = 'normal') {
@@ -30,18 +60,17 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
     initialized: Boolean(displayName),
     displayName: displayName || 'Voyageur',
     phoneticName: phoneticName || '',
-    chapterId: 'prologue',
+    chapterId: 'monpazier_walkabout',
     chapterCompleted: {},
     pace: ['lent', 'normal', 'rapide'].includes(pace) ? pace : 'normal',
-    // Persistent learning & memory (SURVIVES REWINDS!)
     linguisticXp: 0,
     listenStreak: 0,
     bestListenStreak: 0,
     rewindCount: 0,
-    flaggedVocab: {}, // wordLower -> { word, lemma, pos, meaning, note, mastery: 0..3, mastered: bool }
-    memoryNotes: [],  // [{ id, title, text, timeFound, source }]
-    seenEvents: {},   // locationId -> [string summaries]
-    dialogueLog: [],  // newest-first [{ id, speaker, npcId, text, time, isPlayer, isEavesdrop }]
+    flaggedVocab: {},
+    memoryNotes: [],
+    seenEvents: {},
+    dialogueLog: [],
     calibration: {
       totalNpcTurns: 0,
       audioFirstAnswers: 0,
@@ -49,48 +78,19 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
       nuanceBest: 0,
       nuanceGood: 0,
       nuanceBad: 0,
-      openEvaluations: [], // [{ score, levelEstimate, excerpt }]
+      openEvaluations: [],
       profileSummary: null
     },
-    // Ephemeral waking-day state (RESETS ON REWIND!)
-    day: createFreshPrologueDay(),
-    // Timeline Bookmarks since last sleep
+    day: createFreshMonpazierDay(),
     bookmarks: [],
     updatedAt: Date.now()
-  };
-}
-
-export function createFreshPrologueDay() {
-  return {
-    dayLabel: 'Mardi (Veille du départ)',
-    clockMinutes: 9 * 60, // 09:00
-    locationId: 'appartement',
-    inventory: [
-      { id: 'passeport', name: 'Passeport', icon: '🛂', desc: 'Ton passeport prêt pour le vol de demain matin.' }
-    ],
-    dayFlags: {},
-    npcMoods: {
-      camille: 'warm',
-      enzo: 'warm',
-      nadia: 'neutral',
-      herve: 'warm'
-    },
-    npcRapport: {
-      camille: 0,
-      enzo: 0,
-      nadia: 0,
-      herve: 0
-    },
-    completedScenes: {},
-    heardEavesdrops: {},
-    derailments: {}
   };
 }
 
 export function hydrateSave(raw, profileId = 'profile_1') {
   const base = createDefaultSave(profileId);
   if (!raw || typeof raw !== 'object') return base;
-  const merged = {
+  return {
     ...base,
     ...raw,
     schemaVersion: SCHEMA_VERSION,
@@ -106,25 +106,35 @@ export function hydrateSave(raw, profileId = 'profile_1') {
       openEvaluations: Array.isArray(raw.calibration?.openEvaluations) ? raw.calibration.openEvaluations : []
     },
     day: {
-      ...createFreshPrologueDay(),
+      ...createFreshMonpazierDay(),
       ...(raw.day || {}),
-      inventory: Array.isArray(raw.day?.inventory) ? raw.day.inventory : createFreshPrologueDay().inventory,
+      inventory: Array.isArray(raw.day?.inventory) ? raw.day.inventory : createFreshMonpazierDay().inventory,
       dayFlags: { ...(raw.day?.dayFlags || {}) },
-      npcMoods: { ...createFreshPrologueDay().npcMoods, ...(raw.day?.npcMoods || {}) },
-      npcRapport: { ...createFreshPrologueDay().npcRapport, ...(raw.day?.npcRapport || {}) },
+      npcMoods: { ...createFreshMonpazierDay().npcMoods, ...(raw.day?.npcMoods || {}) },
+      npcRapport: { ...createFreshMonpazierDay().npcRapport, ...(raw.day?.npcRapport || {}) },
       completedScenes: { ...(raw.day?.completedScenes || {}) },
-      heardEavesdrops: { ...(raw.day?.heardEavesdrops || {}) },
-      derailments: { ...(raw.day?.derailments || {}) }
+      heardEavesdrops: { ...(raw.day?.heardEavesdrops || {}) }
     },
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : []
   };
-  return merged;
 }
 
 export function loadProfile(profileId) {
   try {
     const str = localStorage.getItem(profileStorageKey(profileId));
-    if (!str) return createDefaultSave(profileId);
+    if (!str) {
+      // Carry over player name/vocab smoothly from v1 Prologue if it exists!
+      const v1 = localStorage.getItem(`timegame_save_${profileId}_v1`);
+      if (v1) {
+        const old = JSON.parse(v1);
+        const migrated = createDefaultSave(profileId, old.displayName, old.phoneticName, old.pace);
+        migrated.flaggedVocab = old.flaggedVocab || {};
+        migrated.linguisticXp = old.linguisticXp || 0;
+        migrated.bestListenStreak = old.bestListenStreak || 0;
+        return migrated;
+      }
+      return createDefaultSave(profileId);
+    }
     return hydrateSave(JSON.parse(str), profileId);
   } catch (e) {
     recordError(`Lecture sauvegarde ${profileId}: ${e.message}`);
@@ -150,16 +160,13 @@ export function listAllProfiles() {
       initialized: st.initialized,
       displayName: st.displayName,
       phoneticName: st.phoneticName,
-      chapterId: st.chapterId,
       clockMinutes: st.day.clockMinutes,
       linguisticXp: st.linguisticXp,
-      completedPrologue: Boolean(st.chapterCompleted.prologue),
       updatedAt: st.updatedAt
     };
   });
 }
 
-// ==================== TIMELINE BOOKMARKS & REWIND ====================
 export function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
@@ -167,7 +174,6 @@ export function deepClone(obj) {
 export function createBookmark(state, label, force = false) {
   const clock = state.day.clockMinutes;
   const loc = state.day.locationId;
-  // Deduplicate if an identical timestamp + location bookmark already exists
   const existingIdx = state.bookmarks.findIndex(
     (b) => b.clockMinutes === clock && b.locationId === loc && !force
   );
@@ -183,10 +189,8 @@ export function createBookmark(state, label, force = false) {
     state.bookmarks[existingIdx] = entry;
   } else {
     state.bookmarks.push(entry);
-    // Sort chronologically ascending, cap at 18 bookmarks
     state.bookmarks.sort((a, b) => a.clockMinutes - b.clockMinutes);
     if (state.bookmarks.length > 18) {
-      // Keep first bookmark (wake-up) + most recent 17
       state.bookmarks = [state.bookmarks[0], ...state.bookmarks.slice(-17)];
     }
   }
@@ -197,16 +201,13 @@ export function createBookmark(state, label, force = false) {
 export function rewindToBookmark(state, bookmarkId) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
   if (!bm || !bm.snapshot) return null;
-  // Restore ephemeral waking-day state ONLY — keep ALL vocab, memoryNotes, seenEvents, calibration, XP, dialogueLog!
   state.day = deepClone(bm.snapshot);
-  // Drop bookmarks strictly AFTER the target timestamp so the new branch stays clean
   state.bookmarks = state.bookmarks.filter((b) => b.clockMinutes <= bm.clockMinutes);
   state.rewindCount = (state.rewindCount || 0) + 1;
   saveProfile(state);
   return bm;
 }
 
-// ==================== MEMORY & INVENTORY HELPERS ====================
 export function addMemoryNote(state, { id, title, text, source = '' }) {
   if (!id || state.memoryNotes.some((n) => n.id === id)) return false;
   state.memoryNotes.unshift({
@@ -224,10 +225,10 @@ export function hasMemory(state, id) {
   return state.memoryNotes.some((n) => n.id === id);
 }
 
-export function addSeenEvent(state, locationId, summary) {
-  if (!state.seenEvents[locationId]) state.seenEvents[locationId] = [];
-  if (!state.seenEvents[locationId].includes(summary)) {
-    state.seenEvents[locationId].push(summary);
+export function addSeenEvent(state, zoneId, summary) {
+  if (!state.seenEvents[zoneId]) state.seenEvents[zoneId] = [];
+  if (!state.seenEvents[zoneId].includes(summary)) {
+    state.seenEvents[zoneId].push(summary);
     saveProfile(state);
   }
 }
@@ -243,30 +244,20 @@ export function addItem(state, item) {
   return true;
 }
 
-export function removeItem(state, itemId) {
-  const before = state.day.inventory.length;
-  state.day.inventory = state.day.inventory.filter((i) => i.id !== itemId);
-  if (state.day.inventory.length !== before) saveProfile(state);
-}
-
 export function pushDialogueLog(state, entry) {
   state.dialogueLog.unshift({
     id: `log_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
     time: formatClock(state.day.clockMinutes),
     ...entry
   });
-  if (state.dialogueLog.length > 120) {
-    state.dialogueLog = state.dialogueLog.slice(0, 120);
-  }
+  if (state.dialogueLog.length > 120) state.dialogueLog = state.dialogueLog.slice(0, 120);
   saveProfile(state);
 }
 
-// ==================== ADAPTIVE TIER & FRENCH CALIBRATION ====================
 export function getTierInfo(xp) {
   const clamped = Math.max(0, Math.min(1000, Math.round(xp || 0)));
   const tier = Math.min(10, Math.floor(clamped / 100) + 1);
-  const progress = clamped % 100;
-  return { tier, xp: clamped, progress };
+  return { tier, xp: clamped, progress: clamped % 100 };
 }
 
 export function addLinguisticXp(state, amount) {
@@ -282,12 +273,10 @@ export function computeFrenchProfile(state) {
   const lookupsPerTurn = (cal.wordLookups || 0) / turns;
   const nuanceTotal = Math.max(1, (cal.nuanceBest || 0) + (cal.nuanceGood || 0) + (cal.nuanceBad || 0));
   const nuanceScore = ((cal.nuanceBest || 0) * 1.0 + (cal.nuanceGood || 0) * 0.6) / nuanceTotal;
-
-  const openAvg = cal.openEvaluations && cal.openEvaluations.length
+  const openAvg = cal.openEvaluations?.length
     ? cal.openEvaluations.reduce((s, e) => s + (e.score || 0.6), 0) / cal.openEvaluations.length
     : nuanceScore;
 
-  // Composite score 0..100
   const composite = Math.round(
     audioRatio * 34 +
     Math.max(0, 1 - lookupsPerTurn / 2.2) * 24 +
@@ -298,18 +287,18 @@ export function computeFrenchProfile(state) {
   let cefr = 'A2+ · Débutant avancé';
   let recommendedRate = 0.90;
   let recommendedPace = 'lent';
-  let summaryFr = "Tu comprends bien l'essentiel avec un peu d'appui visuel. Le Chapitre 1 démarrera à un rythme clair (0.90x) avec des reformulations accessibles.";
+  let summaryFr = "Tu comprends bien l'essentiel avec un peu d'appui visuel. Débit clair recommandé (0.90x).";
 
   if (composite >= 74) {
     cefr = 'B2 · Indépendant avancé';
     recommendedRate = 1.05;
     recommendedPace = 'rapide';
-    summaryFr = "Excellente oreille et belle aisance sur les nuances sociales ! Le Chapitre 1 te proposera un débit naturel (1.05x) et davantage de prises de parole libres.";
+    summaryFr = "Excellente oreille et belle aisance sur les nuances sociales ! Débit naturel (1.05x).";
   } else if (composite >= 50) {
     cefr = 'B1 · Intermédiaire';
     recommendedRate = 0.98;
     recommendedPace = 'normal';
-    summaryFr = "Solide compréhension orale et bon instinct de conversation. Le Chapitre 1 gardera un débit naturel (0.98x) avec un mélange équilibré de choix subtils et d'expression libre.";
+    summaryFr = "Solide compréhension orale et bon instinct de conversation. Débit naturel (0.98x).";
   }
 
   const profile = {
@@ -327,25 +316,13 @@ export function computeFrenchProfile(state) {
   return profile;
 }
 
-export function sleepAndLockPrologue(state) {
-  const profile = computeFrenchProfile(state);
-  state.chapterCompleted.prologue = true;
-  // Sleep = permanent lock-in! Clear waking-day bookmarks so you can never rewind past sleep.
-  state.bookmarks = [];
-  saveProfile(state);
-  return profile;
-}
-
-// ==================== PERSISTENT ERROR LOG ====================
 export function recordError(message, source = 'app') {
   const text = String(message || 'Erreur inconnue').slice(0, 400);
   const entry = { ts: new Date().toLocaleTimeString('fr-FR'), source, msg: text };
   let list = getErrorLog();
   list.unshift(entry);
   list = list.slice(0, MAX_ERRORS);
-  try {
-    localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list));
-  } catch (_) { /* ignore storage quota */ }
+  try { localStorage.setItem(ERROR_LOG_KEY, JSON.stringify(list)); } catch (_) {}
   const banner = document.getElementById('error-banner');
   const bannerTxt = document.getElementById('error-banner-text');
   if (banner && bannerTxt) {

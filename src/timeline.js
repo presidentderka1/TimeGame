@@ -1,6 +1,5 @@
 // Chronologie (Watch) Overlay: Waking-day Bookmarks, One-Tap Rewind & Memory Notebook
 
-import { getLocationById } from './world.js';
 import { formatClock } from './clock.js';
 
 export function renderTimelineModal({ worldData, state, onRewind }) {
@@ -13,28 +12,19 @@ export function renderTimelineModal({ worldData, state, onRewind }) {
       bmList.innerHTML = '<p class="modal-intro">Aucun repère disponible pour cette journée.</p>';
     } else {
       state.bookmarks.forEach((bm) => {
-        const loc = getLocationById(worldData, bm.locationId);
+        const zone = (worldData.zones || []).find((z) => z.id === bm.locationId) || { shortName: 'Monpazier' };
         const card = document.createElement('div');
         card.className = 'bookmark-card';
-
-        const isCurrentMoment = bm.clockMinutes === state.day.clockMinutes && bm.locationId === state.day.locationId;
-        const btnHtml = isCurrentMoment
-          ? `<span class="hud-pill">Moment actuel</span>`
-          : `<button class="btn-primary btn-rewind-go">⏪ Revenir</button>`;
-
+        const isCurrent = bm.clockMinutes === state.day.clockMinutes && bm.locationId === state.day.locationId;
         card.innerHTML = `
           <div class="bookmark-time">${bm.timeLabel}</div>
           <div class="bookmark-info">
             <div class="bookmark-title">${bm.label}</div>
-            <div class="bookmark-sub">📍 ${loc.shortName}</div>
+            <div class="bookmark-sub">📍 ${zone.shortName}</div>
           </div>
-          ${btnHtml}
+          ${isCurrent ? '<span class="hud-pill">Moment actuel</span>' : '<button class="btn-primary btn-rewind-go">⏪ Revenir</button>'}
         `;
-
-        const goBtn = card.querySelector('.btn-rewind-go');
-        if (goBtn) {
-          goBtn.addEventListener('click', () => onRewind(bm));
-        }
+        card.querySelector('.btn-rewind-go')?.addEventListener('click', () => onRewind(bm));
         bmList.appendChild(card);
       });
     }
@@ -43,7 +33,7 @@ export function renderTimelineModal({ worldData, state, onRewind }) {
   if (memList) {
     memList.innerHTML = '';
     if (!state.memoryNotes.length) {
-      memList.innerHTML = '<p class="modal-intro">Ton Carnet de mémoire est encore vide. Écoute les discussions autour de toi et explore le quartier !</p>';
+      memList.innerHTML = '<p class="modal-intro">Ton Carnet de mémoire est encore vide. Écoute les conversations sur la place et parle aux habitants !</p>';
     } else {
       state.memoryNotes.forEach((note) => {
         const card = document.createElement('div');
@@ -70,11 +60,6 @@ export function playRewindAnimation(targetMinutes, label, onMidpoint) {
   if (lblEl) lblEl.textContent = `Retour à « ${label} » — tes souvenirs restent intacts`;
   overlay.classList.remove('hidden');
 
-  setTimeout(() => {
-    if (onMidpoint) onMidpoint();
-  }, 420);
-
-  setTimeout(() => {
-    overlay.classList.add('hidden');
-  }, 1150);
+  setTimeout(() => { if (onMidpoint) onMidpoint(); }, 420);
+  setTimeout(() => { overlay.classList.add('hidden'); }, 1150);
 }

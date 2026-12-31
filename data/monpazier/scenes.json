@@ -1,0 +1,310 @@
+{
+  "benoit_market": {
+    "id": "benoit_market",
+    "npcId": "benoit",
+    "advancesMinutes": 10,
+    "bookmarkLabel": "Étal de champignons avec Benoît",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Bonjour jeune homme ! Vous jetez un œil à nos cèpes ? Ils ont été cueillis à l'aube dans les bois autour de Monpazier.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour monsieur ! Ils sentent incroyablement bon — c'est justement pour le marché aux champignons que je suis venu aujourd'hui.",
+            "why": "Leads with respectful 'Bonjour monsieur' and genuinely appreciates his craft—gold-standard French market etiquette.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, ils ont l'air très frais. Vous les vendez combien le kilo ?",
+            "why": "Polite and practical, though jumping straight to price feels slightly brisk compared to chatting a beat first.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Salut ! C'est des vrais champignons locaux ou vous les achetez au supermarché ?",
+            "why": "Using 'Salut' with an older vendor AND questioning the authenticity of his hand-foraged Périgord cèpes will definitely make him bristle.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Ah, ça fait plaisir d'entendre ça ! Si vous les faites en poêlée ce soir, un peu d'ail, du persil frais, et surtout pas trop de cuisson !",
+        "next": "n3_tile"
+      },
+      "n2_good": {
+        "mood": "neutral",
+        "text": "Trente-deux euros le kilo pour les beaux bouchons, et je fais des petites poignées à dix euros si vous voulez juste goûter.",
+        "next": "n3_tile"
+      },
+      "n2_bad": {
+        "mood": "annoyed",
+        "text": "Au supermarché ?! Ah non alors, jeune homme, ici je me lève à cinq heures du matin pour les ramasser moi-même dans les châtaigniers !",
+        "next": "n3_tile"
+      },
+      "n3_tile": {
+        "mood": "warm",
+        "text": "Allez, dites-moi en bon français ce que vous aimeriez emporter pour goûter :",
+        "tileChallenge": {
+          "promptFr": "Commande une petite portion de girolles poliment :",
+          "template": "Je vais ___ une petite barquette de girolles, ___ .",
+          "answers": [
+            "prendre",
+            "s'il vous plaît"
+          ],
+          "bank": [
+            "prendre",
+            "s'il vous plaît",
+            "s'il te plaît",
+            "manger",
+            "merci"
+          ],
+          "whyBest": "'Je vais prendre..., s'il vous plaît' is the exact polite formula for French market vendors.",
+          "next": "n4_end"
+        }
+      },
+      "n4_end": {
+        "mood": "warm",
+        "text": "Parfait ! Tenez, je vous rajoute même un beau petit cèpe en cadeau pour votre premier mercredi à Monpazier. Profitez bien de la bastide, {PLAYER} !",
+        "addsItem": {
+          "id": "barquette_girolles",
+          "name": "Barquette de girolles & cèpe",
+          "icon": "🍄",
+          "desc": "Des girolles dorées et un beau cèpe offerts par Benoît sous la Halle de Monpazier."
+        },
+        "end": true
+      }
+    }
+  },
+  "claire_boulangerie": {
+    "id": "claire_boulangerie",
+    "npcId": "claire",
+    "advancesMinutes": 10,
+    "bookmarkLabel": "La Petite Boulangerie avec Claire",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Bonjour ! Tu tombes bien, la fournée vient tout juste de sortir du four — ça sent bon jusque dans la rue Saint-Jacques, non ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour ! Franchement, c'est l'odeur du pain chaud qui m'a guidé jusqu'ici depuis la place.",
+            "why": "Warm, spontaneous, and charming ('Franchement')—naturally matches Claire's friendly tone.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, oui ça sent très bon. Qu'est-ce que tu me conseilles ce matin ?",
+            "why": "Polite and natural, matches her 'tu' smoothly.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Bonjour madame, vous avez juste du pain de mie classique ? Je ne suis pas trop fan de la croûte dure.",
+            "why": "Switching coldly to 'vous/madame' after her warm 'tu' AND asking an artisan French baker for soft sandwich bread ('pain de mie') hits two cultural speed bumps at once!",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Haha, c'est notre meilleure publicité ! On est la plus petite des deux boulangeries du village, mais les habitués viennent exprès pour notre tourte de seigle.",
+        "next": "n3_open"
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "Si tu aimes le vrai pain de campagne, essaie notre tourte de seigle ou une baguette tradition bien dorée !",
+        "next": "n3_open"
+      },
+      "n2_bad": {
+        "mood": "skeptical",
+        "text": "Du pain de mie… ouh là, tu vas faire pleurer mon fournil ! Allez, laisse-moi quand même te faire goûter un petit bout de tradition encore tiède.",
+        "next": "n3_open"
+      },
+      "n3_open": {
+        "mood": "warm",
+        "text": "Et du coup, c'est ta première visite à Monpazier ? Tu penses faire quoi de ton après-midi après le marché ?",
+        "openCheck": {
+          "promptFr": "Réponds librement à Claire en français (parle au 🎤 ou tape ta phrase) :",
+          "sceneContext": "Claire, the warm young baker at Monpazier's smaller boulangerie on Rue Saint-Jacques, asks about your first visit and afternoon plans.",
+          "offlineFallbackReply": "Super programme ! Prends vraiment le temps de te perdre dans les petits carreyrous entre les maisons, c'est là que la bastide est la plus jolie.",
+          "next": "n4_end"
+        }
+      },
+      "n4_end": {
+        "mood": "warm",
+        "text": "Tiens, je t'offre un petit morceau de tourte chaude pour la balade ! On se recroisera peut-être sur la place après le concert de ce soir, {PLAYER} !",
+        "addsItem": {
+          "id": "tourte_seigle",
+          "name": "Tourte de seigle chaude",
+          "icon": "🥖",
+          "desc": "Encore tiède, tout juste sortie du four de la petite boulangerie rue Saint-Jacques."
+        },
+        "end": true
+      }
+    }
+  },
+  "lucas_cafe": {
+    "id": "lucas_cafe",
+    "npcId": "lucas",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Pause café avec Lucas",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Salut ! Installe-toi où tu veux sous les arcades, il y a de l'ombre par ici. Je te sers un petit café ou un truc frais ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Salut ! Je vais prendre un café allongé en terrasse, s'il te plaît — j'adore regarder l'ambiance du marché d'ici.",
+            "why": "Effortless French café phrasing ('Je vais prendre un café allongé') plus warm engagement with the vibe of the square.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Salut, un café normal s'il te plaît, merci beaucoup.",
+            "why": "Friendly and polite, though in France people usually specify 'un espresso' or 'un allongé' rather than 'un café normal'.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Excusez-moi, est-ce que vous pouvez me faire ça vite ? J'ai encore toute la ville à visiter.",
+            "why": "Rushing a waiter at a sunny French square café—and switching to stiff 'vous'—breaks the relaxed local rhythm.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Carrément, le mercredi matin sur la Place des Cornières c'est le meilleur spectacle du coin ! Et si tu restes ce soir, reste traîner par ici après le concert de Saint-Dominique.",
+        "end": true
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "Ça marche, je te fais un bon espresso bien serré — ou allongé si tu préfères ! Prends ton temps sous les arcades.",
+        "end": true
+      },
+      "n2_bad": {
+        "mood": "guarded",
+        "text": "Euh, pas de souci, j'essaie de faire vite… Mais bon, Monpazier fait quatre cents mètres de long, tu as le temps de respirer un peu !",
+        "end": true
+      }
+    }
+  },
+  "mathilde_market": {
+    "id": "mathilde_market",
+    "npcId": "mathilde",
+    "advancesMinutes": 8,
+    "bookmarkLabel": "Discussion avec Mathilde",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Bonjour ! Vous n'êtes pas du coin, je me trompe ? Vous venez profiter du marché du mercredi ?",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour madame ! Exactement, je viens de finir mes études et je découvre le Périgord — cette place est incroyable.",
+            "why": "Respectful 'Bonjour madame' matching her 'vous', plus a genuine personal detail that opens the door to real local conversation.",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, oui je suis en vacances dans le sud-ouest pour quelques jours.",
+            "why": "Polite and proper register, just a little brief.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Salut ! Oui c'est mignon comme petit village, mais il n'y a pas grand-chose à faire ici, non ?",
+            "why": "Casual 'Salut' with an older local plus calling their proud historic bastide 'nothing much to do' is a classic faux pas.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Félicitations pour votre diplôme ! Alors un conseil d'habituée : passez à la petite boulangerie rue Saint-Jacques et n'hésitez pas à emprunter les carreyrous pour voir les vieilles pierres.",
+        "end": true
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "Vous avez bien choisi votre journée ! Entre le marché ce matin et le concert ce soir à l'église, le village vit à plein rythme.",
+        "end": true
+      },
+      "n2_bad": {
+        "mood": "skeptical",
+        "text": "Pas grand-chose à faire ? Attendez ce soir après le concert à Saint-Dominique, vous verrez que Monpazier sait très bien s'animer !",
+        "end": true
+      }
+    }
+  },
+  "henri_concert": {
+    "id": "henri_concert",
+    "npcId": "henri",
+    "advancesMinutes": 10,
+    "bookmarkLabel": "Parvis Saint-Dominique avec Henri",
+    "startNode": "n1",
+    "nodes": {
+      "n1": {
+        "mood": "warm",
+        "text": "Bonjour ! Vous regardez l'affiche ? On a un magnifique trio acoustique ce soir à 19h30 dans l'Église Saint-Dominique.",
+        "choices": [
+          {
+            "tier": "best",
+            "text": "Bonjour monsieur ! J'adore les concerts dans les vieilles églises — l'acoustique doit être superbe à l'intérieur.",
+            "why": "Polite 'Bonjour monsieur' and thoughtful appreciation of the church acoustics—Henri lights right up!",
+            "next": "n2_best"
+          },
+          {
+            "tier": "good",
+            "text": "Bonjour, est-ce qu'il faut réserver une place ou c'est entrée libre ?",
+            "why": "Clear, natural, and practical question in the right register.",
+            "next": "n2_good"
+          },
+          {
+            "tier": "bad",
+            "text": "Bonjour, ça dure longtemps ? J'espère que ce n'est pas trop ennuyeux comme musique classique.",
+            "why": "Asking the concert organizer if their evening show is going to be 'boring' sounds blunt even with a polite 'Bonjour'.",
+            "next": "n2_bad"
+          }
+        ]
+      },
+      "n2_best": {
+        "mood": "amused",
+        "text": "Oh oui, cette voûte en pierre fait des merveilles ! C'est entrée libre, venez vers 19h15 pour avoir une bonne place — et après, tout le monde se retrouve sur la Place des Cornières.",
+        "next": "n3_open"
+      },
+      "n2_good": {
+        "mood": "warm",
+        "text": "C'est entrée libre avec libre participation ! Arrivez juste dix minutes en avance, les bancs se remplissent vite en été.",
+        "next": "n3_open"
+      },
+      "n2_bad": {
+        "mood": "annoyed",
+        "text": "Ennuyeux ? Pas du tout, c'est de la musique acoustique vivante, guitare, violoncelle et chant ! Vous verrez bien si vous osez passer une tête.",
+        "next": "n3_open"
+      },
+      "n3_open": {
+        "mood": "warm",
+        "text": "Vous écoutez quel genre de musique d'habitude ? Dites-moi ça en français !",
+        "openCheck": {
+          "promptFr": "Parle de tes goûts musicaux à Henri (🎤 ou clavier) :",
+          "sceneContext": "Henri, the warm organizer of tonight's acoustic concert at Monpazier's Église Saint-Dominique, asks what kind of music you enjoy.",
+          "offlineFallbackReply": "Très bon goût ! Alors vous allez vraiment passer une belle soirée ici ce soir.",
+          "next": "n4_end"
+        }
+      },
+      "n4_end": {
+        "mood": "warm",
+        "text": "À ce soir alors, {PLAYER} ! Profitez bien de votre mercredi à Monpazier — la lumière sur la place est magique en fin d'après-midi.",
+        "end": true
+      }
+    }
+  }
+}
