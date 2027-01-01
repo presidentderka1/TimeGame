@@ -1430,7 +1430,7 @@ button:disabled {
 .painted-title-bg {
   background:
     linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
-    url('./assets/scenes/place_aerial.webp?v=13') center / cover no-repeat;
+    url('./assets/scenes/place_aerial.webp?v=14') center / cover no-repeat;
 }
 
 /* Expressive Mood Rim Glow on Real Oil Portraits */
@@ -2109,4 +2109,59 @@ button:disabled {
   font-size: 0.81rem;
   color: #bfe7ff;
   font-weight: 600;
+}
+
+
+/* =========================================================
+   v9.2 WARDROBE / APPEARANCE MODAL
+   ========================================================= */
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+}
+@media (max-width: 560px) {
+  .wardrobe-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.wardrobe-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 10px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-main);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+  text-align: center;
+}
+.wardrobe-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-gold);
+  background: rgba(235, 192, 108, 0.10);
+}
+.wardrobe-card.active {
+  border-color: var(--gold);
+  background: linear-gradient(180deg, rgba(235, 192, 108, 0.20), rgba(235, 192, 108, 0.08));
+  box-shadow: 0 0 18px rgba(235, 192, 108, 0.24);
+}
+.wardrobe-preview-img {
+  height: 148px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.45));
+}
+.wardrobe-card-title {
+  font-weight: 800;
+  font-size: 0.9rem;
+  color: var(--gold-bright);
+}
+.wardrobe-card-desc {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  line-height: 1.35;
 }

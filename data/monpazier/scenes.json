@@ -1251,10 +1251,12 @@
         "mood": "amused",
         "text": "Et voilà un magnifique plateau emballé au frais avec quelques noix en cadeau ! Si vous êtes invité à un apéro ce soir, vous allez faire sensation !",
         "end": true,
-        "solveLead": {
-          "id": "lead_cabecou_saved",
-          "title": "Cabécou aux noix sauvé avant Benoît !",
-          "summary": "Tu as le dernier plateau de Cabécou fermier de Nadia dans ton sac pour ce soir."
+        "upsertLead": {
+          "id": "lead_apero_pairing",
+          "title": "Réunir le duo préféré d'Élodie avant midi",
+          "status": "active",
+          "summary": "✅ Cabécou aux noix (Nadia) · ⬜ Tourte de seigle chaude chez Claire (avant 12h00)",
+          "timeWindow": "Avant 11h45 / 12h00"
         }
       },
       "nf2_look": {

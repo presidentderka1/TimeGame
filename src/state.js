@@ -2,8 +2,9 @@
 // Prologue -> Airplane -> Monpazier (Physical Transit, NPC Delays, Leads/Pistes, Smart Jump-Forward "Snap Before Trigger")
 
 import { formatClock } from './clock.js';
+import { localizeText } from './localize.js';
 
-export const SCHEMA_VERSION = 9;
+export const SCHEMA_VERSION = 10;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -65,7 +66,7 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v9`;
+  return `timegame_save_${profileId}_v10`;
 }
 
 export function createFreshPrologueDay() {
@@ -118,13 +119,24 @@ export function createFreshMonpazierDay() {
   };
 }
 
-export function createDefaultSave(profileId, displayName = '', phoneticName = '', pace = 'normal') {
+export function createDefaultSave(
+  profileId,
+  displayName = '',
+  phoneticName = '',
+  pace = 'normal',
+  playerGender = 'male',
+  romancePreference = 'women',
+  heroOutfit = 'travel'
+) {
   return {
     schemaVersion: SCHEMA_VERSION,
     profileId,
     initialized: Boolean(displayName),
     displayName: displayName || 'Traveler',
     phoneticName: phoneticName || '',
+    playerGender: playerGender === 'female' ? 'female' : 'male',
+    romancePreference: romancePreference === 'men' ? 'men' : 'women',
+    heroOutfit: ['travel', 'market', 'evening'].includes(heroOutfit) ? heroOutfit : 'travel',
     act: 'prologue',
     uiLang: 'en',
     watchUnlocked: false,
@@ -173,6 +185,9 @@ export function hydrateSave(raw, profileId = 'profile_1') {
     ...raw,
     schemaVersion: SCHEMA_VERSION,
     profileId,
+    playerGender: raw.playerGender === 'female' ? 'female' : 'male',
+    romancePreference: raw.romancePreference === 'men' ? 'men' : 'women',
+    heroOutfit: ['travel', 'market', 'evening'].includes(raw.heroOutfit) ? raw.heroOutfit : 'travel',
     act,
     uiLang: act === 'monpazier' ? 'fr' : (raw.uiLang === 'fr' ? 'fr' : 'en'),
     watchUnlocked: act === 'monpazier' ? true : Boolean(raw.watchUnlocked),
@@ -210,7 +225,10 @@ export function loadProfile(profileId) {
   try {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
-      // Seamless migration from v8 / v7 / v5 / v4: preserves name, phonetic override, vocab, XP, and act!
+      const prevV9 = localStorage.getItem(`timegame_save_${profileId}_v9`);
+      if (prevV9) {
+        return hydrateSave(JSON.parse(prevV9), profileId);
+      }
       const prev = localStorage.getItem(`timegame_save_${profileId}_v8`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v7`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v5`) ||
@@ -240,13 +258,40 @@ export function loadProfile(profileId) {
   }
 }
 
-export function saveProfile(state) {
+let _pendingSaveState = null;
+let _saveDebounceTimer = null;
+
+export function flushSaveNow(explicitState = null) {
+  const target = explicitState || _pendingSaveState;
+  if (_saveDebounceTimer) {
+    clearTimeout(_saveDebounceTimer);
+    _saveDebounceTimer = null;
+  }
+  _pendingSaveState = null;
+  if (!target || !target.profileId) return;
   try {
-    state.updatedAt = Date.now();
-    localStorage.setItem(profileStorageKey(state.profileId), JSON.stringify(state));
+    target.updatedAt = Date.now();
+    localStorage.setItem(profileStorageKey(target.profileId), JSON.stringify(target));
   } catch (e) {
     recordError(`Écriture sauvegarde: ${e.message}`);
   }
+}
+
+export function saveProfile(state, immediate = false) {
+  if (!state || !state.profileId) return;
+  if (immediate) {
+    flushSaveNow(state);
+    return;
+  }
+  _pendingSaveState = state;
+  if (!_saveDebounceTimer) {
+    _saveDebounceTimer = setTimeout(() => flushSaveNow(), 180);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => flushSaveNow());
+  window.addEventListener('beforeunload', () => flushSaveNow());
 }
 
 export function listAllProfiles() {
@@ -303,6 +348,174 @@ export function markLeadSolved(state, id, summary = '', title = '') {
   return upsertLead(state, { id, title, status: 'solved', summary, diagnostic: '' });
 }
 
+// CENTRAL LEAD RECONCILER (Fixes orphaned / multi-step leads across ALL orders & rewinds!)
+export function reconcileLeads(state) {
+  if (!state || state.act !== 'monpazier') return;
+  if (!Array.isArray(state.leads)) state.leads = [];
+  const f = state.day?.dayFlags || {};
+  const inv = state.day?.inventory || [];
+  const hasInv = (id) => inv.some((i) => i.id === id);
+  const loc = (s) => localizeText(s, state);
+
+  const findLead = (id) => state.leads.find((l) => l.id === id);
+  const removeLead = (id) => {
+    const idx = state.leads.findIndex((l) => l.id === id);
+    if (idx >= 0) state.leads.splice(idx, 1);
+  };
+  const setLead = (id, patch) => {
+    const existing = findLead(id);
+    if (existing) {
+      Object.assign(existing, patch, { updatedAt: formatClock(state.day?.clockMinutes ?? 580) });
+    } else {
+      state.leads.unshift({
+        id,
+        title: patch.title || id,
+        status: patch.status || 'active',
+        summary: patch.summary || '',
+        diagnostic: patch.diagnostic || '',
+        rewindHint: patch.rewindHint || '',
+        timeWindow: patch.timeWindow || '',
+        updatedAt: formatClock(state.day?.clockMinutes ?? 580)
+      });
+    }
+  };
+
+  // Merge redundant legacy lead_cabecou_saved into lead_apero_pairing
+  if (findLead('lead_cabecou_saved')) {
+    removeLead('lead_cabecou_saved');
+    if (!findLead('lead_apero_pairing')) {
+      setLead('lead_apero_pairing', {
+        title: loc("Réunir le duo préféré d'Élodie avant midi"),
+        status: 'active',
+        timeWindow: 'Avant 11h45 / 12h00'
+      });
+    }
+  }
+
+  // 1. Apéro Pairing Lead (Nadia's Cabécou + Claire's warm rye tourte — works in ANY order!)
+  const gotCabecou = Boolean(f.bought_cabecou || hasInv('plateau_cabecou') || f.courtyard_served_apero);
+  const gotTourte = Boolean(f.got_claire_tourte || hasInv('tourte_seigle') || f.courtyard_served_apero);
+  if (gotCabecou && gotTourte) {
+    if (findLead('lead_apero_pairing') || findLead('lead_apero_missing') || gotCabecou) {
+      setLead('lead_apero_pairing', {
+        title: loc("Duo d'apéro préféré d'Élodie prêt !"),
+        status: 'solved',
+        summary: '✅ Cabécou aux noix de chez Nadia · ✅ Tourte de seigle chaude de Claire — prêt pour la soirée !',
+        diagnostic: '',
+        rewindHint: ''
+      });
+    }
+    if (findLead('lead_apero_missing')) removeLead('lead_apero_missing');
+  } else if (findLead('lead_apero_pairing') || findLead('lead_apero_missing') || gotCabecou || gotTourte) {
+    const checkCab = gotCabecou ? '✅ Cabécou aux noix (Nadia)' : '⬜ Cabécou aux noix chez Nadia (avant 11h45)';
+    const checkPain = gotTourte ? '✅ Tourte de seigle chaude (Claire)' : '⬜ Tourte de seigle chaude chez Claire (avant 12h00)';
+    if (findLead('lead_apero_pairing')) {
+      setLead('lead_apero_pairing', {
+        title: loc("Réunir le duo préféré d'Élodie avant midi"),
+        status: 'active',
+        summary: `${checkCab} · ${checkPain}`,
+        timeWindow: 'Avant 11h45 / 12h00'
+      });
+    }
+    if (findLead('lead_apero_missing')) {
+      const m = findLead('lead_apero_missing');
+      m.summary = `${checkCab} · ${checkPain}`;
+    }
+  }
+
+  // 2. Marc Neutralization (clears blocked lead_marc_crash)
+  if ((f.marc_derailed || f.warned_lucas) && !f.tipped_off_marc) {
+    if (findLead('lead_marc_crash')) {
+      setLead('lead_marc_crash', {
+        title: 'Marc neutralisé avant 11h15 !',
+        status: 'solved',
+        summary: "Marc n'a pas entendu Lucas parler de la cour privée — la soirée est en sécurité.",
+        diagnostic: '',
+        rewindHint: ''
+      });
+    }
+  }
+
+  // 3. Talia 2-Step Photo Favor + Veto Reconciliation
+  const stepCart = Boolean(f.sabine_moved_cart);
+  const stepArtisan = Boolean(f.talia_artisan_shot);
+  if (f.talia_vouches) {
+    if (findLead('lead_talia_favor') || findLead('lead_talia_veto')) {
+      setLead('lead_talia_favor', {
+        title: 'Talia est conquise et te soutient ce soir !',
+        status: 'solved',
+        summary: "✅ Chariot de Sabine déplacé · ✅ Cliché d'artisan Rue St-Jacques — Talia appuie ton invitation !",
+        diagnostic: '',
+        rewindHint: ''
+      });
+    }
+    if (findLead('lead_talia_veto')) removeLead('lead_talia_veto');
+  } else if (findLead('lead_talia_favor')) {
+    const c1 = stepCart ? '✅ Chariot de Sabine rentré' : '⬜ Demander poliment à Sabine de rentrer son chariot (Rue ND)';
+    const c2 = stepArtisan ? "✅ Piste d'artisan (Claire 15h00)" : '⬜ Trouver un artisan au travail (demander à Mathilde ou Claire)';
+    setLead('lead_talia_favor', {
+      status: 'active',
+      summary: `${c1} · ${c2}`
+    });
+  }
+
+  // 4. Concert Pillars (Henri crates + Julien capo + 19:30 concert)
+  const gotHenri = Boolean(f.helped_henri_delivery);
+  const gotCapo = Boolean(f.returned_julien_capo);
+  const gotConcert = Boolean(f.concert_attended);
+  if (gotCapo && findLead('lead_julien_capo')) {
+    setLead('lead_julien_capo', {
+      title: 'Capodastre rendu à Julien avant 14h30 !',
+      status: 'solved',
+      summary: loc("Julien pourra jouer son morceau surprise en rappel pour Élodie au concert de 19h30 !"),
+      diagnostic: '',
+      rewindHint: ''
+    });
+  }
+  if (gotHenri && gotCapo && gotConcert) {
+    if (findLead('lead_concert_fail')) {
+      setLead('lead_concert_fail', {
+        title: 'Concert de 19h30 réussi avec rappel surprise !',
+        status: 'solved',
+        summary: '✅ Caisses sono d’Henri · ✅ Capodastre de Julien · ✅ Rappel acoustique à Saint-Dominique.',
+        diagnostic: '',
+        rewindHint: ''
+      });
+    }
+  } else if (findLead('lead_concert_fail')) {
+    const p1 = gotHenri ? '✅ Caisses d’Henri (11h15)' : '⬜ Aider Henri à Porte Notre-Dame (11h15)';
+    const p2 = gotCapo ? '✅ Capodastre de Julien' : '⬜ Rendre le capodastre de Julien avant 14h30';
+    const p3 = gotConcert ? '✅ Concert 19h30' : '⬜ Assister au concert à 19h30';
+    findLead('lead_concert_fail').summary = `${p1} · ${p2} · ${p3}`;
+  }
+
+  // 5. Stage 1 Invite & Courtyard Boss Leads
+  if (f.invited_to_soiree) {
+    ['lead_invite_denied', 'lead_marc_crash', 'lead_talia_veto', 'lead_concert_fail', 'lead_apero_missing'].forEach((id) => {
+      const ld = findLead(id);
+      if (ld && ld.status === 'blocked') removeLead(id);
+    });
+  }
+  if (f.elodie_date_agreed) {
+    ['lead_courtyard_elodie', 'lead_courtyard_art', 'lead_courtyard_guard', 'lead_courtyard_tell', 'lead_courtyard_prereq'].forEach((id) => {
+      if (findLead(id)) removeLead(id);
+    });
+    setLead('lead_win_elodie', {
+      title: loc("Rendez-vous confirmé demain matin avec Élodie !"),
+      status: 'solved',
+      summary: loc("Élodie a dit oui : café sous les arcades demain matin, puis balade vers le Château de Biron !"),
+      diagnostic: '',
+      rewindHint: ''
+    });
+  } else if (f.courtyard_mingled && findLead('lead_courtyard_elodie')) {
+    setLead('lead_courtyard_elodie', {
+      title: loc("Rejoins Élodie sur le banc sous les guirlandes"),
+      status: 'active',
+      summary: loc("✅ Apéro servi & tour du groupe fait — Élodie t'attend dehors sur le banc près de la bougie !")
+    });
+  }
+}
+
 // ==================== BOOKMARKS, NON-DESTRUCTIVE REWIND & SMART JUMP-FORWARD ====================
 export function createBookmark(state, label, force = false, dependsOnFlags = []) {
   const clock = Math.round(state.day.clockMinutes);
@@ -339,7 +552,7 @@ export function rewindToBookmark(state, bookmarkId) {
   if (!bm || !bm.snapshot) return null;
 
   if (state.act === 'monpazier' && state.day.clockMinutes > bm.clockMinutes + 1) {
-    createBookmark(state, `Position sauvegardée (${formatClock(state.day.clockMinutes)})`, false);
+    createBookmark(state, `Retour au présent (${formatClock(state.day.clockMinutes)})`, false);
   }
 
   state.day = deepClone(bm.snapshot);
@@ -351,7 +564,8 @@ export function rewindToBookmark(state, bookmarkId) {
   }
 
   state.rewindCount = (state.rewindCount || 0) + 1;
-  saveProfile(state);
+  reconcileLeads(state);
+  flushSaveNow(state);
   return bm;
 }
 
@@ -359,7 +573,7 @@ export function rewindToBookmark(state, bookmarkId) {
 // Jumps forward toward a later bookmark, carrying newly changed causal flags, items, and NPC delays.
 // If any causal trigger window between now and the target bookmark was affected by your earlier change,
 // snaps cleanly RIGHT BEFORE that trigger window so you never overshoot it!
-export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
+export function previewJumpForward(state, bookmarkId, worldData = null) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
   if (!bm || !bm.snapshot) return null;
 
@@ -384,13 +598,15 @@ export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
     }
   }
 
-  // Check if an affected causal trigger window sits between curMin and targetMin!
+  // Only snap before genuine downstream convergence triggers that still need player interaction!
   let snappedTrigger = null;
   if (state.act === 'monpazier' && worldData && Array.isArray(worldData.causalTriggerWindows) && (changedFlags.size > 0 || changedDelayNpcs.size > 0 || bm.butterflyModified)) {
     const candidates = worldData.causalTriggerWindows
       .filter((w) => w.snapMinutes > curMin && w.snapMinutes < targetMin)
       .sort((a, b) => a.snapMinutes - b.snapMinutes);
     for (const w of candidates) {
+      if (Array.isArray(w.skipIfAnyFlag) && w.skipIfAnyFlag.some((fl) => Boolean(currentCausalFlags[fl]))) continue;
+      if (w.skipIfFlag && currentCausalFlags[w.skipIfFlag]) continue;
       const flagHit = (w.watchFlags || []).some((fl) => changedFlags.has(fl));
       const npcHit = (w.watchNpcs || []).some((nid) => changedDelayNpcs.has(nid));
       if (flagHit || npcHit) {
@@ -399,6 +615,30 @@ export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
       }
     }
   }
+
+  // Always return the player to where they originally jumped back FROM (or the convergence scene if snapping)!
+  const origScene = bm.snapshot.sceneId || bm.locationId || 'place_cornieres';
+  const targetSceneId = (snappedTrigger && snappedTrigger.targetSceneId) ? snappedTrigger.targetSceneId : origScene;
+  const targetX = (snappedTrigger && typeof snappedTrigger.targetX === 'number') ? snappedTrigger.targetX : bm.snapshot.heroX;
+  const targetY = (snappedTrigger && typeof snappedTrigger.targetY === 'number') ? snappedTrigger.targetY : bm.snapshot.heroY;
+
+  return {
+    bookmark: bm,
+    snappedTrigger,
+    destMinutes: snappedTrigger ? snappedTrigger.snapMinutes : targetMin,
+    destLabel: snappedTrigger ? snappedTrigger.label : bm.label,
+    targetSceneId,
+    targetX,
+    targetY,
+    currentCausalFlags,
+    currentDelays
+  };
+}
+
+export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
+  const plan = previewJumpForward(state, bookmarkId, worldData);
+  if (!plan) return null;
+  const { bookmark: bm, snappedTrigger, currentCausalFlags, currentDelays, targetSceneId, targetX, targetY } = plan;
 
   const currentItems = deepClone(state.day.inventory || []);
   const nextDay = deepClone(bm.snapshot);
@@ -427,10 +667,14 @@ export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
     }
   }
 
+  // Explicitly restore the original return location & hero position (never leave player where they fixed an earlier event!)
+  nextDay.sceneId = targetSceneId;
+  nextDay.locationId = targetSceneId;
+  if (typeof targetX === 'number') nextDay.heroX = targetX;
+  if (typeof targetY === 'number') nextDay.heroY = targetY;
+
   if (snappedTrigger) {
-    // Snap cleanly to right before the affected trigger!
     nextDay.clockMinutes = snappedTrigger.snapMinutes;
-    // Trim triggeredEvents that belong to timestamps AFTER the snapped minute so they fire cleanly live!
     const evThresholds = new Map((worldData?.worldEvents || []).map((e) => [e.id, e.triggerMinutes]));
     nextDay.triggeredEvents = (nextDay.triggeredEvents || []).filter(
       (eid) => (evThresholds.get(eid) ?? 0) <= snappedTrigger.snapMinutes
@@ -440,8 +684,9 @@ export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
   }
 
   state.day = nextDay;
-  saveProfile(state);
-  return { bookmark: bm, snappedTrigger };
+  reconcileLeads(state);
+  flushSaveNow(state);
+  return { bookmark: bm, snappedTrigger, sceneId: targetSceneId, heroX: nextDay.heroX, heroY: nextDay.heroY };
 }
 
 // SELECTIVE BUTTERFLY EFFECT (🦋 Modifié): propagates causal flag changes to future bookmarks

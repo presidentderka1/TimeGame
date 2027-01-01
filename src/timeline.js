@@ -4,6 +4,8 @@
 
 import { formatClock } from './clock.js';
 import { t } from './i18n.js';
+import { reconcileLeads } from './state.js';
+import { localizeText } from './localize.js';
 
 export function renderTimelineModal({ worldData, state, onRewind, onJumpForward, guidedRewindTargetId = null }) {
   const bmList = document.getElementById('timeline-bookmarks-list');
@@ -123,6 +125,7 @@ export function renderTimelineModal({ worldData, state, onRewind, onJumpForward,
 
 export function renderLeadsBoardInto(containerEl, state, lang = 'fr') {
   if (!containerEl) return;
+  reconcileLeads(state);
   containerEl.innerHTML = '';
   const leads = Array.isArray(state?.leads) ? state.leads : [];
   if (!leads.length) {
@@ -150,14 +153,14 @@ export function renderLeadsBoardInto(containerEl, state, lang = 'fr') {
       const card = document.createElement('div');
       card.className = `lead-card lead-card-${g.key}`;
       const winHtml = lead.timeWindow ? `<span class="lead-window-pill">🕒 ${lead.timeWindow}</span>` : '';
-      const diagHtml = lead.diagnostic ? `<div class="lead-diagnostic">⚠️ ${lead.diagnostic}</div>` : '';
-      const hintHtml = lead.rewindHint ? `<div class="lead-rewind-hint">⏪ Piste de retour : ${lead.rewindHint}</div>` : '';
+      const diagHtml = lead.diagnostic ? `<div class="lead-diagnostic">⚠️ ${localizeText(lead.diagnostic, state)}</div>` : '';
+      const hintHtml = lead.rewindHint ? `<div class="lead-rewind-hint">⏪ Piste de retour : ${localizeText(lead.rewindHint, state)}</div>` : '';
       card.innerHTML = `
         <div class="lead-card-head">
-          <strong>${lead.title}</strong>
+          <strong>${localizeText(lead.title || '', state)}</strong>
           ${winHtml}
         </div>
-        ${lead.summary ? `<div class="lead-card-body">${lead.summary}</div>` : ''}
+        ${lead.summary ? `<div class="lead-card-body">${localizeText(lead.summary, state)}</div>` : ''}
         ${diagHtml}
         ${hintHtml}
       `;

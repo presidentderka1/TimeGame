@@ -9,6 +9,7 @@ import {
   getGeminiKey
 } from './api.js';
 import { renderPortrait } from './art.js';
+import { localizeText } from './localize.js';
 import { deriveWorldPhase, getTimeBand } from './clock.js';
 import {
   renderTappableFrench,
@@ -28,6 +29,7 @@ import {
   upsertLead,
   markLeadBlocked,
   markLeadSolved,
+  reconcileLeads,
   hasMemory,
   pushDialogueLog,
   saveProfile,
@@ -329,9 +331,10 @@ export class DialogueController {
       if (st?.day?.dayFlags?.courtyard_served_apero && (st.day.dayFlags.courtyard_talia_icebreak || st.day.dayFlags.courtyard_chatted_julien)) {
         if (!st.day.dayFlags.courtyard_mingled) {
           st.day.dayFlags.courtyard_mingled = true;
-          if (this.onToast) this.onToast("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", 'good');
+          if (this.onToast) this.onToast(localizeText("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", st), 'good');
         }
       }
+      reconcileLeads(st);
       saveProfile(st);
     }
     this.close(true);
@@ -501,19 +504,32 @@ export class DialogueController {
     if (node.triggerCutscene) {
       this.pendingCutscene = node.triggerCutscene;
     }
+    const locLead = (l) => ({
+      ...l,
+      title: localizeText(l.title || '', st),
+      summary: localizeText(l.summary || '', st),
+      diagnostic: l.diagnostic ? localizeText(l.diagnostic, st) : l.diagnostic,
+      rewindHint: l.rewindHint ? localizeText(l.rewindHint, st) : l.rewindHint
+    });
     if (node.upsertLead) {
-      upsertLead(st, node.upsertLead);
-      if (this.onToast) this.onToast(`🔎 Piste : ${node.upsertLead.title}`, 'memory');
+      const ll = locLead(node.upsertLead);
+      upsertLead(st, ll);
+      reconcileLeads(st);
+      if (this.onToast) this.onToast(`🔎 Piste : ${ll.title}`, 'memory');
     }
     if (node.blockLead) {
-      markLeadBlocked(st, node.blockLead.id, node.blockLead);
+      markLeadBlocked(st, node.blockLead.id, locLead(node.blockLead));
     }
     if (node.solveLead) {
-      markLeadSolved(st, node.solveLead.id, node.solveLead.summary || '', node.solveLead.title || '');
-      if (this.onToast) this.onToast(`✅ Piste résolue : ${node.solveLead.title || node.solveLead.id}`, 'good');
+      const ll = locLead(node.solveLead);
+      markLeadSolved(st, ll.id, ll.summary || '', ll.title || '');
+      reconcileLeads(st);
+      if (this.onToast) this.onToast(`✅ Piste résolue : ${ll.title || ll.id}`, 'good');
     }
     if (node.watchNudge) {
-      this.pendingWatchNudge = node.watchNudge;
+      this.pendingWatchNudge = typeof node.watchNudge === 'string'
+        ? localizeText(node.watchNudge, st)
+        : { ...node.watchNudge, text: localizeText(node.watchNudge.text || '', st) };
     }
     if (node.removeItem) removeItem(st, node.removeItem);
     if (node.addsItem) {
@@ -524,7 +540,13 @@ export class DialogueController {
       }
     }
     if (node.addsMemory) {
-      const added = addMemoryNote(st, node.addsMemory);
+      const locMem = {
+        ...node.addsMemory,
+        title: localizeText(node.addsMemory.title || '', st),
+        text: localizeText(node.addsMemory.text || '', st),
+        source: localizeText(node.addsMemory.source || '', st)
+      };
+      const added = addMemoryNote(st, locMem);
       if (added && this.onToast) {
         this.audio.playSfx('memory');
         this.onToast(`🧠 Mémoire ajoutée : ${node.addsMemory.title}`, 'memory');
@@ -1404,6 +1426,7 @@ export class DialogueController {
       if (scene.bookmarkLabel) {
         createBookmark(st, scene.bookmarkLabel, false, scene.dependsOnFlags || []);
       }
+      reconcileLeads(st);
       saveProfile(st);
     }
     this.close(true);

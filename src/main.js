@@ -5,12 +5,15 @@ import {
   setActiveProfileId,
   loadProfile,
   saveProfile,
+  flushSaveNow,
   createDefaultSave,
   hydrateSave,
   listAllProfiles,
   createBookmark,
   rewindToBookmark,
+  previewJumpForward,
   jumpForwardToBookmark,
+  reconcileLeads,
   addItem,
   hasItem,
   addMemoryNote,
@@ -48,7 +51,8 @@ import { PaintedMonpazierEngine, getNpcScheduleInWorld } from './painted_world.j
 import { renderMapModal } from './map.js';
 import { renderTimelineModal, renderLeadsBoardInto, playRewindAnimation } from './timeline.js';
 import { applyUiLanguage, t } from './i18n.js';
-import { CutscenePlayer, PROLOGUE_CUTSCENES, CHAPTER1_CUTSCENES } from './cutscenes.js';
+import { CutscenePlayer, PROLOGUE_CUTSCENES, getChapter1Cutscene } from './cutscenes.js';
+import { localizeText, applyRomanceToWorldData } from './localize.js';
 
 let datasets = {
   prologue: { world: null, scenes: null },
@@ -73,7 +77,7 @@ const dialogue = new DialogueController({
   onSceneFinished: () => {
     refreshHud();
     if (worldEngine) worldEngine.syncSchedules(false);
-    audio.startAmbient(getTimeBand(state.day.clockMinutes));
+    audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
   },
   onCutsceneRequested: (cutId, afterNudge) => handleCutsceneTrigger(cutId, afterNudge),
   onWatchNudge: (nudge) => showWatchNudge(nudge),
@@ -178,6 +182,8 @@ function showToast(message, kind = 'default', { replace = false, title = '', bod
 
 function isAnyModalOpen() {
   if (dialogue.active || cutscenes.active) return true;
+  const rfx = document.getElementById('rewind-fx');
+  if (rfx && !rfx.classList.contains('hidden')) return true;
   const modals = document.querySelectorAll('.modal-backdrop');
   for (const m of modals) {
     if (!m.classList.contains('hidden')) return true;
@@ -205,10 +211,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=13'),
-    fetch('./data/prologue/scenes.json?v=13'),
-    fetch('./data/monpazier/world.json?v=13'),
-    fetch('./data/monpazier/scenes.json?v=13')
+    fetch('./data/prologue/world.json?v=14'),
+    fetch('./data/prologue/scenes.json?v=14'),
+    fetch('./data/monpazier/world.json?v=14'),
+    fetch('./data/monpazier/scenes.json?v=14')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -228,6 +234,10 @@ function activateActData(act) {
   const pack = act === 'monpazier' ? datasets.monpazier : datasets.prologue;
   worldData = pack.world;
   scenesData = pack.scenes;
+  if (act === 'monpazier' && state) {
+    applyRomanceToWorldData(worldData, state);
+    reconcileLeads(state);
+  }
 }
 
 // ==================== TITLE SCREEN & PROFILES ====================
@@ -263,9 +273,15 @@ function openSetupModal() {
   const nameIn = document.getElementById('setup-name');
   const phonIn = document.getElementById('setup-phonetic');
   const paceIn = document.getElementById('setup-pace');
+  const genIn = document.getElementById('setup-gender');
+  const romIn = document.getElementById('setup-romance');
+  const outIn = document.getElementById('setup-outfit');
   if (nameIn) nameIn.value = existing.initialized ? existing.displayName : '';
   if (phonIn) phonIn.value = existing.phoneticName || '';
   if (paceIn) paceIn.value = existing.pace || 'normal';
+  if (genIn) genIn.value = existing.playerGender || 'male';
+  if (romIn) romIn.value = existing.romancePreference || 'women';
+  if (outIn) outIn.value = existing.heroOutfit || 'travel';
   openModal('modal-setup');
   nameIn?.focus();
 }
@@ -361,6 +377,9 @@ function enterGameWithCurrentSlot() {
       onPlayerAction: () => {
         dismissAllToasts();
       },
+      onHeroFootstep: (isInterior) => {
+        audio.playFootstep(isInterior);
+      },
       onSceneChanged: (sc) => {
         refreshHud();
         preloadPresentCastLines();
@@ -396,7 +415,7 @@ function enterGameWithCurrentSlot() {
 
   applyUiLanguage(state.uiLang, false);
   evaluateWorldEvents({ silent: true });
-  audio.startAmbient(getTimeBand(state.day.clockMinutes));
+  audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
   preloadPresentCastLines();
   syncSettingsUi();
   refreshHud();
@@ -415,7 +434,7 @@ function preloadPresentCastLines() {
     const firstNode = sc?.nodes?.[sc.startNode];
     if (firstNode?.text) {
       items.push({
-        text: firstNode.text.replace(/\{PLAYER\}/g, state.displayName || 'Traveler'),
+        text: localizeText(firstNode.text, state, { speakerNpcId: npc.id }),
         voiceName: npc.voiceName,
         gender: npc.gender,
         lang: firstNode.lang || npc.lang || 'fr-FR'
@@ -535,24 +554,25 @@ function openChronoModal({ guidedTargetId = null, initialTab = 'timeline-bookmar
     onJumpForward: (bm) => {
       closeModal('modal-timeline');
       const fromMins = state.day.clockMinutes;
-      const res = jumpForwardToBookmark(state, bm.id, worldData);
-      if (!res) return;
-      const snap = res.snappedTrigger;
-      const destMins = snap ? snap.snapMinutes : bm.clockMinutes;
-      const destLabel = snap ? snap.label : bm.label;
+      const plan = previewJumpForward(state, bm.id, worldData);
+      if (!plan) return;
       audio.playTimeRewindTransitionSfx();
-      playRewindAnimation(fromMins, destMins, destLabel, () => {
+      playRewindAnimation(fromMins, plan.destMinutes, plan.destLabel, () => {
+        const res = jumpForwardToBookmark(state, bm.id, worldData);
+        if (!res) return;
         evaluateWorldEvents({ silent: true });
         if (worldEngine) {
-          const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
-          worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
+          const sid = worldData.scenes[res.sceneId] ? res.sceneId : worldData.startSceneId;
+          worldEngine.enterScene(sid, res.heroX ?? worldData.startPos.x, res.heroY ?? worldData.startPos.y, true);
+          worldEngine.syncSchedules(true);
         }
-        audio.startAmbient(getTimeBand(state.day.clockMinutes));
+        audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
         refreshHud();
-        if (snap) {
-          showToast(`🦋 Saut arrêté juste avant « ${snap.label} » pour ne pas rater le déclencheur !`, 'memory');
+        if (res.snappedTrigger) {
+          showToast(`🦋 Saut arrêté juste avant « ${res.snappedTrigger.label} » pour ne pas rater le déclencheur !`, 'memory');
         } else {
-          showToast(`⏩ Saut en avant vers ${bm.timeLabel} — tes discussions déjà réussies sont conservées !`, 'good');
+          const destScName = worldData.scenes?.[res.sceneId]?.shortName || 'Monpazier';
+          showToast(`⏩ Retour à ${bm.timeLabel} (${destScName}) — tes changements sont bien appliqués !`, 'good');
         }
       }, state.uiLang);
     },
@@ -567,7 +587,7 @@ function openChronoModal({ guidedTargetId = null, initialTab = 'timeline-bookmar
           const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
           worldEngine.enterScene(sid, state.day.heroX || worldData.startPos.x, state.day.heroY || worldData.startPos.y, true);
         }
-        audio.startAmbient(getTimeBand(state.day.clockMinutes));
+        audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
         refreshHud();
         showToast(
           state.uiLang === 'en'
@@ -666,12 +686,14 @@ function handleCutsceneTrigger(cutId, afterNudge = null) {
       panels: PROLOGUE_CUTSCENES.airplane_to_france,
       onDone: () => completeFlightAndEnterMonpazier()
     });
-  } else if (CHAPTER1_CUTSCENES[cutId]) {
+  } else {
+    const ch1Panels = getChapter1Cutscene(cutId, state);
+    if (!ch1Panels) return;
     if ((cutId === 'smitten_elodie' || cutId === 'evening_setback') && worldEngine) {
       worldEngine.syncNpcImmediately('elodie');
     }
     cutscenes.play({
-      panels: CHAPTER1_CUTSCENES[cutId],
+      panels: ch1Panels,
       onDone: () => {
         if ((cutId === 'smitten_elodie' || cutId === 'evening_setback') && worldEngine) {
           worldEngine.syncNpcImmediately('elodie');
@@ -679,11 +701,12 @@ function handleCutsceneTrigger(cutId, afterNudge = null) {
         if (cutId === 'smitten_elodie' && state) {
           upsertLead(state, {
             id: 'lead_win_elodie',
-            title: 'Retrouver Élodie ce soir (Concert 19h30 & Après-soirée)',
+            title: localizeText('Retrouver Élodie ce soir (Concert 19h30 & Après-soirée)', state),
             status: 'active',
-            summary: "Tu as eu un vrai coup de foudre sous les arcades ! Elle est à son atelier jusqu'au concert de 19h30 — gagne la confiance de son cercle d'ici là.",
+            summary: localizeText("Tu as eu un vrai coup de foudre sous les arcades ! Elle est à son atelier jusqu'au concert de 19h30 — gagne la confiance de son cercle d'ici là.", state),
             timeWindow: '19h30 · Église St-Dominique'
           });
+          reconcileLeads(state);
           showToast('🔎 Nouvelle piste ajoutée dans ⏳ Chrono → Pistes !', 'memory');
         }
         if (afterNudge) {
@@ -709,7 +732,7 @@ function completeFlightAndEnterMonpazier() {
     state.day.heroX,
     state.day.heroY
   );
-  audio.startAmbient(getTimeBand(state.day.clockMinutes));
+  audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
 
   // Signature Effect: Animated English -> French Menu Flip right across the top HUD!
   audio.playSfx('flip');
@@ -776,12 +799,16 @@ function handleHotspot(hs) {
     launchConcertExperience();
     return;
   }
+  if (hs.action === 'wardrobe') {
+    openWardrobeModal();
+    return;
+  }
 
   const lines = [];
   let kind = 'default';
 
   if (hs.description) {
-    lines.push(hs.description);
+    lines.push(localizeText(hs.description, state));
   }
   if (hs.addsItem) {
     const got = addItem(state, hs.addsItem);
@@ -792,7 +819,7 @@ function handleHotspot(hs) {
     }
   }
   if (hs.addsMemory) {
-    const added = addMemoryNote(state, hs.addsMemory);
+    const added = addMemoryNote(state, { ...hs.addsMemory, title: localizeText(hs.addsMemory.title || '', state), text: localizeText(hs.addsMemory.text || '', state), source: localizeText(hs.addsMemory.source || '', state) });
     if (added) {
       audio.playSfx('memory');
       kind = 'memory';
@@ -800,8 +827,10 @@ function handleHotspot(hs) {
     }
   }
   if (hs.upsertLead) {
-    upsertLead(state, hs.upsertLead);
-    lines.push(`🔎 Piste mise à jour : ${hs.upsertLead.title}`);
+    const locL = { ...hs.upsertLead, title: localizeText(hs.upsertLead.title || '', state), summary: localizeText(hs.upsertLead.summary || '', state) };
+    upsertLead(state, locL);
+    reconcileLeads(state);
+    lines.push(`🔎 Piste mise à jour : ${locL.title}`);
   }
   if (hs.advancesMinutes) {
     advanceClockMinutes(hs.advancesMinutes);
@@ -896,7 +925,7 @@ function advanceClockMinutes(mins) {
   saveProfile(state);
   evaluateWorldEvents({ silent: false });
   audio.playSfx('tap');
-  audio.startAmbient(getTimeBand(state.day.clockMinutes));
+  audio.startAmbient(state.act === 'prologue' ? 'prologue' : getTimeBand(state.day.clockMinutes));
   if (worldEngine) worldEngine.syncSchedules(false);
   refreshHud();
   const isEn = state.uiLang === 'en';
@@ -983,9 +1012,9 @@ function openGiteReportModal() {
   const sleepHint = !canSleep
     ? `<p class="modal-intro">La journée ne fait que commencer ! Profite du marché, des ruelles et du concert de 19h30 à l'Église Saint-Dominique avant de venir dormir ce soir.</p>`
     : gotDate
-    ? `<div class="memory-card"><div class="memory-card-title">💛 Rendez-vous confirmé demain matin avec Élodie !</div><div class="memory-card-body">Café sous les arcades puis route vers le Château de Biron demain matin. <strong>Attention :</strong> dormir clôt définitivement le Chapitre 1 et scelle ce jeudi derrière la barrière du sommeil.</div></div>`
+    ? `<div class="memory-card"><div class="memory-card-title">${localizeText('💛 Rendez-vous confirmé demain matin avec Élodie !', state)}</div><div class="memory-card-body">Café sous les arcades puis route vers le Château de Biron demain matin. <strong>Attention :</strong> dormir clôt définitivement le Chapitre 1 et scelle ce jeudi derrière la barrière du sommeil.</div></div>`
     : gotSoiree
-    ? `<div class="memory-card"><div class="memory-card-title">✨ Tu es entré dans la cour — mais Élodie n'a pas encore dit oui pour demain</div><div class="memory-card-body">Tu peux dormir et clôturer jeudi tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono → 🔎 Pistes</strong> pour rembobiner jusqu'à ton arrivée dans la cour (21h15) et décrocher ton rendez-vous de vendredi !</div></div>`
+    ? `<div class="memory-card"><div class="memory-card-title">${localizeText("✨ Tu es entré dans la cour — mais Élodie n'a pas encore dit oui pour demain", state)}</div><div class="memory-card-body">Tu peux dormir et clôturer jeudi tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono → 🔎 Pistes</strong> pour rembobiner jusqu'à ton arrivée dans la cour (21h15) et décrocher ton rendez-vous de vendredi !</div></div>`
     : `<div class="memory-card"><div class="memory-card-title">⏳ Dormir maintenant ou rembobiner ?</div><div class="memory-card-body">Tu peux dormir pour clôturer le Chapitre 1 tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono → 🔎 Pistes</strong> pour voir ce qui t'a empêché d'être invité et rembobiner !</div></div>`;
 
   bodyEl.innerHTML = `
@@ -1020,7 +1049,7 @@ function openGiteReportModal() {
           <div class="report-level">${escapeHtml(finalProfile.cefr)}</div>
           <p style="margin:6px 0 0;font-size:0.9rem;line-height:1.5;">
             ${gotDate
-              ? "Tu t'endors sous les toits de Monpazier avec le sourire et un vrai rendez-vous demain matin avec Élodie vers le Château de Biron. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !"
+              ? localizeText("Tu t'endors sous les toits de Monpazier avec le sourire et un vrai rendez-vous demain matin avec Élodie vers le Château de Biron. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !", state)
               : "Tu t'endors paisiblement dans ton gîte de Monpazier. Jeudi est désormais verrouillé derrière ton sommeil — tu peux encore rejouer depuis un nouveau profil ou attendre le Chapitre 2 !"}
           </p>
         </div>
@@ -1167,6 +1196,89 @@ function openJournalModal() {
   openModal('modal-journal');
 }
 
+
+// ==================== WARDROBE, GENDER & ROMANCE APPEARANCE (v9.2) ====================
+const OUTFIT_CATALOG = {
+  male: [
+    { id: 'travel',  title: '🎒 Voyageur', desc: 'Surchemise olive & sacoche en toile', img: './assets/sprites/hero_idle.webp?v=14' },
+    { id: 'market',  title: '☀️ Marché d’été', desc: 'Chemise en lin bleu ciel & chino sable', img: './assets/sprites/hero_m_market.webp?v=14' },
+    { id: 'evening', title: '✨ Soirée & Concert', desc: 'Blazer bleu nuit & polo ivoire', img: './assets/sprites/hero_m_evening.webp?v=14' }
+  ],
+  female: [
+    { id: 'travel',  title: '🎒 Voyageuse', desc: 'Surchemise olive, jean & sacoche en cuir', img: './assets/sprites/hero_f_travel.webp?v=14' },
+    { id: 'market',  title: '☀️ Marché d’été', desc: 'Robe portefeuille en lin & cardigan rouille', img: './assets/sprites/hero_f_market.webp?v=14' },
+    { id: 'evening', title: '✨ Soirée & Concert', desc: 'Blazer émeraude, soie ivoire & pochette', img: './assets/sprites/hero_f_evening.webp?v=14' }
+  ]
+};
+
+function applyAppearanceChange({ gender = null, romance = null, outfit = null } = {}) {
+  if (!state) return;
+  let romanceChanged = false;
+  if (gender && ['male', 'female'].includes(gender)) state.playerGender = gender;
+  if (romance && ['women', 'men'].includes(romance) && state.romancePreference !== romance) {
+    state.romancePreference = romance;
+    romanceChanged = true;
+  }
+  if (outfit && ['travel', 'market', 'evening'].includes(outfit)) state.heroOutfit = outfit;
+
+  if (state.act === 'monpazier' && worldData) {
+    applyRomanceToWorldData(worldData, state);
+    reconcileLeads(state);
+  }
+  flushSaveNow(state);
+  syncSettingsUi();
+  if (worldEngine) {
+    worldEngine._renderedWhileBlocked = false;
+    worldEngine._textWidthCache?.clear();
+    worldEngine.render();
+  }
+  if (romanceChanged) {
+    preloadPresentCastLines();
+    showToast(
+      state.romancePreference === 'men'
+        ? '✨ Intérêt amoureux changé : Bastien est désormais à Monpazier !'
+        : '✨ Intérêt amoureux changé : Élodie est désormais à Monpazier !',
+      'good'
+    );
+  }
+}
+
+function renderWardrobeOutfits() {
+  const grid = document.getElementById('wardrobe-outfits-grid');
+  if (!grid || !state) return;
+  const gSel = document.getElementById('wardrobe-gender');
+  const rSel = document.getElementById('wardrobe-romance');
+  if (gSel) gSel.value = state.playerGender || 'male';
+  if (rSel) rSel.value = state.romancePreference || 'women';
+
+  const gender = state.playerGender === 'female' ? 'female' : 'male';
+  const curOutfit = state.heroOutfit || 'travel';
+  grid.innerHTML = '';
+
+  OUTFIT_CATALOG[gender].forEach((opt) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `wardrobe-card ${curOutfit === opt.id ? 'active' : ''}`;
+    btn.innerHTML = `
+      <img class="wardrobe-preview-img" src="${opt.img}" alt="${escapeHtml(opt.title)}" />
+      <div class="wardrobe-card-title">${escapeHtml(opt.title)}</div>
+      <div class="wardrobe-card-desc">${escapeHtml(opt.desc)}</div>
+    `;
+    btn.addEventListener('click', () => {
+      audio.playSfx('wardrobe');
+      applyAppearanceChange({ outfit: opt.id });
+      renderWardrobeOutfits();
+    });
+    grid.appendChild(btn);
+  });
+}
+
+function openWardrobeModal() {
+  if (!state) return;
+  renderWardrobeOutfits();
+  openModal('modal-wardrobe');
+}
+
 function openBagModal() {
   const list = document.getElementById('bag-items-list');
   if (!list || !state) return;
@@ -1210,6 +1322,10 @@ function syncSettingsUi() {
   if (cap) cap.checked = isCloudTtsCapEnabled();
   if (pace && state) pace.value = state.pace || 'normal';
   if (phon && state) phon.value = state.phoneticName || '';
+  const sg = document.getElementById('set-player-gender');
+  const sr = document.getElementById('set-romance-pref');
+  if (sg && state) sg.value = state.playerGender || 'male';
+  if (sr && state) sr.value = state.romancePreference || 'women';
   refreshQuotaUi();
 }
 
@@ -1257,10 +1373,13 @@ function bindGlobalUi() {
     const name = (document.getElementById('setup-name')?.value || '').trim();
     const phonetic = (document.getElementById('setup-phonetic')?.value || '').trim();
     const pace = document.getElementById('setup-pace')?.value || 'normal';
+    const gender = document.getElementById('setup-gender')?.value || 'male';
+    const romance = document.getElementById('setup-romance')?.value || 'women';
+    const outfit = document.getElementById('setup-outfit')?.value || 'travel';
     if (!name) { showToast('Enter a first name for your character!'); return; }
-    const fresh = createDefaultSave(selectedSlotId, name, phonetic, pace);
+    const fresh = createDefaultSave(selectedSlotId, name, phonetic, pace, gender, romance, outfit);
     createBookmark(fresh, 'Morning at Home · Packing for France', true);
-    saveProfile(fresh);
+    flushSaveNow(fresh);
     closeModal('modal-setup');
     renderProfileSlots();
     enterGameWithCurrentSlot();
@@ -1316,7 +1435,23 @@ function bindGlobalUi() {
   };
   document.getElementById('btn-hud-watch')?.addEventListener('click', handleHudWatchClick);
   document.getElementById('btn-hud-timeline')?.addEventListener('click', handleHudWatchClick);
+  document.getElementById('btn-hud-wardrobe')?.addEventListener('click', () => openWardrobeModal());
   document.getElementById('btn-hud-bag')?.addEventListener('click', () => openBagModal());
+  document.getElementById('wardrobe-gender')?.addEventListener('change', (e) => {
+    audio.playSfx('wardrobe');
+    applyAppearanceChange({ gender: e.target.value });
+    renderWardrobeOutfits();
+  });
+  document.getElementById('wardrobe-romance')?.addEventListener('change', (e) => {
+    audio.playSfx('tap');
+    applyAppearanceChange({ romance: e.target.value });
+  });
+  document.getElementById('set-player-gender')?.addEventListener('change', (e) => {
+    applyAppearanceChange({ gender: e.target.value });
+  });
+  document.getElementById('set-romance-pref')?.addEventListener('change', (e) => {
+    applyAppearanceChange({ romance: e.target.value });
+  });
   document.getElementById('btn-hud-journal')?.addEventListener('click', () => openJournalModal());
   document.getElementById('btn-hud-settings')?.addEventListener('click', () => { syncSettingsUi(); refreshErrorLogUi(); openModal('modal-settings'); });
 
@@ -1475,7 +1610,7 @@ function bindGlobalUi() {
         dismissAllToasts({ force: true });
         return;
       }
-      const order = ['modal-vocab', 'modal-sleep', 'modal-settings', 'modal-journal', 'modal-timeline', 'modal-map', 'modal-bag', 'modal-setup'];
+      const order = ['modal-vocab', 'modal-sleep', 'modal-settings', 'modal-journal', 'modal-timeline', 'modal-map', 'modal-wardrobe', 'modal-bag', 'modal-setup'];
       for (const id of order) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) { closeModal(id); return; }

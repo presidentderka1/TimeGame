@@ -49,10 +49,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=13',
-  './assets/sprites/shopper2.webp?v=13',
-  './assets/sprites/shopper3.webp?v=13',
-  './assets/sprites/shopper4.webp?v=13'
+  './assets/sprites/shopper1.webp?v=14',
+  './assets/sprites/shopper2.webp?v=14',
+  './assets/sprites/shopper3.webp?v=14',
+  './assets/sprites/shopper4.webp?v=14'
 ];
 
 export class PaintedMonpazierEngine {
@@ -72,6 +72,7 @@ export class PaintedMonpazierEngine {
     onWorldTimeChanged,
     onLiveClockTick,
     onPlayerAction,
+    onHeroFootstep,
     isNpcOptionalChat
   }) {
     this.canvas = canvas;
@@ -90,6 +91,13 @@ export class PaintedMonpazierEngine {
     this.onWorldTimeChanged = onWorldTimeChanged;
     this.onLiveClockTick = onLiveClockTick;
     this.onPlayerAction = onPlayerAction;
+    this.onHeroFootstep = onHeroFootstep;
+    this._textWidthCache = new Map();
+    this._lastPromptAt = 0;
+    this._lastPromptX = -999;
+    this._lastPromptY = -999;
+    this._renderedWhileBlocked = false;
+    this._lastFootstepPhase = 0;
     this.liveClockAccum = 0;
     this.isNpcOptionalChat = isNpcOptionalChat;
 
@@ -100,11 +108,17 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=13',
-      './assets/sprites/hero_walk1.webp?v=13',
-      './assets/sprites/hero_walk2.webp?v=13',
-      './assets/sprites/hero_back_idle.webp?v=13',
-      './assets/sprites/hero_back_walk1.webp?v=13',
+      './assets/sprites/hero_idle.webp?v=14',
+      './assets/sprites/hero_walk1.webp?v=14',
+      './assets/sprites/hero_walk2.webp?v=14',
+      './assets/sprites/hero_back_idle.webp?v=14',
+      './assets/sprites/hero_back_walk1.webp?v=14',
+      './assets/sprites/hero_m_market.webp?v=14',
+      './assets/sprites/hero_m_evening.webp?v=14',
+      './assets/sprites/hero_f_travel.webp?v=14',
+      './assets/sprites/hero_f_market.webp?v=14',
+      './assets/sprites/hero_f_evening.webp?v=14',
+      './assets/sprites/bastien_idle.webp?v=14',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -485,7 +499,37 @@ export class PaintedMonpazierEngine {
     const idx = (c, r) => r * cols + c;
     const sIdx = idx(start.col, start.row);
     const gIdx = idx(goal.col, goal.row);
-    const open = [sIdx];
+    const heap = [sIdx];
+    const heapPush = (node) => {
+      heap.push(node);
+      let i = heap.length - 1;
+      while (i > 0) {
+        const p = (i - 1) >> 1;
+        if (fScore[heap[i]] >= fScore[heap[p]]) break;
+        const tmp = heap[i]; heap[i] = heap[p]; heap[p] = tmp;
+        i = p;
+      }
+    };
+    const heapPop = () => {
+      const top = heap[0];
+      const last = heap.pop();
+      if (heap.length) {
+        heap[0] = last;
+        let i = 0;
+        const len = heap.length;
+        while (true) {
+          let sm = i;
+          const l = (i << 1) + 1, r = l + 1;
+          if (l < len && fScore[heap[l]] < fScore[heap[sm]]) sm = l;
+          if (r < len && fScore[heap[r]] < fScore[heap[sm]]) sm = r;
+          if (sm === i) break;
+          const tmp = heap[i]; heap[i] = heap[sm]; heap[sm] = tmp;
+          i = sm;
+        }
+      }
+      return top;
+    };
+
     inOpen[sIdx] = 1;
     gScore[sIdx] = 0;
     fScore[sIdx] = Math.hypot(goal.col - start.col, goal.row - start.row);
@@ -496,12 +540,9 @@ export class PaintedMonpazierEngine {
     ];
 
     let it = 0;
-    while (open.length && it++ < 4200) {
-      let bi = 0;
-      for (let i = 1; i < open.length; i++) {
-        if (fScore[open[i]] < fScore[open[bi]]) bi = i;
-      }
-      const curr = open.splice(bi, 1)[0];
+    while (heap.length && it++ < 4200) {
+      const curr = heapPop();
+      if (closed[curr]) continue;
       inOpen[curr] = 0;
       if (curr === gIdx) {
         const raw = [];
@@ -531,7 +572,8 @@ export class PaintedMonpazierEngine {
           cameFrom[nIdx] = curr;
           gScore[nIdx] = tg;
           fScore[nIdx] = tg + Math.hypot(goal.col - nc, goal.row - nr);
-          if (!inOpen[nIdx]) { open.push(nIdx); inOpen[nIdx] = 1; }
+          heapPush(nIdx);
+          inOpen[nIdx] = 1;
         }
       }
     }
@@ -571,6 +613,7 @@ export class PaintedMonpazierEngine {
     const next = this.worldData.scenes[targetSceneId];
     if (!next) return;
     this.cancelAutoWalk();
+    this._renderedWhileBlocked = false;
     this.sceneId = targetSceneId;
     this.scene = next;
     this.hero.x = spawnX ?? (next.width * 0.5);
@@ -863,7 +906,7 @@ export class PaintedMonpazierEngine {
   resize() {
     const parent = this.canvas.parentElement;
     if (!parent) return;
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const dpr = Math.min(1.5, window.devicePixelRatio || 1);
     this.viewW = parent.clientWidth || window.innerWidth;
     this.viewH = parent.clientHeight || window.innerHeight;
     this.canvas.width = Math.round(this.viewW * dpr);
@@ -993,10 +1036,19 @@ export class PaintedMonpazierEngine {
     this.syncSchedules(true);
     const tick = (now) => {
       if (!this.running) return;
-      const dt = Math.min(0.05, (now - this.lastTime) / 1000);
+      const dt = Math.min(0.10, Math.max(0, (now - this.lastTime) / 1000));
       this.lastTime = now;
-      this.update(dt);
-      this.render();
+      const blocked = Boolean(this.isBlockedByUi && this.isBlockedByUi());
+      if (blocked) {
+        if (!this._renderedWhileBlocked) {
+          this.render();
+          this._renderedWhileBlocked = true;
+        }
+      } else {
+        this._renderedWhileBlocked = false;
+        this.update(dt);
+        this.render();
+      }
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
@@ -1033,7 +1085,7 @@ export class PaintedMonpazierEngine {
         if (this.onPlayerAction) this.onPlayerAction('walk_key');
         const len = Math.hypot(dx, dy);
         const mx = (dx / len) * speed * dt;
-        const my = (dy / len) * speed * 0.74 * dt;
+        const my = (dy / len) * speed * 0.82 * dt;
         if (this.isPointWalkableInScene(this.scene, this.hero.x + mx, this.hero.y)) this.hero.x += mx;
         if (this.isPointWalkableInScene(this.scene, this.hero.x, this.hero.y + my)) this.hero.y += my;
         this.hero.isMoving = true;
@@ -1041,23 +1093,28 @@ export class PaintedMonpazierEngine {
         if (Math.abs(mx) > 0.15) this.hero.facing = mx > 0 ? 1 : -1;
         this.hero.facingBack = my < -0.35 && Math.abs(my) > Math.abs(mx) * 0.55;
       } else if (this.path.length) {
-        const next = this.path[0];
-        const px = next.x - this.hero.x;
-        const py = next.y - this.hero.y;
-        const dist = Math.hypot(px, py);
-        const step = speed * dt;
-        if (dist <= step + 1.8) {
-          this.hero.x = next.x;
-          this.hero.y = next.y;
-          this.path.shift();
-        } else {
-          this.hero.x += (px / dist) * step;
-          this.hero.y += (py / dist) * step;
+        let budget = speed * dt;
+        while (this.path.length && budget > 0) {
+          const next = this.path[0];
+          const px = next.x - this.hero.x;
+          const py = next.y - this.hero.y;
+          const effDist = Math.hypot(px, py / 0.82);
+          if (effDist <= budget) {
+            this.hero.x = next.x;
+            this.hero.y = next.y;
+            this.path.shift();
+            budget -= effDist;
+          } else {
+            const ratio = budget / Math.max(0.0001, effDist);
+            this.hero.x += px * ratio;
+            this.hero.y += py * ratio;
+            budget = 0;
+          }
+          if (Math.abs(px) > 0.8) this.hero.facing = px > 0 ? 1 : -1;
+          this.hero.facingBack = py < -0.8 && Math.abs(py) > Math.abs(px) * 0.55;
         }
         this.hero.isMoving = true;
         this.hero.walkPhase += dt * 10.5;
-        if (Math.abs(px) > 0.8) this.hero.facing = px > 0 ? 1 : -1;
-        this.hero.facingBack = py < -0.8 && Math.abs(py) > Math.abs(px) * 0.55;
 
         if (this.pendingAction && Math.hypot(this.hero.x - this.pendingAction.x, this.hero.y - this.pendingAction.y) <= 58) {
           const act = this.pendingAction;
@@ -1071,10 +1128,18 @@ export class PaintedMonpazierEngine {
           this.triggerEntity(act);
         }
       }
+
+      if (this.hero.isMoving && this.onHeroFootstep) {
+        const stepIdx = Math.floor(this.hero.walkPhase / Math.PI);
+        if (stepIdx !== this._lastFootstepPhase) {
+          this._lastFootstepPhase = stepIdx;
+          this.onHeroFootstep(Boolean(this.scene?.isInterior));
+        }
+      }
     }
 
-    // Persist hero scene coords
-    if (st?.day) {
+    // Persist hero scene coords ONLY while actively playing (NEVER overwrite during rewind/jump-forward!)
+    if (!blocked && st?.day) {
       st.day.sceneId = this.sceneId;
       st.day.locationId = this.sceneId;
       st.day.heroX = Math.round(this.hero.x);
@@ -1126,7 +1191,13 @@ export class PaintedMonpazierEngine {
     this.cam.x += (clampedX - this.cam.x) * Math.min(1, dt * 6);
     this.cam.y += (clampedY - this.cam.y) * Math.min(1, dt * 6);
 
-    this.updateNearestPrompt();
+    const nowMs = performance.now();
+    if (nowMs - this._lastPromptAt >= 110 || Math.hypot(this.hero.x - this._lastPromptX, this.hero.y - this._lastPromptY) > 4) {
+      this._lastPromptAt = nowMs;
+      this._lastPromptX = this.hero.x;
+      this._lastPromptY = this.hero.y;
+      this.updateNearestPrompt();
+    }
   }
 
   updateNearestPrompt() {
@@ -1213,7 +1284,7 @@ export class PaintedMonpazierEngine {
       const tagY = p.y - 20 + Math.sin(this.animTime * 2.6) * 2;
       ctx.font = '700 10px "Plus Jakarta Sans", sans-serif';
       const txt = `${p.icon} ${p.label}`;
-      const tw = ctx.measureText(txt).width + 16;
+      let tw = this._textWidthCache.get('p:' + txt); if (tw === undefined) { tw = ctx.measureText(txt).width + 16; this._textWidthCache.set('p:' + txt, tw); }
       ctx.fillStyle = hovered ? 'rgba(235, 192, 108, 0.96)' : 'rgba(20, 17, 30, 0.85)';
       ctx.strokeStyle = hovered ? '#ffffff' : 'rgba(235, 192, 108, 0.72)';
       ctx.lineWidth = 1.2;
@@ -1384,25 +1455,40 @@ export class PaintedMonpazierEngine {
     // Select painted transparent sprite frame
     let spriteEntry = null;
     if (actor.kind === 'hero') {
-      if (actor.facingBack) {
+      const stNow = this.getState();
+      const gender = stNow?.playerGender === 'female' ? 'female' : 'male';
+      const outfit = stNow?.heroOutfit || 'travel';
+      if (gender === 'female') {
+        const fMap = {
+          travel: './assets/sprites/hero_f_travel.webp?v=14',
+          market: './assets/sprites/hero_f_market.webp?v=14',
+          evening: './assets/sprites/hero_f_evening.webp?v=14'
+        };
+        spriteEntry = this.spriteImgs.get(fMap[outfit] || fMap.travel);
+      } else if (outfit === 'market') {
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_m_market.webp?v=14');
+      } else if (outfit === 'evening') {
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_m_evening.webp?v=14');
+      } else if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=13'
-          : './assets/sprites/hero_back_idle.webp?v=13');
+          ? './assets/sprites/hero_back_walk1.webp?v=14'
+          : './assets/sprites/hero_back_idle.webp?v=14');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=13',
-          './assets/sprites/hero_idle.webp?v=13',
-          './assets/sprites/hero_walk2.webp?v=13'
+          './assets/sprites/hero_walk1.webp?v=14',
+          './assets/sprites/hero_idle.webp?v=14',
+          './assets/sprites/hero_walk2.webp?v=14'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=13');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=14');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);
       const src = useWalk ? actor.npc.spriteSet.walk : actor.npc.spriteSet.idle;
+      if (src && !this.spriteImgs.has(src)) this.loadImage(src);
       spriteEntry = src ? this.spriteImgs.get(src) : null;
     } else if (actor.kind === 'stroller') {
       spriteEntry = this.spriteImgs.get(actor.spriteSrc);
@@ -1417,10 +1503,7 @@ export class PaintedMonpazierEngine {
       const img = spriteEntry.img;
       const aspect = img.naturalWidth / Math.max(1, img.naturalHeight);
       const drawW = h * aspect;
-      if (band === 'sunset') ctx.filter = 'sepia(0.18) saturate(1.12) brightness(0.95)';
-      else if (band === 'night') ctx.filter = 'brightness(0.68) contrast(1.06) saturate(0.85)';
       ctx.drawImage(img, -drawW / 2, -h, drawW, h);
-      ctx.filter = 'none';
     }
     ctx.restore();
 
@@ -1430,7 +1513,7 @@ export class PaintedMonpazierEngine {
       ctx.font = '700 9.5px "Plus Jakarta Sans", sans-serif';
       const isOptPill = actor.npc && this.isNpcOptionalChat && this.isNpcOptionalChat(actor.npc);
       const pillLabel = isOptPill ? `${actor.name} · ☕` : actor.name;
-      const tw = ctx.measureText(pillLabel).width + 12;
+      let tw = this._textWidthCache.get('npc:' + pillLabel); if (tw === undefined) { tw = ctx.measureText(pillLabel).width + 12; this._textWidthCache.set('npc:' + pillLabel, tw); }
       const py = y - h - 8 - stepBob;
       ctx.fillStyle = hovered ? 'rgba(235, 192, 108, 0.96)' : 'rgba(18, 15, 28, 0.80)';
       ctx.strokeStyle = hovered ? '#ffffff' : 'rgba(235, 192, 108, 0.45)';

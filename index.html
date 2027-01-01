@@ -4,29 +4,30 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
   <meta name="theme-color" content="#181424" />
-  <title>Contretemps v9.1 — Prologue &amp; Chapitre 1 (Monpazier)</title>
-  <link rel="manifest" href="./manifest.json?v=13" />
-  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=13" />
+  <title>Contretemps v9.2 — Prologue &amp; Chapitre 1 (Monpazier)</title>
+  <link rel="manifest" href="./manifest.json?v=14" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=14" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./styles.css?v=13" />
+  <link rel="stylesheet" href="./styles.css?v=14" />
   <script type="importmap">
   {
     "imports": {
-      "./src/api.js": "./src/api.js?v=13",
-      "./src/art.js": "./src/art.js?v=13",
-      "./src/audio.js": "./src/audio.js?v=13",
-      "./src/clock.js": "./src/clock.js?v=13",
-      "./src/dialogue.js": "./src/dialogue.js?v=13",
-      "./src/main.js": "./src/main.js?v=13",
-      "./src/map.js": "./src/map.js?v=13",
-      "./src/state.js": "./src/state.js?v=13",
-      "./src/timeline.js": "./src/timeline.js?v=13",
-      "./src/vocab.js": "./src/vocab.js?v=13",
-      "./src/painted_world.js": "./src/painted_world.js?v=13",
-      "./src/i18n.js": "./src/i18n.js?v=13",
-      "./src/cutscenes.js": "./src/cutscenes.js?v=13"
+      "./src/api.js": "./src/api.js?v=14",
+      "./src/art.js": "./src/art.js?v=14",
+      "./src/audio.js": "./src/audio.js?v=14",
+      "./src/clock.js": "./src/clock.js?v=14",
+      "./src/dialogue.js": "./src/dialogue.js?v=14",
+      "./src/main.js": "./src/main.js?v=14",
+      "./src/map.js": "./src/map.js?v=14",
+      "./src/state.js": "./src/state.js?v=14",
+      "./src/timeline.js": "./src/timeline.js?v=14",
+      "./src/vocab.js": "./src/vocab.js?v=14",
+      "./src/painted_world.js": "./src/painted_world.js?v=14",
+      "./src/i18n.js": "./src/i18n.js?v=14",
+      "./src/cutscenes.js": "./src/cutscenes.js?v=14",
+      "./src/localize.js": "./src/localize.js?v=14"
     }
   }
   </script>
@@ -176,6 +177,7 @@
         <div id="hud-tier-pill" class="hud-pill hud-pill-tier" title="Niveau linguistique adaptatif">Nv. 1</div>
         <button id="btn-hud-map" class="hud-btn" title="Carte de Monpazier">🗺️ <span>Carte</span></button>
         <button id="btn-hud-timeline" class="hud-btn hud-btn-gold" title="Chronologie &amp; Rembobiner">⏳ <span>Chrono</span></button>
+        <button id="btn-hud-wardrobe" class="hud-btn" title="Tenues &amp; Apparence">🪞 <span>Look</span></button>
         <button id="btn-hud-bag" class="hud-btn" title="Sac &amp; Objets">🎒 <span>Sac</span></button>
         <button id="btn-hud-journal" class="hud-btn" title="Journal &amp; Vocabulaire">📜 <span>Journal</span></button>
         <button id="btn-hud-settings" class="hud-btn" title="Réglages">⚙️</button>
@@ -336,6 +338,30 @@
         <input id="setup-phonetic" type="text" class="text-input" maxlength="32" placeholder="ex. Chone (laisse vide si identique)" />
         <p class="field-hint">L'écran affiche ton vrai prénom, tandis que les voix françaises prononcent la version phonétique.</p>
 
+        <div class="settings-grid-2">
+          <div>
+            <label class="field-label" for="setup-gender">Personnage</label>
+            <select id="setup-gender" class="select-input">
+              <option value="male">Homme</option>
+              <option value="female">Femme</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="setup-romance">Intérêt amoureux</label>
+            <select id="setup-romance" class="select-input">
+              <option value="women">Femmes (Élodie)</option>
+              <option value="men">Hommes (Bastien)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="setup-outfit">Tenue de départ (modifiable à tout moment via 🪞 Look)</label>
+        <select id="setup-outfit" class="select-input">
+          <option value="travel">🎒 Voyageur (surchemise olive &amp; sacoche)</option>
+          <option value="market">☀️ Marché d'été (lin clair / robe d'été)</option>
+          <option value="evening">✨ Soirée &amp; Concert (veste habillée)</option>
+        </select>
+
         <label class="field-label" for="setup-pace">Rythme d'évolution du français</label>
         <select id="setup-pace" class="select-input">
           <option value="lent">Lent (plus de choix multiples, progression douce)</option>
@@ -393,6 +419,36 @@
           <p class="modal-intro">Ces informations survivent à chaque retour en arrière.</p>
           <div id="timeline-memory-list" class="memory-list"></div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wardrobe / Appearance Modal -->
+  <div id="modal-wardrobe" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-head">
+        <h2 id="modal-wardrobe-title">🪞 Garde-robe &amp; Apparence</h2>
+        <button class="btn-icon modal-close" data-close="modal-wardrobe">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Change de tenue, d'apparence ou d'intérêt amoureux à tout moment sans perdre ta progression.</p>
+        <div class="settings-grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="field-label" for="wardrobe-gender">Personnage</label>
+            <select id="wardrobe-gender" class="select-input">
+              <option value="male">Homme</option>
+              <option value="female">Femme</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="wardrobe-romance">Intérêt amoureux</label>
+            <select id="wardrobe-romance" class="select-input">
+              <option value="women">Femmes (Élodie)</option>
+              <option value="men">Hommes (Bastien)</option>
+            </select>
+          </div>
+        </div>
+        <div id="wardrobe-outfits-grid" class="wardrobe-grid"></div>
       </div>
     </div>
   </div>
@@ -519,6 +575,22 @@
               <input id="set-player-phonetic" type="text" class="text-input" placeholder="ex. Chone" />
             </div>
           </div>
+          <div class="settings-grid-2" style="margin-top:8px;">
+            <div>
+              <label class="field-label" for="set-player-gender">Personnage (accord grammatical FR)</label>
+              <select id="set-player-gender" class="select-input">
+                <option value="male">Homme</option>
+                <option value="female">Femme</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-romance-pref">Intérêt amoureux</label>
+              <select id="set-romance-pref" class="select-input">
+                <option value="women">Femmes (Élodie)</option>
+                <option value="men">Hommes (Bastien)</option>
+              </select>
+            </div>
+          </div>
           <div class="settings-row">
             <button id="btn-export-save" class="btn-secondary">⬇️ Exporter JSON</button>
             <button id="btn-import-save" class="btn-secondary">⬆️ Importer JSON</button>
@@ -579,7 +651,7 @@
   <!-- Boot Script -->
   <script type="module">
     const bootEl = document.getElementById('boot-status');
-    import('./src/main.js?v=13')
+    import('./src/main.js?v=14')
       .then(() => {
         window.__TIMEGAME_BOOTED__ = true;
         if (bootEl) {

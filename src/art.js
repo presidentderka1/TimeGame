@@ -14,8 +14,8 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop 
 
   containerEl.innerHTML = '';
   const fallbackSvg = buildPortraitSvg(npcId, mood);
-  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=13`;
-  const basePath = `./assets/portraits/${npcId}.webp?v=13`;
+  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=14`;
+  const basePath = `./assets/portraits/${npcId}.webp?v=14`;
 
   const img = document.createElement('img');
   img.alt = npcId;
@@ -126,6 +126,14 @@ function buildPortraitSvg(npcId, mood = 'neutral') {
       hair: '#3d2720', hairHi: '#6b4638', hairStyle: 'bob-waves',
       outfit: '#b85c4a', collar: '#f7ece0', scarf: '#d48a78',
       beard: 'none', glasses: false, hat: 'none', eyeColor: '#3a251c'
+    },
+    bastien: {
+      name: 'Bastien',
+      bgTop: '#4a3028', bgBot: '#1b1210', rim: '#f5c28e',
+      skin: '#ebbca0', skinShade: '#c89474',
+      hair: '#5a3a28', hairHi: '#8a5d42', hairStyle: 'curly-tousled',
+      outfit: '#9e4e2c', collar: '#f7ebd9', scarf: '#8a4626',
+      beard: 'stubble', glasses: false, hat: 'none', eyeColor: '#5c462e'
     }
   };
   const s = specs[npcId] || specs.claire;
