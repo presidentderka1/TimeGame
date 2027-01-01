@@ -84,7 +84,7 @@ export class FullDialogue extends DialogueController {
     if (this.inputLocked) return; this.inputLocked = true; const conv = this.conversationId;
     btn.classList.add(`choice-${tier}`); $('dlg-response-area').querySelectorAll('button').forEach((b) => { b.disabled = true; });
     const fr = this.currentLineLang.startsWith('fr');
-    if (c.check) { const right = tier === 'best'; this.audio.playSfx(right ? 'best' : 'bad'); evidence(this.k, c.check.d - (this.helped ? 0.5 : 0), right ? 1 : 0, 0.4); }
+    if (c.check) { const right = tier === 'best'; this.audio.playSfx(right ? 'best' : 'bad'); evidence(this.k, c.check.d - (this.helped || this.full.audioOff() ? 0.5 : 0), right ? 1 : 0, 0.34) /* reading is easier than listening */; }
     else if (fr && !c.leave && (way || why)) { this.audio.playSfx(tier); evidence(this.k, tier === 'bad' ? 1.5 : 2.1, tier === 'best' ? 1 : tier === 'good' ? 0.45 : 0, 0.07); this.k.ways = this.k.ways || { best: 0, good: 0, bad: 0 }; this.k.ways[tier]++; addLinguisticXp(this.getState(), tier === 'best' ? 18 : 8); this.recordTurnCompletion(true); }
     else this.audio.playSfx('tap');
     c.picked = way; this.applyChoiceEffects(c); this.hideFreeInput();

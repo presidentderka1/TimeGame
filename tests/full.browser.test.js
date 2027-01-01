@@ -56,3 +56,16 @@ run('story mode: after going back, your earlier self carries on', 'debug=1&fast=
   const label = await g.ev(() => __full.world.npcs.elodie.name); assert.equal(label, 'Bastien');
   await g.go('cafe_cornieres'); await g.until(h(11, 26)); await g.until(h(20, 56)); assert.ok(await g.ev(() => __full.k.facts.length > 3)); await g.go('rue_justice'); await g.ev(() => __full.hotspot({ id: 'gite' })); await g.page.waitForTimeout(80); const end = await g.page.innerText('#v-card-body'); assert.doesNotMatch(end, /[<>{}|]/); await g.shot('night');
 });
+run('a Thursday won, from the market to the bench', 'debug=1&fast=1', async (g) => {
+  const end = async () => { await g.page.waitForTimeout(150); const b = g.page.locator('#dlg-response-area .btn-primary'); if (await b.count()) { await b.click(); await g.idle(); } else await g.bye(); };
+  await g.page.click('#f-mode-story'); await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 }); await g.card();
+  await g.ev(() => ['promise', 'rugby', 'goat'].forEach(__full.learn)); await g.talk('elodie', ["Il n'y a pas de mal"]); await end(); await g.talk('claire', ['Je vais prendre une tourte', "C'est pour offrir"]); await end();
+  await g.until(h(10, 9)); await g.talk('benoit', ["Vous n'avez pas oublié Henri"]); await end(); await g.go('porte_notre_dame'); await g.until(h(10, 47)); await g.talk('marc', ['Il paraît que']); await end();
+  await g.go('carreyrou'); await g.ev(() => __full.hotspot(__full.view.scene.hotspots.find((x) => x.id === 'capo'))); await g.card(); await g.go('eglise_interieur'); await g.talk('julien', ['Ce ne serait pas à toi']); await end();
+  await g.until(h(11, 28)); await g.ev(() => __full.hotspot(__full.view.scene.hotspots.find((x) => x.id === 'colis'))); await g.card(); await g.go('rue_notre_dame'); await g.ev(() => __full.hotspot({ id: 'atelier' })); await g.say(['Je crois que ceci']); await end();
+  await g.go('eglise_interieur'); await g.until(h(19, 20)); await g.until(h(20, 58)); assert.ok(await g.f('encore')); assert.ok(await g.f('party_on')); await g.talk('elodie', ['On pourrait la fêter']); await end();
+  await g.until(h(21, 12)); await g.go('rue_justice'); await g.ev(() => __full.usePortal(__full.world.scenes.rue_justice.portals.find((p) => p.targetScene === 'soiree_maison'))); await g.idle(); assert.equal(await g.ev(() => __full.view.sceneId), 'soiree_maison'); await g.shot('courtyard');
+  await g.talk('claire', ["j'ai apporté"]); await end(); assert.equal(await g.f('cadeau_donne'), 'tourte');
+  await g.until(h(21, 42)); await g.talk('elodie', ["Qu'est-ce que tu vois", "J'écoute", 'Pas demain']); await end(); assert.ok(await g.f('date'));
+  await g.go('rue_justice'); await g.ev(() => __full.hotspot({ id: 'gite' })); await g.page.waitForTimeout(80); assert.match(await g.page.innerText('#v-card-body'), /rendez-vous demain/); await g.card(); assert.equal(await g.ev(() => __full.k.done), true);
+});

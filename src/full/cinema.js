@@ -25,7 +25,7 @@ export class Cinema {
     try { await script(this); } catch (e) { if (e !== SKIP) throw e; }
     this.audio.stopVoice?.(); this.audio.stopCutsceneSfx?.();
     $('cine-act').classList.add('hidden'); $('cine-dial').classList.add('hidden'); $('cine-chips').innerHTML = ''; $('cine-title').classList.add('hidden');
-    this.active = false; $('cine').classList.add('hidden'); this.pending = null;
+    this.active = false; $('cine').classList.remove('night', 'rewinding'); $('cine').classList.add('hidden'); this.pending = null;
   }
   wait(ms) { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } const id = setTimeout(() => { this.pending = null; ok(); }, this.fast() ? 1 : ms); this.pending = (r) => { if (r === SKIP) { clearTimeout(id); no(SKIP); } }; }); }
   until() { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } const done = (r) => { this.pending = null; if (r === SKIP) no(SKIP); else ok(); }; this.pending = done; if (this.fast()) setTimeout(done, 1); }); }
@@ -33,7 +33,7 @@ export class Cinema {
   aim(x, y, z, ms = 0) {
     this.cam = [x, y, z, 0]; const w = innerWidth, h = innerHeight; const s = Math.max(w / W, h / H) * z;
     const tx = Math.min(0, Math.max(w - W * s, w / 2 - x * s)), ty = Math.min(0, Math.max(h - H * s, h / 2 - y * s));
-    const el = $('cine-world'); el.style.transition = ms && !this.fast() ? `transform ${ms}ms cubic-bezier(.35,0,.3,1)` : 'none'; el.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+    const el = $('cine-world'); el.style.transition = ms && !this.fast() ? `transform ${ms}ms cubic-bezier(.35,0,.3,1)` : 'none'; el.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; void el.offsetWidth; // a cut is a cut: do not animate from the previous shot
   }
   actor(id, sprite, x, y, h, flip = false) {
     let el = $(`cine-a-${id}`); if (!el) { el = document.createElement('img'); el.id = `cine-a-${id}`; $('cine-actors').append(el); }
@@ -85,11 +85,11 @@ export function coldOpen(hero) {
     await mine('This isn’t that part. This is the part with the mug.');
     c.quiet(); c.set('prologue_home', [672, 378, 1]); c.actor('hannah', 'hannah_idle', 598, 424, 205); c.actor('hero', heroSprite, 745, 452, 215, true);
     const props = document.getElementById('cine-props'); props.innerHTML = `<div id="cine-mug">${MUG}</div>`; const mug = document.getElementById('cine-mug');
-    mug.style.cssText = 'left:633px;top:306px'; c.aim(672, 372, 2.1, 3200); await c.wait(2000);
+    mug.style.cssText = 'left:616px;top:300px'; c.aim(672, 372, 2.1, 3200); await c.wait(2000);
     const hannah = (s, o) => c.say('Hannah', s, { voice: EN_M, ...o });
     await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s m—`, { clock: 'Tuesday, 9:29 a.m.' });
     c.quiet();
-    const fall = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(26px,-9px) rotate(40deg)', offset: 0.3 }, { transform: 'translate(48px,112px) rotate(250deg)' }], { duration: c.fast() ? 1 : 1150, easing: 'cubic-bezier(.45,0,.9,.75)', fill: 'forwards' });
+    const fall = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(26px,-9px) rotate(40deg)', offset: 0.3 }, { transform: 'translate(64px,118px) rotate(250deg)' }], { duration: c.fast() ? 1 : 1150, easing: 'cubic-bezier(.45,0,.9,.75)', fill: 'forwards' });
     await c.wait(1120); c.noise('crash'); mug.style.visibility = 'hidden';
     const bits = [...Array(9)].map((_, i) => { const d = document.createElement('i'); d.className = 'cine-bit'; d.style.cssText = `left:684px;top:424px;background:${i % 3 ? '#3f7c8a' : '#3a2114'}`; props.append(d); const a = i * 0.72; return d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 15}px) rotate(${i * 90}deg)`, opacity: 1 }], { duration: c.fast() ? 1 : 420, easing: 'ease-out', fill: 'both' }); });
     await c.wait(1100);
@@ -111,14 +111,14 @@ export function coldOpen(hero) {
     // The rules, each one shown and not only said
     c.quiet(); document.getElementById('cine-actors').innerHTML = ''; props.innerHTML = ''; document.getElementById('cine-clock').textContent = '';
     if (hero.gender === 'female') { c.set('prologue_cafe', [672, 340, 1.5]); } else { c.set('cutscene_rewind', [672, 378, 1]); c.aim(690, 430, 1.55, 9000); }
-    await c.dial(569, 569, 1);
     await mine('I’ve had it for years. I’ve never told anyone. Here’s what I know about it.');
+    c.set('prologue_home', [760, 420, 1.5]); document.getElementById('cine').classList.add('night'); await c.dial(569, 569, 1);
     c.dial(569, 380, 2600).catch(() => {}); await mine('One. It takes me back to any minute of today. Ten seconds ago, or breakfast.', { kicker: 'Rule one' });
     await mine('Two. Everyone else forgets. I don’t. Nothing comes back with me: no money, no objects. Only what I know.', { kicker: 'Rule two' });
     await mine('Three. People live the same day again, word for word, step for step. Until I get in the way.', { kicker: 'Rule three' });
     c.dial(380, 1439, 2600).catch(() => {}); await mine('Four. When I fall asleep, the day closes. After that, no crown, no going back. What’s done is done.', { kicker: 'Rule four' });
     await mine('I’ve tried to get around rule four. We don’t need to talk about that.');
-    c.quiet(); document.getElementById('cine-dial').classList.add('hidden'); c.black();
+    c.quiet(); document.getElementById('cine-dial').classList.add('hidden'); document.getElementById('cine').classList.remove('night'); c.black();
     const ti = document.getElementById('cine-title'); ti.classList.remove('hidden'); ti.innerHTML = '<h1>Contretemps</h1><p></p><small></small>'; ti.children[1].textContent = TITLE; ti.children[2].textContent = '1. a mishap that upsets your timing   2. in music: a note played against the beat';
     c.audio.playConcertChordSfx?.(); await c.until(); ti.classList.add('hidden');
   };
@@ -131,8 +131,8 @@ export function departure(hero, chooseLevel) {
     c.set('prologue_home', [900, 430, 1.7]); document.getElementById('cine').classList.add('night');
     c.noise('horn'); await c.say('Aunt Sylvie, outside', `${hero.name} ! Il est cinq heures ! On y va !`, { clock: 'Wednesday, 4:58 a.m.', voice: { voiceName: 'fr-FR-Chirp3-HD-Vindemiatrix', gender: 'FEMALE', lang: 'fr-FR' }, en: 'It’s five o’clock! Let’s go!' });
     await mine('I’m up. I’m up.'); await mine('Passport. Suitcase. Two shoes, possibly a pair.');
-    c.aim(245, 150, 3.1, 3800); document.getElementById('cine-props').innerHTML = '<div id="cine-plug">🔌</div>';
-    await mine('And that’s everything.', { clock: '' }); c.quiet(); await c.wait(1500);
+    c.quiet(); c.aim(245, 150, 3.1, 2600); document.getElementById('cine-props').innerHTML = '<div id="cine-plug">🔌</div>';
+    await c.wait(1900); await mine('And that’s everything.', { clock: '' }); c.quiet(); await c.wait(1500);
     document.getElementById('cine').classList.remove('night'); document.getElementById('cine-props').innerHTML = '';
     c.set('cutscene_plane_clouds', [560, 378, 1.25]); c.aim(820, 378, 1.35, 16000); c.audio.playFlightCutsceneSfx?.('takeoff');
     await mine('Somewhere over the Atlantic. Phone at nine percent. I reach into my bag for the adapter.', { clock: 'Wednesday, 1:10 p.m.' });
