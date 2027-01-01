@@ -62,12 +62,12 @@ export const diagnose = (v) => [!v.f.van_help && 'van', v.items.capo !== 'julien
 const tipOk = (v) => v.f.tip_h === 15 && v.f.tip_place === 'fournil';
 // Talia goes exactly where you told her, exactly when you told her
 const TIP_AT = { 13: h(12, 54), 15: h(14, 50), 16: h(15, 54), 17: h(16, 56) };
-const TIP_TO = { fournil: [RSJ, 690, 540], stand: [PC, 625, 500], eglise: [EGL, 578, 520] };
+const TIP_TO = { fournil: [RSJ, 690, 540], stand: [PC, 625, 500], eglise: [EGL, 578, 502] };
 const TIP_NO = { fournil: { 13: 'Treize heures, et personne. La porte est fermée.', 16: "Plus de soleil. C'est trop tard.", 17: 'Cinq heures. Plus personne, et plus de soleil.' }, stand: "L'étal est vide. Il n'y a rien à photographier, ici.", eglise: "Il fait trop sombre, ici. Ce n'est pas la bonne lumière." };
 const tipSteps = Object.keys(TIP_AT).flatMap((H) => Object.keys(TIP_TO).map((P) => {
   const when = (v) => v.f.tip_h === Number(H) && v.f.tip_place === P; const right = H === '15' && P === 'fournil';
   return right ? { at: TIP_AT[H], to: TIP_TO[P], act: 'Attend la lumière', meet: 'e_photo', until: h(15, 25), if: when }
-    : { at: TIP_AT[H], to: TIP_TO[P], act: 'Attend, son appareil à la main', if: when, on: (v) => { v.f.photo_rate = true; v.mutter('talia', TIP_NO[P][H] || TIP_NO[P]); } };
+    : { at: TIP_AT[H], to: TIP_TO[P], act: 'Attend, son appareil à la main', if: when, on: (v) => { v.f.photo_rate = true; v.mutter('talia', typeof TIP_NO[P] === 'string' ? TIP_NO[P] : TIP_NO[P][H]); } };
 }));
 const staysUp = (v) => v.items.colis === 'elodie' && v.f.parcel_at < h(17);
 
@@ -154,7 +154,7 @@ const agendas = {
     { at: h(14, 20), to: [EGL, 700, 495, -1], act: 'Règle le son avec Julien' },
     { at: h(15, 4), to: [PAR, 608, 590, -1], act: 'Répète son discours', meet: 'e_discours', until: h(15, 40) },
     { at: h(16, 50), to: [EGL, 700, 495, -1], act: 'Compte les chaises' },
-    { at: h(18, 58), to: [EGL, 790, 520, -1], act: 'Relit son discours', meet: 'e_pew_d', until: h(19, 26) },
+    { at: h(18, 58), to: [EGL, 790, 498, -1], act: 'Relit son discours', meet: 'e_pew_d', until: h(19, 26) },
     { at: h(20, 46), to: [CAF, 835, 525, -1], act: 'Se repose enfin' },
     { at: h(21, 6), to: [PC, 540, 540, -1], act: 'Fait un dernier tour', meet: 'e_retour', until: h(21, 28) },
     { at: h(22, 30), off: HOME_N, act: 'Rentré' }

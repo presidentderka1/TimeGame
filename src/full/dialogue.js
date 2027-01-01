@@ -59,7 +59,7 @@ export class FullDialogue extends DialogueController {
     const free = choices.find((c) => c.free);
     if (free) { const p = document.createElement('p'); p.className = 'f-how'; p.textContent = t('freeSkip'); area.append(p); this.openFree(npc, lineFr, choices.filter((c) => c.free)); }
     const button = (label, en, cls, fn) => { const b = document.createElement('button'); b.className = `choice-btn ${cls}`; b.textContent = label; if (en && lv === 1 && fr) { const s = document.createElement('small'); s.className = 'f-choice-en'; s.textContent = en; b.append(s); } b.onclick = () => fn(b); area.append(b); return b; };
-    for (const c of check ? shuffle(choices) : choices) button(c.label && c.ways ? c.label : c.text, c.label ? '' : c.en, c.label && c.ways ? 'f-topic' : '', (b) => { if (this.inputLocked) return; if (c.ways) this.renderWays(c, choices, npc, lineFr, lang); else this.pick(c, c.tier, c.why, b); });
+    for (const c of check || !choices.some((x) => x.leave || x.label) ? shuffle(choices) : choices) button(c.label && c.ways ? c.label : c.text, c.label ? '' : c.en, c.label && c.ways ? 'f-topic' : '', (b) => { if (this.inputLocked) return; if (c.ways) this.renderWays(c, choices, npc, lineFr, lang); else this.pick(c, c.tier, c.why, b); });
     if (fr && !check && !free && choices.some((c) => !c.leave)) {
       const row = document.createElement('div'); row.className = 'dlg-sub-actions'; const b = document.createElement('button'); b.className = 'btn-ghost-sm'; b.textContent = t('free');
       b.onclick = () => this.openFree(npc, lineFr, choices.filter((c) => !c.leave)); row.append(b); area.append(row);
