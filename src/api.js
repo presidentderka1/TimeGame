@@ -409,7 +409,8 @@ export async function evaluateSpokenOrTypedReply({
   playerText,
   sceneContext,
   worldStateBlock = '',
-  flaggedWords = []
+  flaggedWords = [],
+  options = []
 }) {
   const systemInstruction = [
     "Tu es le moteur d'évaluation bienveillant de français parlé d'un RPG situé en France aujourd'hui (apprenant anglophone B1).",
@@ -417,7 +418,11 @@ export async function evaluateSpokenOrTypedReply({
     "Garde 'good' pour une réponse un peu hésitante/incomplète mais compréhensible, et 'bad' uniquement si c'est hors-sujet, impoli ou incompréhensible.",
     "Propose toujours dans reformulationFr une version encore plus fluide si utile, et explique en anglais encourageant dans toneCoachEn.",
     "IMPORTANT : Ne crée AUCUN nouvel indice d'intrigue. Réponds dans le personnage en 1 à 2 phrases naturelles en français moderne.",
+    options.length
+      ? "INTENTION : indique dans matchedOption le numéro de l'intention listée la plus proche de ce que le joueur VEUT DIRE (pas de la qualité de son français), ou -1 si aucune ne correspond. Ta réplique replyFr doit être cohérente avec cette intention."
+      : '',
     "Retourne STRICTEMENT ce JSON :",
+    options.length ? "(ajoute aussi la clé \"matchedOption\": nombre entier)" : '',
     "{\"tier\":\"best|good|bad\",\"score\":0.0,\"levelEstimate\":\"A2|B1|B2\",\"replyFr\":\"...\",\"reformulationFr\":\"...\",\"toneCoachEn\":\"...\",\"glossary\":[{\"surface\":\"...\",\"lemma\":\"...\",\"pos\":\"...\",\"meaning\":\"...\"}]}"
   ].join(' ');
 
@@ -427,6 +432,7 @@ export async function evaluateSpokenOrTypedReply({
     `Contexte de scène : ${sceneContext}`,
     `Dernière phrase du PNJ : "${npcLastLine}"`,
     `Réponse du joueur : "${playerText}"`,
+    options.length ? `Intentions possibles :\n${options.map((o, i) => `${i}. ${o}`).join('\n')}` : '',
     flaggedWords.length ? `Mots à réutiliser naturellement si possible : ${flaggedWords.slice(0, 4).join(', ')}` : ''
   ].filter(Boolean).join('\n');
 
@@ -438,7 +444,8 @@ export async function evaluateSpokenOrTypedReply({
     replyFr: data.replyFr || "D'accord, je vois ce que tu veux dire !",
     reformulationFr: data.reformulationFr || '',
     toneCoachEn: data.toneCoachEn || 'Clear and understandable French response!',
-    glossary: Array.isArray(data.glossary) ? data.glossary : []
+    glossary: Array.isArray(data.glossary) ? data.glossary : [],
+    matchedOption: Number.isInteger(data.matchedOption) ? data.matchedOption : -1
   };
 }
 

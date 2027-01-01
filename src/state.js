@@ -3,6 +3,7 @@
 
 import { formatClock } from './clock.js';
 import { localizeText } from './localize.js';
+import { clone as deepCloneDay, ensureHistory, recordAction, replayDay, survivingActions, syncKnown } from './history.js';
 
 export const SCHEMA_VERSION = 10;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
@@ -54,6 +55,18 @@ export const CAUSAL_FLAGS = [
   'mathilde_handed_capo'
 ];
 
+// Set by the clock, never by the player: always re-evaluated when a day is rebuilt
+export const RAIL_FLAGS = ['marc_overheard_cafe', 'capo_at_sabine', 'benoit_bought_cabecou', 'claire_sold_out'];
+
+// The four daytime pillars behind the 20:45 invite (shared by the verdict scene and the Watch)
+export function checkStage1(flags = {}) {
+  const marcCrashes = Boolean(flags.tipped_off_marc) || (!flags.marc_derailed && !flags.warned_lucas);
+  const taliaReady = Boolean(flags.talia_vouches);
+  const concertSaved = Boolean(flags.returned_julien_capo && flags.helped_henri_delivery && flags.concert_attended);
+  const aperoReady = Boolean(flags.bought_cabecou && flags.got_claire_tourte);
+  return { marcCrashes, taliaReady, concertSaved, aperoReady, ready: !marcCrashes && taliaReady && concertSaved && aperoReady };
+}
+
 export function getActiveProfileId() {
   const saved = localStorage.getItem(ACTIVE_PROFILE_KEY);
   return PROFILE_IDS.includes(saved) ? saved : 'profile_1';
@@ -91,7 +104,7 @@ export function createFreshPrologueDay() {
 }
 
 export function createFreshMonpazierDay() {
-  return {
+  const day = {
     dayLabel: 'Jeudi · Marché de Monpazier',
     clockMinutes: 9 * 60 + 40, // 09:40 Thursday morning market
     sceneId: 'place_cornieres',
@@ -115,8 +128,12 @@ export function createFreshMonpazierDay() {
     },
     completedScenes: {},
     heardEavesdrops: {},
-    triggeredEvents: []
+    triggeredEvents: [],
+    history: [],
+    known: null
   };
+  syncKnown(day);
+  return day;
 }
 
 export function createDefaultSave(
@@ -180,7 +197,7 @@ export function hydrateSave(raw, profileId = 'profile_1') {
   const rawDay = raw.day || {};
   const sceneId = validScenes.includes(rawDay.sceneId) ? rawDay.sceneId : freshDay.sceneId;
 
-  return {
+  const hydrated = {
     ...base,
     ...raw,
     schemaVersion: SCHEMA_VERSION,
@@ -219,6 +236,11 @@ export function hydrateSave(raw, profileId = 'profile_1') {
     bookmarks: Array.isArray(raw.bookmarks) ? raw.bookmarks : [],
     sealedPrologueBookmarks: Array.isArray(raw.sealedPrologueBookmarks) ? raw.sealedPrologueBookmarks : []
   };
+  if (act === 'monpazier') {
+    if (!Array.isArray(rawDay.history)) delete hydrated.day.history; // freshDay's empty history must not hide an older save
+    ensureHistory(hydrated.day, hydrated.bookmarks, RAIL_FLAGS, 580);
+  }
+  return hydrated;
 }
 
 export function loadProfile(profileId) {
@@ -354,6 +376,8 @@ export function reconcileLeads(state) {
   if (!Array.isArray(state.leads)) state.leads = [];
   const f = state.day?.dayFlags || {};
   const cs = state.day?.completedScenes || {};
+  const inv = state.day?.inventory || [];
+  const hasInv = (id) => inv.some((i) => i.id === id);
 
   // Self-heal repeatable/multi-step scenes so existing saves are NEVER stuck in Optional Small Talk before turning in!
   if (!f.talia_vouches && cs.talia_afternoon_photo_quest) {
@@ -389,8 +413,6 @@ export function reconcileLeads(state) {
     f.impressed_talia = true;
     delete f.talia_unimpressed;
   }
-  const inv = state.day?.inventory || [];
-  const hasInv = (id) => inv.some((i) => i.id === id);
   const loc = (s) => localizeText(s, state);
 
   const findLead = (id) => state.leads.find((l) => l.id === id);
@@ -554,6 +576,7 @@ export function reconcileLeads(state) {
 
 // ==================== BOOKMARKS, NON-DESTRUCTIVE REWIND & SMART JUMP-FORWARD ====================
 export function createBookmark(state, label, force = false, dependsOnFlags = []) {
+  recordAction(state.day);
   const clock = Math.round(state.day.clockMinutes);
   const loc = state.day.sceneId || state.day.locationId || 'home';
   const existingIdx = state.bookmarks.findIndex(
@@ -583,164 +606,127 @@ export function createBookmark(state, label, force = false, dependsOnFlags = [])
   return entry;
 }
 
-export function rewindToBookmark(state, bookmarkId) {
+// Rebuild the day at `untilMin` from a list of actions, keeping the things time travel does not touch.
+function rebuildDay(state, entries, events, untilMin, place) {
+  const day = replayDay(createFreshMonpazierDay(), entries, events, untilMin);
+  day.npcMoods = deepCloneDay(place.npcMoods || state.day.npcMoods);
+  day.npcRapport = deepCloneDay(state.day.npcRapport);
+  const lockedOut = place.sceneId === 'soiree_maison' && !day.dayFlags.invited_to_soiree;
+  day.sceneId = lockedOut ? 'place_cornieres' : place.sceneId;
+  day.locationId = day.sceneId;
+  day.heroX = lockedOut ? 612 : place.heroX;
+  day.heroY = lockedOut ? 556 : place.heroY;
+  return day;
+}
+
+export function rewindToBookmark(state, bookmarkId, worldData = null) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
   if (!bm || !bm.snapshot) return null;
 
-  if (state.act === 'monpazier' && state.day.clockMinutes > bm.clockMinutes + 1) {
-    createBookmark(state, `Retour au présent (${formatClock(state.day.clockMinutes)})`, false);
-  }
-
-  state.day = deepClone(bm.snapshot);
-  if (!state.day.npcDelays) state.day.npcDelays = {};
-  bm.butterflyModified = false;
-
-  if (state.act === 'prologue') {
+  if (state.act !== 'monpazier') {
+    state.day = deepClone(bm.snapshot);
+    if (!state.day.npcDelays) state.day.npcDelays = {};
+    bm.butterflyModified = false;
     state.bookmarks = state.bookmarks.filter((b) => b.clockMinutes <= bm.clockMinutes);
+  } else {
+    recordAction(state.day);
+    if (state.day.clockMinutes > bm.clockMinutes + 1) {
+      createBookmark(state, `Retour au présent (${formatClock(state.day.clockMinutes)})`, false);
+    }
+    // Everything done before that moment stands, including fixes made in a later loop
+    const inSnapshot = new Set(bm.snapshot.history.map((e) => e.id));
+    const entries = [
+      ...state.day.history.filter((e) => inSnapshot.has(e.id) || e.t < bm.clockMinutes),
+      ...survivingActions(state.day, bm.snapshot)
+    ];
+    state.day = rebuildDay(state, entries, worldData?.worldEvents, bm.clockMinutes, bm.snapshot);
+    bm.butterflyModified = false;
   }
 
   state.rewindCount = (state.rewindCount || 0) + 1;
   reconcileLeads(state);
+  if (state.act === 'monpazier') syncKnown(state.day);
   flushSaveNow(state);
   return bm;
 }
 
 // SMART JUMP-FORWARD ("SNAP BEFORE TRIGGER"):
-// Jumps forward toward a later bookmark, carrying newly changed causal flags, items, and NPC delays.
-// If any causal trigger window between now and the target bookmark was affected by your earlier change,
-// snaps cleanly RIGHT BEFORE that trigger window so you never overshoot it!
+// Replays the rest of the day with your changes in it. If a change affects a later key moment,
+// that moment is re-opened and the Watch stops just before it.
 export function previewJumpForward(state, bookmarkId, worldData = null) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
-  if (!bm || !bm.snapshot) return null;
+  if (!bm || !bm.snapshot || state.act !== 'monpazier') return null;
+  recordAction(state.day);
 
+  const events = worldData?.worldEvents || [];
+  const windows = [...(worldData?.causalTriggerWindows || [])].sort((a, b) => a.snapMinutes - b.snapMinutes);
   const curMin = Math.round(state.day.clockMinutes);
   const targetMin = Math.round(bm.clockMinutes);
+  const mine = state.day.history;
+  let future = survivingActions(state.day, bm.snapshot);
+  const replay = (until) => replayDay(createFreshMonpazierDay(), [...mine, ...future], events, until);
 
-  const currentCausalFlags = {};
-  const changedFlags = new Set();
-  for (const fl of CAUSAL_FLAGS) {
-    const curVal = state.day.dayFlags?.[fl];
-    const snapVal = bm.snapshot.dayFlags?.[fl];
-    if (curVal !== undefined) currentCausalFlags[fl] = curVal;
-    if (Boolean(curVal) !== Boolean(snapVal)) changedFlags.add(fl);
+  let day = replay(targetMin);
+  const before = bm.snapshot.dayFlags || {};
+  const beforeDelays = bm.snapshot.npcDelays || {};
+  const changed = (fl) => Boolean(day.dayFlags[fl]) !== Boolean(before[fl]);
+  const changedFlags = new Set(CAUSAL_FLAGS.filter(changed));
+  const isHit = (w) => (w.watchFlags || []).some((fl) => changedFlags.has(fl)) ||
+    (w.watchNpcs || []).some((n) => (day.npcDelays[n] || 0) !== (beforeDelays[n] || 0));
+
+  // Re-open key moments whose outcome no longer matches the day leading up to them
+  const reopen = (src) => { future = future.filter((e) => e.src !== src); };
+  const f = day.dayFlags;
+  if (f.concert_attended && Boolean(f.saw_julien_encore) !== Boolean(f.returned_julien_capo)) reopen('concert_saint_dominique');
+  const verdict = windows.find((w) => w.id === 'snap_afterparty_invite');
+  const courtyard = windows.find((w) => w.id === 'snap_courtyard_boss');
+  if (verdict && isHit(verdict) && !(f.invited_to_soiree && checkStage1(f).ready)) {
+    reopen('elodie_stage1_verdict');
+    future = future.filter((e) => e.at !== 'soiree_maison');
+  } else if (courtyard && isHit(courtyard) && !f.elodie_date_agreed) {
+    reopen('elodie_courtyard_boss');
   }
+  day = replay(targetMin);
 
-  const currentDelays = deepClone(state.day.npcDelays || {});
-  const changedDelayNpcs = new Set();
-  const snapDelays = bm.snapshot.npcDelays || {};
-  for (const nid of new Set([...Object.keys(currentDelays), ...Object.keys(snapDelays)])) {
-    if ((currentDelays[nid] || 0) !== (snapDelays[nid] || 0)) {
-      changedDelayNpcs.add(nid);
-    }
-  }
+  const snappedTrigger = windows.find((w) => {
+    if (w.snapMinutes <= curMin || w.snapMinutes >= targetMin || !isHit(w)) return false;
+    if (w.requiresFlag && !day.dayFlags[w.requiresFlag]) return false;
+    if ((w.skipIfAnyFlag || []).some((fl) => day.dayFlags[fl])) return false;
+    return !(w.skipIfFlag && day.dayFlags[w.skipIfFlag]);
+  }) || null;
 
-  // Only snap before genuine downstream convergence triggers that still need player interaction!
-  let snappedTrigger = null;
-  if (state.act === 'monpazier' && worldData && Array.isArray(worldData.causalTriggerWindows) && (changedFlags.size > 0 || changedDelayNpcs.size > 0 || bm.butterflyModified)) {
-    const candidates = worldData.causalTriggerWindows
-      .filter((w) => w.snapMinutes > curMin && w.snapMinutes < targetMin)
-      .sort((a, b) => a.snapMinutes - b.snapMinutes);
-    for (const w of candidates) {
-      if (Array.isArray(w.skipIfAnyFlag) && w.skipIfAnyFlag.some((fl) => Boolean(currentCausalFlags[fl]))) continue;
-      if (w.skipIfFlag && currentCausalFlags[w.skipIfFlag]) continue;
-      const flagHit = (w.watchFlags || []).some((fl) => changedFlags.has(fl));
-      const npcHit = (w.watchNpcs || []).some((nid) => changedDelayNpcs.has(nid));
-      if (flagHit || npcHit) {
-        snappedTrigger = w;
-        break;
-      }
-    }
-  }
+  const destMinutes = snappedTrigger ? snappedTrigger.snapMinutes : targetMin;
+  const entries = [...mine, ...(snappedTrigger ? future.filter((e) => e.t < destMinutes) : future)];
+  const snap = bm.snapshot;
+  const place = snappedTrigger
+    ? { sceneId: snappedTrigger.targetSceneId, heroX: snappedTrigger.targetX, heroY: snappedTrigger.targetY }
+    : { sceneId: snap.sceneId || bm.locationId, heroX: snap.heroX, heroY: snap.heroY, npcMoods: snap.npcMoods };
 
-  // Always return the player to where they originally jumped back FROM (or the convergence scene if snapping)!
-  const origScene = bm.snapshot.sceneId || bm.locationId || 'place_cornieres';
-  const targetSceneId = (snappedTrigger && snappedTrigger.targetSceneId) ? snappedTrigger.targetSceneId : origScene;
-  const targetX = (snappedTrigger && typeof snappedTrigger.targetX === 'number') ? snappedTrigger.targetX : bm.snapshot.heroX;
-  const targetY = (snappedTrigger && typeof snappedTrigger.targetY === 'number') ? snappedTrigger.targetY : bm.snapshot.heroY;
-
-  return {
-    bookmark: bm,
-    snappedTrigger,
-    destMinutes: snappedTrigger ? snappedTrigger.snapMinutes : targetMin,
-    destLabel: snappedTrigger ? snappedTrigger.label : bm.label,
-    targetSceneId,
-    targetX,
-    targetY,
-    currentCausalFlags,
-    currentDelays
-  };
+  return { bookmark: bm, snappedTrigger, destMinutes, destLabel: snappedTrigger ? snappedTrigger.label : bm.label, entries, place };
 }
 
 export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
   const plan = previewJumpForward(state, bookmarkId, worldData);
   if (!plan) return null;
-  const { bookmark: bm, snappedTrigger, currentCausalFlags, currentDelays, targetSceneId, targetX, targetY } = plan;
-
-  const currentItems = deepClone(state.day.inventory || []);
-  const nextDay = deepClone(bm.snapshot);
-  nextDay.dayFlags = { ...(nextDay.dayFlags || {}), ...currentCausalFlags };
-  nextDay.npcDelays = { ...(nextDay.npcDelays || {}), ...currentDelays };
-
-  // Reconcile default negative rail flags if the player intervened earlier on this loop!
-  if (nextDay.dayFlags.marc_derailed || nextDay.dayFlags.warned_lucas) {
-    delete nextDay.dayFlags.marc_overheard_cafe;
-  }
-  if (nextDay.dayFlags.bought_cabecou || nextDay.dayFlags.benoit_delayed) {
-    delete nextDay.dayFlags.benoit_bought_cabecou;
-  }
-  if (nextDay.dayFlags.got_claire_tourte) {
-    delete nextDay.dayFlags.claire_sold_out;
-  }
-  if (nextDay.dayFlags.returned_julien_capo) {
-    delete nextDay.dayFlags.capo_at_sabine;
-  }
-
-  const existingItemIds = new Set((nextDay.inventory || []).map((i) => i.id));
-  for (const item of currentItems) {
-    if (item && item.id && !existingItemIds.has(item.id)) {
-      nextDay.inventory.push(item);
-      existingItemIds.add(item.id);
-    }
-  }
-
-  // Explicitly restore the original return location & hero position (never leave player where they fixed an earlier event!)
-  nextDay.sceneId = targetSceneId;
-  nextDay.locationId = targetSceneId;
-  if (typeof targetX === 'number') nextDay.heroX = targetX;
-  if (typeof targetY === 'number') nextDay.heroY = targetY;
-
-  if (snappedTrigger) {
-    nextDay.clockMinutes = snappedTrigger.snapMinutes;
-    const evThresholds = new Map((worldData?.worldEvents || []).map((e) => [e.id, e.triggerMinutes]));
-    nextDay.triggeredEvents = (nextDay.triggeredEvents || []).filter(
-      (eid) => (evThresholds.get(eid) ?? 0) <= snappedTrigger.snapMinutes
-    );
-  } else {
-    bm.butterflyModified = false;
-  }
-
-  state.day = nextDay;
+  state.day = rebuildDay(state, plan.entries, worldData?.worldEvents, plan.destMinutes, plan.place);
+  if (!plan.snappedTrigger) plan.bookmark.butterflyModified = false;
   reconcileLeads(state);
+  syncKnown(state.day);
   flushSaveNow(state);
-  return { bookmark: bm, snappedTrigger, sceneId: targetSceneId, heroX: nextDay.heroX, heroY: nextDay.heroY };
+  const { sceneId, heroX, heroY } = state.day;
+  return { bookmark: plan.bookmark, snappedTrigger: plan.snappedTrigger, sceneId, heroX, heroY };
 }
 
-// SELECTIVE BUTTERFLY EFFECT (🦋 Modifié): propagates causal flag changes to future bookmarks
+// SELECTIVE BUTTERFLY EFFECT (🦋 Modifié): marks later bookmarks that a change will alter.
+// Their snapshots stay untouched, so the Watch can still tell what the old version of the day was.
 export function propagateButterflyChange(state, causalFlag, value = true) {
   if (!state || !causalFlag) return 0;
   state.day.dayFlags[causalFlag] = value;
-  const nowMin = state.day.clockMinutes;
   let affected = 0;
-
   for (const bm of state.bookmarks || []) {
-    if (bm.clockMinutes > nowMin && bm.snapshot) {
-      const prevVal = bm.snapshot.dayFlags?.[causalFlag];
-      if (prevVal !== value) {
-        bm.snapshot.dayFlags = bm.snapshot.dayFlags || {};
-        bm.snapshot.dayFlags[causalFlag] = value;
-        bm.butterflyModified = true;
-        affected += 1;
-      }
+    if (bm.clockMinutes > state.day.clockMinutes && bm.snapshot && Boolean(bm.snapshot.dayFlags?.[causalFlag]) !== Boolean(value)) {
+      bm.butterflyModified = true;
+      affected += 1;
     }
   }
   saveProfile(state);
@@ -758,9 +744,7 @@ export function applyNpcDelay(state, npcId, deltaMinutes = 5) {
   let affected = 0;
   for (const bm of state.bookmarks || []) {
     if (bm.clockMinutes > nowMin && bm.snapshot) {
-      bm.snapshot.npcDelays = bm.snapshot.npcDelays || {};
-      if ((bm.snapshot.npcDelays[npcId] || 0) !== nextVal) {
-        bm.snapshot.npcDelays[npcId] = nextVal;
+      if ((bm.snapshot.npcDelays?.[npcId] || 0) !== nextVal) {
         bm.butterflyModified = true;
         affected += 1;
       }

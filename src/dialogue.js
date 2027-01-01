@@ -11,6 +11,8 @@ import {
 import { renderPortrait } from './art.js';
 import { localizeText } from './localize.js';
 import { deriveWorldPhase, getTimeBand } from './clock.js';
+import { getNpcDelay, recordAction, setActionSource } from './history.js';
+import { getNpcScheduleInWorld } from './painted_world.js';
 import {
   renderTappableFrench,
   recordCleanEncounters,
@@ -30,6 +32,7 @@ import {
   markLeadBlocked,
   markLeadSolved,
   reconcileLeads,
+  checkStage1,
   hasMemory,
   pushDialogueLog,
   saveProfile,
@@ -84,6 +87,23 @@ function shuffleArray(arr) {
     [copy[i], copy[j]] = [copy[j], copy[i]];
   }
   return copy;
+}
+
+const STOP_WORDS = new Set('avec vous nous pour dans votre notre mais est une des les pas que qui sur tres bien bonjour merci plait plus tout suis avez peux peut etre cette'.split(' '));
+const contentWords = (str) => new Set(stripAccents(str).split(/[^a-z]+/).filter((w) => w.length > 2 && !STOP_WORDS.has(w)));
+
+// Which authored answer is closest to what the player said? Without a clear match, take the neutral one
+// so an unusual sentence never costs (or wins) anything by accident.
+export function matchChoice(playerText, choices, tier = 'good') {
+  const said = contentWords(playerText);
+  let best = null;
+  let bestScore = 0;
+  for (const c of choices) {
+    const score = [...contentWords(c.text)].filter((w) => said.has(w)).length;
+    if (score > bestScore) { best = c; bestScore = score; }
+  }
+  return best || choices.find((c) => c.tier === tier) || choices.find((c) => c.tier === 'good') ||
+    choices.find((c) => c.tier === 'best') || choices[0];
 }
 
 export class DialogueController {
@@ -164,9 +184,8 @@ export class DialogueController {
     document.getElementById('btn-free-send')?.addEventListener('click', () => this.submitFreeInput());
   }
 
-  hydrateText(raw) {
-    const st = this.getState();
-    return (raw || '').replace(/\{PLAYER\}/g, st?.displayName || 'Voyageur');
+  hydrateText(raw, options = {}) {
+    return localizeText(raw || '', this.getState(), options);
   }
 
   applyDialogueBackdrop() {
@@ -208,6 +227,8 @@ export class DialogueController {
     this.sceneScore = 0;
     this.trippedLandmines = new Set();
     this.sceneStartClock = this.getState()?.day?.clockMinutes ?? 580;
+    recordAction(this.getState()?.day);
+    setActionSource(scene.id);
     this.inputLocked = false;
     this.applyDialogueBackdrop();
 
@@ -281,7 +302,7 @@ export class DialogueController {
     p1?.classList.toggle('dimmed', line.speaker !== npcA.id);
     p2?.classList.toggle('dimmed', line.speaker !== npcB.id);
 
-    const textLine = this.hydrateText(line.text);
+    const textLine = this.hydrateText(line.text, { speakerNpcId: line.speaker });
     const lineLang = line.lang || speaker.lang || 'fr-FR';
     this.renderSpeakerHeader(speaker, line.mood || 'neutral', lineLang);
     this.presentAudioFirstLine(speaker, textLine, line.glossary || [], true, lineLang);
@@ -486,6 +507,7 @@ export class DialogueController {
     if (Array.isArray(node.setsFlags)) node.setsFlags.forEach((fl) => { st.day.dayFlags[fl] = true; });
     if (node.causalFlag) propagateButterflyChange(st, node.causalFlag, true);
     if (typeof node.setClockMinutes === 'number') {
+      recordAction(st.day);
       st.day.clockMinutes = node.setClockMinutes;
       saveProfile(st);
       if (this.onWorldTimeChanged) this.onWorldTimeChanged();
@@ -560,7 +582,7 @@ export class DialogueController {
     const lineLang = node.lang || npc.lang || 'fr-FR';
     this.renderSpeakerHeader(npc, mood, lineLang);
 
-    const textFr = this.hydrateText(node.text);
+    const textFr = this.hydrateText(node.text, { speakerNpcId: npc.id });
     this.presentAudioFirstLine(npc, textFr, node.glossary || [], false, lineLang);
 
     pushDialogueLog(st, {
@@ -772,6 +794,54 @@ export class DialogueController {
   }
 
   // ==================== 3-CHOICE SUBTLE SOCIAL PRAGMATICS ====================
+  // Everything a choice does to the world. Used by clicked, typed and spoken answers alike.
+  applyChoiceEffects(choice) {
+    const st = this.getState();
+    if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
+    if (typeof choice.sceneScoreDelta === 'number') this.sceneScore += choice.sceneScoreDelta;
+    if (choice.launchConcert) this.pendingLaunchConcert = true;
+    if (choice.tripsLandmine) this.trippedLandmines.add(choice.tripsLandmine);
+    if (choice.removeItem) removeItem(st, choice.removeItem);
+    if (choice.delayNpc && choice.delayNpc.npcId) {
+      const rippled = applyNpcDelay(st, choice.delayNpc.npcId, choice.delayNpc.minutes || 15);
+      if (rippled > 0 && this.onToast) {
+        this.onToast(`🦋 Emploi du temps décalé (${rippled} moment(s) modifié(s))`, 'memory');
+      }
+    }
+    if (choice.upsertLead) {
+      upsertLead(st, this.localizeLead(choice.upsertLead));
+    }
+    if (choice.solveLead) {
+      const ll = this.localizeLead(choice.solveLead);
+      markLeadSolved(st, ll.id, ll.summary || '', ll.title || '');
+    }
+    if (choice.causalFlag) {
+      const rippled = propagateButterflyChange(st, choice.causalFlag, true);
+      if (rippled > 0 && this.onToast) {
+        this.onToast(`🦋 Effet papillon : ${rippled} moment(s) plus tard dans la journée ont été modifiés !`, 'memory');
+      }
+    }
+    if (choice.addsItem) {
+      const got = addItem(st, choice.addsItem);
+      if (got && this.onToast) {
+        this.audio.playSfx('best');
+        this.onToast(`🎒 Reçu : ${choice.addsItem.icon} ${choice.addsItem.name}`, 'good');
+      }
+    }
+    if (choice.addsMemory) {
+      const added = addMemoryNote(st, this.localizeLead(choice.addsMemory));
+      if (added && this.onToast) {
+        this.audio.playSfx('memory');
+        this.onToast(`🧠 Mémoire ajoutée : ${choice.addsMemory.title}`, 'memory');
+      }
+    }
+  }
+
+  localizeLead(obj) {
+    const st = this.getState();
+    return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, k !== 'id' && typeof v === 'string' ? localizeText(v, st) : v]));
+  }
+
   renderSocialChoices(choices, npc, npcLineFr, lineLang = 'fr-FR') {
     const isEn = String(lineLang || 'fr-FR').startsWith('en');
     const area = document.getElementById('dlg-response-area');
@@ -786,6 +856,7 @@ export class DialogueController {
       if (c.requiresFlag && !st?.day?.dayFlags?.[c.requiresFlag]) return false;
       if (c.requiresNotFlag && st?.day?.dayFlags?.[c.requiresNotFlag]) return false;
       if (c.requiresItem && !hasItem(st, c.requiresItem)) return false;
+      if (typeof c.afterMinutes === 'number' && st.day.clockMinutes < c.afterMinutes) return false;
       return true;
     });
     const shuffled = shuffleArray(eligible);
@@ -801,7 +872,7 @@ export class DialogueController {
         tag.textContent = '🧠 Mémoire';
         btn.appendChild(tag);
       }
-      btn.appendChild(document.createTextNode(this.hydrateText(choice.text)));
+      btn.appendChild(document.createTextNode(this.hydrateText(choice.text, { speakerNpcId: npc.id, isChoice: true })));
 
       btn.addEventListener('click', () => {
         if (this.inputLocked) return;
@@ -835,48 +906,12 @@ export class DialogueController {
           speaker: st.displayName,
           npcId: null,
           lang: lineLang,
-          text: this.hydrateText(choice.text),
+          text: this.hydrateText(choice.text, { speakerNpcId: npc.id, isChoice: true }),
           isPlayer: true,
           isEavesdrop: false
         });
 
-        if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
-        if (typeof choice.sceneScoreDelta === 'number') this.sceneScore += choice.sceneScoreDelta;
-        if (choice.launchConcert) this.pendingLaunchConcert = true;
-        if (choice.tripsLandmine) this.trippedLandmines.add(choice.tripsLandmine);
-        if (choice.removeItem) removeItem(st, choice.removeItem);
-        if (choice.delayNpc && choice.delayNpc.npcId) {
-          const rippled = applyNpcDelay(st, choice.delayNpc.npcId, choice.delayNpc.minutes || 15);
-          if (rippled > 0 && this.onToast) {
-            this.onToast(`🦋 Emploi du temps décalé (${rippled} moment(s) modifié(s))`, 'memory');
-          }
-        }
-        if (choice.upsertLead) {
-          upsertLead(st, choice.upsertLead);
-        }
-        if (choice.solveLead) {
-          markLeadSolved(st, choice.solveLead.id, choice.solveLead.summary || '', choice.solveLead.title || '');
-        }
-        if (choice.causalFlag) {
-          const rippled = propagateButterflyChange(st, choice.causalFlag, true);
-          if (rippled > 0 && this.onToast) {
-            this.onToast(`🦋 Effet papillon : ${rippled} moment(s) plus tard dans la journée ont été modifiés !`, 'memory');
-          }
-        }
-        if (choice.addsItem) {
-          const got = addItem(st, choice.addsItem);
-          if (got && this.onToast) {
-            this.audio.playSfx('best');
-            this.onToast(`🎒 Reçu : ${choice.addsItem.icon} ${choice.addsItem.name}`, 'good');
-          }
-        }
-        if (choice.addsMemory) {
-          const added = addMemoryNote(st, choice.addsMemory);
-          if (added && this.onToast) {
-            this.audio.playSfx('memory');
-            this.onToast(`🧠 Mémoire ajoutée : ${choice.addsMemory.title}`, 'memory');
-          }
-        }
+        this.applyChoiceEffects(choice);
         if (choice.why) {
           this.showNuanceCoach({ tier: choice.tier, why: choice.why });
         } else {
@@ -908,9 +943,7 @@ export class DialogueController {
             npcLineFr,
             playerText,
             sceneContext: `Conversation with ${npc.name} (${npc.role}).`,
-            fallbackNext: (eligible.find((c) => c.tier === 'good') || eligible[0]).next,
-            bestNext: (eligible.find((c) => c.tier === 'best') || eligible[0]).next,
-            badNext: (eligible.find((c) => c.tier === 'bad') || eligible[0]).next
+            choices: eligible
           });
         }
       });
@@ -1118,7 +1151,8 @@ export class DialogueController {
     bestNext,
     badNext,
     isCalibrationPoint = false,
-    badLandmine = null
+    badLandmine = null,
+    choices = null
   }) {
     const st = this.getState();
     const myConv = this.conversationId;
@@ -1148,7 +1182,9 @@ export class DialogueController {
           ? 'Great job expressing yourself in French! (Add a Gemini API key in ⚙️ Réglages for live AI reformulations.)'
           : 'Good start! Try writing a full short sentence in French next time.'
       });
-      if (offlineFallbackReply) {
+      if (choices) {
+        this.followChoice(matchChoice(playerText, choices));
+      } else if (offlineFallbackReply) {
         this.presentAudioFirstLine(npc, offlineFallbackReply, [], false);
         this.renderContinueButton({ next: fallbackNext });
       } else {
@@ -1167,7 +1203,8 @@ export class DialogueController {
         playerText,
         sceneContext,
         worldStateBlock: phaseInfo.stateBlock,
-        flaggedWords: getActiveFlaggedWords(st, 5)
+        flaggedWords: getActiveFlaggedWords(st, 5),
+        options: (choices || []).map((c) => this.hydrateText(c.text, { speakerNpcId: npc.id, isChoice: true }))
       });
       if (myConv !== this.conversationId || !this.active) return;
 
@@ -1191,7 +1228,12 @@ export class DialogueController {
         why: ev.toneCoachEn
       });
 
-      const targetNext = ev.tier === 'best' ? bestNext : ev.tier === 'bad' ? badNext : fallbackNext;
+      let targetNext = ev.tier === 'best' ? bestNext : ev.tier === 'bad' ? badNext : fallbackNext;
+      if (choices) {
+        const picked = choices[ev.matchedOption] || matchChoice(playerText, choices, ev.tier);
+        this.applyChoiceEffects(picked);
+        targetNext = picked.next;
+      }
       this.presentAudioFirstLine(npc, ev.replyFr, ev.glossary || [], false);
       pushDialogueLog(st, { speaker: npc.name, npcId: npc.id, text: ev.replyFr, isPlayer: false, isEavesdrop: false });
       this.renderContinueButton({ next: targetNext });
@@ -1202,8 +1244,14 @@ export class DialogueController {
         tier: 'good',
         why: 'Your French reply was logged! (Gemini was briefly busy, continuing the scene smoothly.)'
       });
-      this.showNode(fallbackNext);
+      if (choices) this.followChoice(matchChoice(playerText, choices));
+      else this.showNode(fallbackNext);
     }
+  }
+
+  followChoice(choice) {
+    this.applyChoiceEffects(choice);
+    this.showNode(choice.next);
   }
 
   // ==================== CONTINUOUS fr-FR WEB SPEECH API MIC ====================
@@ -1324,10 +1372,7 @@ export class DialogueController {
           // Strict 4-Pillar Stage 1 After-Party Invite Gate (20:45 · Place des Cornières)
           const b1 = node.branchByStage1Check;
           const flags = st?.day?.dayFlags || {};
-          const marcCrashes = Boolean(flags.tipped_off_marc) || (!flags.marc_derailed && !flags.warned_lucas);
-          const taliaReady = Boolean(flags.talia_vouches);
-          const concertSaved = Boolean(flags.returned_julien_capo && flags.helped_henri_delivery && flags.concert_attended);
-          const aperoReady = Boolean(flags.bought_cabecou && flags.got_claire_tourte);
+          const { marcCrashes, taliaReady, concertSaved, aperoReady } = checkStage1(flags);
           console.debug('[Stage1 Invite Check]', { marcCrashes, taliaReady, concertSaved, aperoReady });
 
           if (marcCrashes) targetNode = b1.marcCrashNode;
@@ -1350,25 +1395,6 @@ export class DialogueController {
           else if (trippedTell) targetNode = b2.failTellNode;
           else if (!hasPrereqs) targetNode = b2.failPrereqNode;
           else targetNode = b2.winDateNode;
-        } else if (node.branchByConvergence) {
-          const bc = node.branchByConvergence;
-          const flags = st?.day?.dayFlags || {};
-          if (bc.marcCrashFlag && flags[bc.marcCrashFlag]) {
-            targetNode = bc.marcCrashNode;
-          } else {
-            let total = this.sceneScore || 0;
-            if (flags.returned_julien_capo) total += 2;
-            if (flags.helped_henri_delivery) total += 2;
-            if (flags.bought_cabecou) total += 2;
-            if (flags.elodie_warm_intro) total += 1;
-            if (flags.elodie_impressed_poetry) total += 2;
-            if (flags.concert_attended) total += 2;
-            if (flags.impressed_talia) total += 3;
-            if (flags.talia_unimpressed && !flags.impressed_talia) total -= 2;
-            if (flags.elodie_first_awkward) total -= 2;
-            console.debug('[Chapter1 Convergence]', { sceneScore: this.sceneScore, total, needed: bc.minScore });
-            targetNode = total >= (bc.minScore || 7) ? bc.winNode : bc.almostNode;
-          }
         }
         this.showNode(targetNode);
       } else {
@@ -1404,17 +1430,16 @@ export class DialogueController {
       if (jumpMins > 0) {
         const t0 = typeof this.sceneStartClock === 'number' ? this.sceneStartClock : st.day.clockMinutes;
         const t1 = Math.min(23 * 60 + 50, st.day.clockMinutes + jumpMins);
+        recordAction(st.day, t0);
 
         // Organic Delay Rule: If the NPC you were talking to had a scheduled departure inside (t0, t1],
         // holding them in conversation makes them miss that trigger and depart late right after the 5-min jump!
         if (st.act === 'monpazier' && scene.npcId) {
           const npcObj = this.getWorldData()?.npcs?.[scene.npcId];
           if (npcObj && Array.isArray(npcObj.schedule)) {
-            const curDelay = st.day.npcDelays?.[npcObj.id] || 0;
-            const missedDeparture = npcObj.schedule.some((sl) => {
-              const departAt = sl.end + curDelay;
-              return departAt > t0 && departAt <= t1;
-            });
+            const slot = getNpcScheduleInWorld(npcObj, t0, st);
+            const departAt = slot ? slot.end + getNpcDelay(st.day, npcObj.id, t0) : null;
+            const missedDeparture = departAt !== null && departAt >= t0 && departAt <= t1;
             if (missedDeparture) {
               applyNpcDelay(st, npcObj.id, jumpMins);
               console.debug(`[OrganicDelay] Held ${npcObj.id} past departure during chat -> +${jumpMins}m delay`);
@@ -1454,6 +1479,8 @@ export class DialogueController {
     const doConcert = this.pendingLaunchConcert;
     const tp = this.pendingTeleport;
     const nudge = this.pendingWatchNudge;
+    recordAction(this.getState()?.day);
+    setActionSource(null);
     this.pendingCutscene = null;
     this.pendingLaunchConcert = false;
     this.pendingTeleport = null;

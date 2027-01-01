@@ -141,7 +141,12 @@ export function localizeText(rawText, state, { speakerNpcId = null, isChoice = f
       ["t'a chaudement recommandé", "t'a chaudement recommandée"],
       ["ne joue pas au devin", "ne joue pas à la devineresse"]
     ];
+    // Player lines address other people; NPC lines speak about the player
+    const spokenToHero = ['monsieur', 'eune homme', 'mon pote', "alut l'ami", 'Merci mec', "T'es un chef"];
+    const spokenByHero = ['je suis sûr que', "je suis venu aujourd'hui", 'pris en flagrant délit'];
     for (const [a, b] of heroFemPairs) {
+      if (isChoice && spokenToHero.some((x) => a.includes(x))) continue;
+      if (speakerNpcId && !isChoice && spokenByHero.includes(a)) continue;
       if (txt.includes(a)) txt = txt.split(a).join(b);
     }
   }

@@ -247,6 +247,15 @@
             "next": "n2_good"
           },
           {
+            "tier": "good",
+            "afterMinutes": 655,
+            "text": "Bonjour madame ! Avant que vous filiez : vous auriez une bonne recette avec les cèpes du marché ?",
+            "setsFlag": "mathilde_delayed",
+            "causalFlag": "mathilde_delayed",
+            "next": "n2_recipe",
+            "why": "A warm, natural way to keep a local talking about what she loves."
+          },
+          {
             "tier": "bad",
             "text": "Salut ! Oui c'est mignon comme petit village, mais il n'y a pas grand-chose à faire ici, non ?",
             "why": "Casual 'Salut' with an older local plus calling their proud historic bastide 'nothing much to do' is a classic faux pas.",
@@ -267,6 +276,20 @@
       "n2_bad": {
         "mood": "skeptical",
         "text": "Pas grand-chose à faire ? Attendez ce soir après le concert à Saint-Dominique, vous verrez que Monpazier sait très bien s'animer !",
+        "end": true
+      },
+      "n2_recipe": {
+        "mood": "amused",
+        "text": "Une recette ? Ah, ça ne s'explique pas en deux minutes ! D'abord, on ne lave jamais les cèpes, on les brosse. Ensuite, de l'ail, du persil… (Mathilde en oublie l'heure et son raccourci par le Carreyrou.)",
+        "glossary": [
+          {
+            "surface": "on les brosse",
+            "lemma": "brosser",
+            "pos": "verbe",
+            "meaning": "you brush them",
+            "note": "on = you / people in general."
+          }
+        ],
         "end": true
       }
     }
@@ -334,19 +357,6 @@
       }
     }
   },
-  "claire_followup": {
-    "id": "claire_followup",
-    "npcId": "claire",
-    "startNode": "f1",
-    "nodes": {
-      "f1": {
-        "lang": "fr-FR",
-        "mood": "warm",
-        "text": "J'espère que la tourte de seigle te plaît, {PLAYER} ! Profite bien du marché, on se recroise au concert ce soir ?",
-        "end": true
-      }
-    }
-  },
   "benoit_followup": {
     "id": "benoit_followup",
     "npcId": "benoit",
@@ -356,45 +366,6 @@
         "lang": "fr-FR",
         "mood": "warm",
         "text": "Alors, ces girolles et ce beau cèpe ? Un peu d'ail, du persil frais, et vous allez vous régaler ce soir !",
-        "end": true
-      }
-    }
-  },
-  "lucas_followup": {
-    "id": "lucas_followup",
-    "npcId": "lucas",
-    "startNode": "f1",
-    "nodes": {
-      "f1": {
-        "lang": "fr-FR",
-        "mood": "warm",
-        "text": "Prends ton temps sous les arcades, {PLAYER} ! Si tu veux un autre café plus tard, fais-moi signe.",
-        "end": true
-      }
-    }
-  },
-  "mathilde_followup": {
-    "id": "mathilde_followup",
-    "npcId": "mathilde",
-    "startNode": "f1",
-    "nodes": {
-      "f1": {
-        "lang": "fr-FR",
-        "mood": "warm",
-        "text": "Bonne balade dans les rues de Monpazier ! N'oubliez pas de passer voir l'Église Saint-Dominique avant ce soir.",
-        "end": true
-      }
-    }
-  },
-  "henri_followup": {
-    "id": "henri_followup",
-    "npcId": "henri",
-    "startNode": "f1",
-    "nodes": {
-      "f1": {
-        "lang": "fr-FR",
-        "mood": "warm",
-        "text": "On a hâte de vous voir à 19h30 sous les voûtes de Saint-Dominique, {PLAYER} ! L'acoustique va être superbe.",
         "end": true
       }
     }
@@ -1134,7 +1105,9 @@
               "title": "Marc retenu à Porte Notre-Dame",
               "summary": "Tu as lancé Marc sur l'histoire du village et le rugby — il manquera le créneau de 11h15 au Café !"
             },
-            "next": "mg2_debate"
+            "next": "mg2_debate",
+            "isMemoryChoice": true,
+            "requiresMemory": "mem_marc_overheard_lucas"
           },
           {
             "tier": "good",
@@ -1229,7 +1202,7 @@
         "choices": [
           {
             "tier": "best",
-            "text": "Bonjour madame ! Il a l'air délicieux — je vais vous prendre votre dernier plateau de Cabécou avec des noix, s'il vous plaît.",
+            "text": "Bonjour madame ! C'est pour l'apéro de ce soir : Talia m'a soufflé qu'Élodie craque pour votre Cabécou aux noix. Je peux prendre le dernier plateau, s'il vous plaît ?",
             "why": "Classic, gracious French market phrasing ('je vais vous prendre… s'il vous plaît')!",
             "setsFlag": "bought_cabecou",
             "causalFlag": "bought_cabecou",
@@ -1239,7 +1212,16 @@
               "icon": "🧀",
               "desc": "Acheté chez Nadia Rue Saint-Jacques — le péché mignon d'Élodie !"
             },
-            "next": "nf2_bought"
+            "next": "nf2_bought",
+            "isMemoryChoice": true,
+            "requiresMemory": "mem_talia_food_clue"
+          },
+          {
+            "tier": "good",
+            "requiresNotMemory": "mem_talia_food_clue",
+            "text": "Bonjour madame ! Il a l'air délicieux — je peux vous prendre le dernier plateau ?",
+            "next": "nf2_reserved",
+            "why": "Polite and clear! Nadia just needs a better reason to let this particular platter go."
           },
           {
             "tier": "good",
@@ -1270,6 +1252,21 @@
       "nf2_look": {
         "mood": "warm",
         "text": "Pas de souci, repassez avant 13h00 si vous changez d'avis !",
+        "end": true,
+        "keepRepeatable": true
+      },
+      "nf2_reserved": {
+        "mood": "amused",
+        "text": "Ah, celui-là… Un habitué passe le chercher tous les jeudis vers 11h45 ! Il me faudrait une vraie bonne raison pour le lui souffler sous le nez. Si vous savez à qui il ferait plaisir ce soir, revenez me voir !",
+        "glossary": [
+          {
+            "surface": "souffler sous le nez",
+            "lemma": "souffler quelque chose sous le nez de quelqu'un",
+            "pos": "expression",
+            "meaning": "to snatch something from right under someone's nose",
+            "note": "Playful idiom."
+          }
+        ],
         "end": true,
         "keepRepeatable": true
       }
@@ -1828,295 +1825,6 @@
       }
     }
   },
-  "elodie_evening_boss": {
-    "id": "elodie_evening_boss",
-    "npcId": "elodie",
-    "advancesMinutes": 12,
-    "dependsOnFlags": [
-      "tipped_off_marc",
-      "returned_julien_capo",
-      "helped_henri_delivery",
-      "bought_cabecou",
-      "elodie_impressed_poetry",
-      "impressed_talia",
-      "talia_unimpressed"
-    ],
-    "bookmarkLabel": "Discussion du soir avec Élodie",
-    "startNode": "eb1",
-    "nodes": {
-      "eb1": {
-        "mood": "warm",
-        "text": "Bonsoir {PLAYER} ! Quelle soirée sous ces arcades… Alors, tu as survécu à ta première vraie journée complète à Monpazier ? Qu'est-ce qui t'a le plus marqué depuis ce matin ?",
-        "glossary": [
-          {
-            "surface": "marqué",
-            "lemma": "marquer",
-            "pos": "verbe",
-            "meaning": "struck / stood out to you",
-            "note": "Qu'est-ce qui t'a le plus marqué ? = What stood out to you the most?"
-          }
-        ],
-        "choices": [
-          {
-            "tier": "best",
-            "isMemoryChoice": true,
-            "requiresMemory": "mem_julien_played_encore",
-            "text": "Honnêtement, le rappel acoustique de Julien à la fin du concert — et l'ambiance de ce village où tout le monde se connaît.",
-            "why": "Sincere, grounded in what actually happened tonight, and naturally warm.",
-            "sceneScoreDelta": 2,
-            "next": "eb2_art"
-          },
-          {
-            "tier": "best",
-            "text": "Le contraste entre l'énergie du marché aux cèpes ce matin et le calme doré du concert à Saint-Dominique ce soir.",
-            "why": "Observant, evocative French that shows you really took Monpazier in.",
-            "sceneScoreDelta": 2,
-            "next": "eb2_art"
-          },
-          {
-            "tier": "good",
-            "text": "C'était très joli, j'ai bien aimé le concert et les vieux bâtiments.",
-            "why": "Polite and pleasant, though a bit generic compared to sharing a specific moment.",
-            "sceneScoreDelta": 1,
-            "next": "eb2_art"
-          },
-          {
-            "tier": "bad",
-            "text": "Surtout le fait que j'ai attendu toute la journée pour te reparler ce soir !",
-            "why": "Sounds overly intense after a brief morning meeting — French banter favors ease and curiosity over heavy pressure.",
-            "sceneScoreDelta": -2,
-            "next": "eb2_guarded"
-          }
-        ]
-      },
-      "eb2_guarded": {
-        "mood": "skeptical",
-        "text": "Haha, ouh là, tu ne fais pas dans la demi-mesure toi… J'espère quand même que tu as pris le temps de rencontrer les gens du coin !",
-        "next": "eb2_art"
-      },
-      "eb2_art": {
-        "mood": "warm",
-        "text": "J'adore cette heure-ci à Monpazier, quand la pierre garde encore la chaleur du jour. À l'atelier j'ai passé l'après-midi sur un vieux cadre du XVIIIe siècle — parfois on a l'impression que le temps s'arrête un peu ici.",
-        "glossary": [
-          {
-            "surface": "le temps s'arrête",
-            "lemma": "s'arrêter",
-            "pos": "expression",
-            "meaning": "time stands still",
-            "note": "Poetic yet everyday French phrasing."
-          }
-        ],
-        "choices": [
-          {
-            "tier": "best",
-            "isMemoryChoice": true,
-            "requiresMemory": "clue_elodie_poetry",
-            "text": "Un peu comme dans un poème de René Char, non ? J'ai l'impression que tu cherches justement ces petits moments suspendus.",
-            "why": "Subtle, thoughtful, and directly connects to what she genuinely loves without sounding rehearsed!",
-            "sceneScoreDelta": 3,
-            "next": "eb3_taste"
-          },
-          {
-            "tier": "best",
-            "text": "Ça doit demander une patience folle de restaurer des pièces pareilles sans effacer leur histoire.",
-            "why": "Respects the nuance of her craft ('sans effacer leur histoire') — she immediately opens up.",
-            "sceneScoreDelta": 2,
-            "next": "eb3_taste"
-          },
-          {
-            "tier": "good",
-            "text": "C'est vrai que c'est très reposant comme village comparé aux grandes villes.",
-            "why": "Agreeable and polite, though it steers away from what she just shared about her work.",
-            "sceneScoreDelta": 1,
-            "next": "eb3_taste"
-          },
-          {
-            "tier": "bad",
-            "text": "Tu ne t'ennuies pas toute seule dans un atelier pendant que tout le monde profite du soleil ?",
-            "why": "Subtly dismissive of a craft she's passionate about ('tu ne t'ennuies pas ?').",
-            "sceneScoreDelta": -2,
-            "next": "eb3_taste"
-          }
-        ]
-      },
-      "eb3_taste": {
-        "mood": "amused",
-        "text": "Tu as vraiment le sens du détail, {PLAYER} ! Et puis j'avoue que j'ai une petite faim après le concert… Si tu devais improviser un apéro parfait du Périgord ce soir, tu mettrais quoi sur la table ?",
-        "choices": [
-          {
-            "tier": "best",
-            "isMemoryChoice": true,
-            "requiresMemory": "mem_cabecou_favorite",
-            "text": "Du Cabécou bien crémeux de chez Nadia avec quelques noix du Périgord et une tranche de tourte de seigle de Claire !",
-            "why": "Bullseye! You listened closely around town and delivered it with effortless charm.",
-            "sceneScoreDelta": 3,
-            "next": "eb4_open"
-          },
-          {
-            "tier": "good",
-            "text": "Du bon fromage du coin, du pain de campagne frais et un verre de vin rouge de Dordogne.",
-            "why": "Classic, natural French apéro answer!",
-            "sceneScoreDelta": 1,
-            "next": "eb4_open"
-          },
-          {
-            "tier": "bad",
-            "text": "Peu importe ce qu'on mange, un paquet de chips et une bière fraîche font très bien l'affaire.",
-            "why": "Polite enough, but totally misses the Périgord food culture everyone here loves!",
-            "sceneScoreDelta": -1,
-            "next": "eb4_open"
-          }
-        ]
-      },
-      "eb4_open": {
-        "mood": "warm",
-        "text": "Haha, tu parles déjà comme un vrai Périgourdin ! Mais dis-moi franchement, en dehors du français et des voyages… qu'est-ce que tu cherches vraiment en ce moment, juste après la fac ?",
-        "openCheck": {
-          "promptFr": "Réponds sincèrement à Élodie en français (🎤 ou clavier — dis ce qui t'inspire ou ce que tu cherches dans ce voyage) :",
-          "sceneContext": "Evening centerpiece conversation under the warm lanterns of Place des Cornières in Monpazier after the acoustic concert. Élodie asks what you're genuinely looking for right now after graduating college.",
-          "offlineFallbackReply": "C'est beau ce que tu dis… On sent que tu ne voyages pas juste pour cocher des photos, mais pour vivre les choses pour de vrai.",
-          "next": "eb5_convergence"
-        }
-      },
-      "eb5_convergence": {
-        "mood": "warm",
-        "text": "Merci de me répondre aussi franchement, {PLAYER}… Tiens, Julien et Lucas nous font signe de l'autre côté de la place.",
-        "branchByConvergence": {
-          "marcCrashFlag": "tipped_off_marc",
-          "marcCrashNode": "eb6_marc_crash",
-          "minScore": 7,
-          "winNode": "eb6_invited",
-          "almostNode": "eb6_almost"
-        }
-      },
-      "eb6_marc_crash": {
-        "mood": "annoyed",
-        "addsMemory": {
-          "id": "mem_marc_ruined_evening",
-          "title": "Marc a fait capoter la petite soirée",
-          "text": "Marc a débarqué sur la place avec trois copains en parlant fort de la cour Rue de la Justice — Julien et Élodie ont préféré annuler la petite soirée. Il faudrait empêcher Marc d'apprendre l'adresse ce matin !",
-          "source": "Place des Cornières (Soir)"
-        },
-        "text": "Oh non… regarde qui arrive avec trois copains en criant « Rue de la Justice » à travers toute la place ! C'est Marc… Julien vient de me faire signe qu'on annule la soirée dans la cour pour ce soir. Dommage, {PLAYER}, on commençait juste à bien discuter… Bonne nuit quand même.",
-        "end": true,
-        "triggerCutscene": "evening_setback",
-        "blockLead": {
-          "id": "lead_marc_crash",
-          "title": "Marc a fait annuler la soirée privée (20h45)",
-          "summary": "Marc a débarqué sur la place avec trois copains en criant l'adresse de la cour.",
-          "diagnostic": "Il a appris l'adresse plus tôt dans la journée et s'est invité tout seul.",
-          "rewindHint": "Rembobine avant midi (Porte Notre-Dame / Café) pour l'empêcher d'apprendre pour la cour.",
-          "timeWindow": "Avant 11h15"
-        },
-        "watchNudge": "Marc a tout gâché à 20h45… Ma montre peut me ramener ce matin pour l'empêcher de découvrir l'adresse de la cour !"
-      },
-      "eb6_almost": {
-        "mood": "guarded",
-        "addsMemory": {
-          "id": "mem_need_deeper_roots",
-          "title": "Il manquait un petit déclic ce soir",
-          "text": "La discussion avec Élodie était sympa, mais il manquait un peu de complicité avec elle ou son cercle (Julien, Henri, Sabine, Nadia) pour décrocher l'invitation à la cour privée. Ta montre peut t'aider à retenter la journée !",
-          "source": "Place des Cornières (Soir)"
-        },
-        "text": "C'était vraiment sympa de te recroiser ce soir, {PLAYER}… Mais entre l'atelier et la journée un peu agitée de Julien et Henri, je crois que je vais rentrer me reposer tranquillement. Peut-être qu'on se recroisera un autre jour !",
-        "end": true,
-        "triggerCutscene": "evening_setback",
-        "blockLead": {
-          "id": "lead_invite_denied",
-          "title": "Pas encore invité à la cour privée (20h45)",
-          "summary": "La discussion était sympa, mais il manquait l'appui décisif du groupe pour ouvrir la porte Rue de la Justice.",
-          "diagnostic": "Vérifie tes liens avec Talia, Julien (capodastre), Henri (livraison) et Nadia/Claire (apéro).",
-          "rewindHint": "Rembobine dans la journée pour consolider tes pistes, puis saute en avant avec ⏩ !",
-          "timeWindow": "Matin & Après-midi"
-        },
-        "watchNudge": "Je suis passé si près de l'invitation… Ouvre ⏳ Chrono → 🔎 Pistes pour voir ce qui a manqué aujourd'hui."
-      },
-      "eb6_invited": {
-        "mood": "amused",
-        "setsFlag": "invited_to_soiree",
-        "causalFlag": "invited_to_soiree",
-        "addsMemory": {
-          "id": "mem_invited_soiree",
-          "title": "Invité à la cour privée (Rue de la Justice) !",
-          "text": "Élodie et Julien t'ont invité à la petite soirée en comité restreint (5–6 personnes) dans la cour privée au bout de la Rue de la Justice !",
-          "source": "Élodie (Place des Cornières)"
-        },
-        "text": "Écoute… Talia vient de me jurer que tu étais génial, et Julien, Claire, Sabine et Lucas prolongent la soirée en tout petit comité dans une cour cachée au bout de la Rue de la Justice — juste quelques amis, du vin, du fromage et une guitare. Tu voudrais venir avec nous, {PLAYER} ?",
-        "choices": [
-          {
-            "tier": "best",
-            "text": "Avec un immense plaisir, Élodie ! Je vous retrouve tout de suite Rue de la Justice.",
-            "why": "Warm, thrilled, and effortless — the door off Rue de la Justice is now open!",
-            "next": "eb7_go"
-          }
-        ]
-      },
-      "eb7_go": {
-        "mood": "warm",
-        "text": "Super ! Passe par le coin sud-ouest vers la Rue de la Justice — la porte en bois au bout de la rue sera entrouverte pour toi.",
-        "end": true
-      }
-    }
-  },
-  "elodie_soiree_finale": {
-    "id": "elodie_soiree_finale",
-    "npcId": "elodie",
-    "advancesMinutes": 20,
-    "bookmarkLabel": "22h00 · Sous les guirlandes avec Élodie",
-    "startNode": "esf1",
-    "nodes": {
-      "esf1": {
-        "mood": "warm",
-        "text": "Viens prendre l'air une minute dans la cour, {PLAYER}… On entend juste la guitare de Julien à travers la porte-fenêtre et les grillons derrière les murs. Franchement, ce matin au marché, je ne m'attendais pas à finir la soirée comme ça.",
-        "branchByFlag": {
-          "flag": "bought_cabecou",
-          "ifTrue": "esf2_cheese",
-          "ifFalse": "esf2_normal"
-        }
-      },
-      "esf2_cheese": {
-        "mood": "amused",
-        "text": "Et puis avoue : débarquer avec le dernier plateau de Cabécou aux noix de chez Nadia, c'était presque de la triche ! Tout le monde t'adore déjà ici.",
-        "next": "esf3_choice"
-      },
-      "esf2_normal": {
-        "mood": "warm",
-        "text": "Tout le monde m'a dit que tu avais pris le temps de les écouter aujourd'hui — Julien, Henri, Sabine… C'est rare, quelqu'un qui arrive dans un village et qui fait vraiment attention aux gens.",
-        "next": "esf3_choice"
-      },
-      "esf3_choice": {
-        "mood": "warm",
-        "text": "Dis-moi… tu repars déjà demain de Monpazier, ou tu comptes rester encore quelques jours en Dordogne ?",
-        "choices": [
-          {
-            "tier": "best",
-            "text": "Je crois que je viens de trouver une excellente raison de prolonger mon séjour à Monpazier, Élodie.",
-            "why": "Sincere, charming, and unmistakably French romantic nuance without ever feeling cheesy.",
-            "next": "esf4_end"
-          },
-          {
-            "tier": "good",
-            "text": "Je reste encore quelques jours ! On pourrait prendre un café demain matin si tu as une pause à l'atelier.",
-            "why": "Warm, grounded, and natural — sets up tomorrow cleanly!",
-            "next": "esf4_end"
-          }
-        ]
-      },
-      "esf4_end": {
-        "mood": "amused",
-        "setsFlag": "ch1_evening_complete",
-        "setClockMinutes": 1360,
-        "text": "Alors rendez-vous demain matin sous les arcades, {PLAYER} ! Rentre bien te reposer dans ton gîte Rue de la Justice — moi aussi je vais finir par m'écrouler de bonheur. Bonne nuit !",
-        "end": true,
-        "triggerCutscene": "courtyard_finale",
-        "solveLead": {
-          "id": "lead_win_elodie",
-          "title": "Rendez-vous demain matin avec Élodie !",
-          "summary": "Élodie a accepté un café sous les arcades demain matin avant de partir vers le Château de Biron."
-        }
-      }
-    }
-  },
   "elodie_soiree_after": {
     "id": "elodie_soiree_after",
     "npcId": "elodie",
@@ -2182,21 +1890,24 @@
       },
       "tm2_impressed": {
         "mood": "amused",
-        "addsMemory": {
-          "id": "mem_talia_food_clue",
-          "title": "Le péché mignon d'Élodie (Indice de Talia)",
-          "text": "Talia t'a confié qu'Élodie adore le Cabécou fermier aux noix de chez Nadia (Rue St-Jacques, pris par Benoît à 11h45) avec une tourte de seigle chaude de Claire (épuisée à 12h00) !",
-          "source": "Talia"
-        },
-        "upsertLead": {
-          "id": "lead_apero_pairing",
-          "title": "Réunir le duo préféré d'Élodie avant midi",
-          "status": "active",
-          "summary": "Talia a lâché le secret : le dernier Cabécou aux noix chez Nadia (avant 11h45) + une tourte de seigle chaude chez Claire (avant 12h00).",
-          "timeWindow": "Avant 11h45 / 12h00"
-        },
-        "text": "Aha ! Là, tu marques des points, {PLAYER} ! Allez, un petit secret entre nous : si jamais on se retrouve pour un apéro ce soir, le péché mignon absolu d'Élodie c'est le Cabécou aux noix de chez Nadia avec une tourte de seigle chaude de Claire… mais bonne chance, tout part avant midi ! Et passe me voir Rue Notre-Dame après 14h00, j'aurai peut-être besoin d'un coup de main pour ma série photo !",
-        "end": true
+        "text": "Aha ! Là, tu marques des points, {PLAYER} ! Viens me retrouver au Café des Cornières vers midi, j'aurai peut-être un petit secret à te confier… Et passe me voir Rue Notre-Dame après 14h00 : j'aurai besoin d'un coup de main pour ma série photo !",
+        "end": true,
+        "glossary": [
+          {
+            "surface": "marques des points",
+            "lemma": "marquer des points",
+            "pos": "expression",
+            "meaning": "to score points (with someone)",
+            "note": "Casual and very common."
+          },
+          {
+            "surface": "un coup de main",
+            "lemma": "un coup de main",
+            "pos": "expression",
+            "meaning": "a helping hand",
+            "note": "Everyday French."
+          }
+        ]
       },
       "tm2_neutral": {
         "mood": "warm",
@@ -2247,21 +1958,9 @@
       },
       "tmc2_win": {
         "mood": "amused",
-        "addsMemory": {
-          "id": "mem_talia_food_clue",
-          "title": "Le péché mignon d'Élodie (Indice de Talia)",
-          "text": "Talia t'a confié qu'Élodie adore le Cabécou fermier aux noix de chez Nadia (avant 11h45) avec la tourte de seigle chaude de Claire (avant 12h00) !",
-          "source": "Talia (Café des Cornières)"
-        },
-        "upsertLead": {
-          "id": "lead_apero_pairing",
-          "title": "Réunir le duo préféré d'Élodie avant midi",
-          "status": "active",
-          "summary": "Talia vient de te révéler le duo préféré d'Élodie : le Cabécou aux noix de chez Nadia (avant 11h45) + une tourte chaude de Claire (avant 12h00).",
-          "timeWindow": "Avant 11h45 / 12h00"
-        },
-        "text": "OK, j'avoue, tu as l'œil ! Tiens, un secret d'amie : si tu veux vraiment marquer des points auprès d'Élodie à l'apéro ce soir, elle craque pour le Cabécou aux noix de Nadia avec la tourte de seigle chaude de Claire — dommage, tout part avant midi ! Et passe me voir Rue Notre-Dame à 14h00, j'ai deux photos impossibles à cadrer !",
-        "end": true
+        "text": "OK, j'avoue, tu as l'œil ! Reste dans les parages : pendant le déjeuner, j'aurai peut-être un petit secret à te confier. Et passe me voir Rue Notre-Dame à 14h00, j'ai deux photos impossibles à cadrer !",
+        "end": true,
+        "glossary": []
       },
       "tmc2_ok": {
         "mood": "neutral",
@@ -2283,38 +1982,6 @@
       "tmw1": {
         "mood": "amused",
         "text": "Toujours aussi curieux, {PLAYER} ! J'ai déjà dit à Claire que tu avais brillamment passé mon fameux examen ce matin. On se retrouve Rue Notre-Dame ou à l'église à 19h30 !",
-        "end": true
-      }
-    }
-  },
-  "talia_afternoon_second_chance": {
-    "id": "talia_afternoon_second_chance",
-    "npcId": "talia",
-    "advancesMinutes": 8,
-    "bookmarkLabel": "Séance photo avec Talia (Rue Notre-Dame)",
-    "startNode": "tas1",
-    "nodes": {
-      "tas1": {
-        "mood": "warm",
-        "text": "Chut… ne bouge pas, la lumière sur l'arche de Saint-Dominique est parfaite ! Ah, c'est toi, {PLAYER}. Dis-moi en français : si tu devais prendre UNE seule photo de ta journée à Monpazier, tu photographierais quoi ?",
-        "openCheck": {
-          "promptFr": "Réponds à Talia en français (🎤 ou clavier — décris le moment ou le lieu qui t'a le plus plu aujourd'hui) :",
-          "sceneContext": "Talia, Élodie's sharp-witted photographer best friend, gives you a chance to impress her on Rue Notre-Dame by asking what single photo you would take of your day in Monpazier.",
-          "offlineFallbackReply": "Oh, superbe idée de cadrage ! Tu vois, quand tu parles avec sincérité comme ça, tu marques vraiment des points !",
-          "next": "tas2_win"
-        }
-      },
-      "tas2_win": {
-        "mood": "amused",
-        "setsFlag": "impressed_talia",
-        "causalFlag": "impressed_talia",
-        "addsMemory": {
-          "id": "mem_talia_impressed",
-          "title": "Tu as impressionné Talia !",
-          "text": "Votre discussion photo Rue Notre-Dame a complètement conquis Talia — elle te recommande chaudement auprès d'Élodie et Julien pour la soirée !",
-          "source": "Talia (Rue Notre-Dame)"
-        },
-        "text": "Franchement, chapeau {PLAYER} — tu as un vrai regard et ton français est super naturel ! Ne t'inquiète pas pour ce soir, je dirai à Élodie et Julien que tu mérites largement ta place parmi nous.",
         "end": true
       }
     }
@@ -3331,6 +2998,93 @@
       "mrd1": {
         "mood": "skeptical",
         "text": "Hé {PLAYER}, il est où ce fameux camion de vin gratuit ?! J'ai fait tout le tour de la Porte Saint-Jacques pour rien… Pff, tant pis, j'irai au Café plus tard !",
+        "end": true
+      }
+    }
+  },
+  "talia_midday_food_clue": {
+    "id": "talia_midday_food_clue",
+    "npcId": "talia",
+    "advancesMinutes": 5,
+    "bookmarkLabel": "Le secret de Talia (Café)",
+    "startNode": "tmf1",
+    "nodes": {
+      "tmf1": {
+        "mood": "amused",
+        "addsMemory": {
+          "id": "mem_talia_food_clue",
+          "title": "Le péché mignon d'Élodie (Indice de Talia)",
+          "text": "Talia t'a confié qu'Élodie adore le Cabécou fermier aux noix de chez Nadia (avant 11h45) avec la tourte de seigle chaude de Claire (avant 12h00) !",
+          "source": "Talia (Café des Cornières)"
+        },
+        "upsertLead": {
+          "id": "lead_apero_pairing",
+          "title": "Réunir le duo préféré d'Élodie avant midi",
+          "status": "active",
+          "summary": "Talia vient de te révéler le duo préféré d'Élodie : le Cabécou aux noix de chez Nadia (avant 11h45) + une tourte chaude de Claire (avant 12h00).",
+          "timeWindow": "Avant 11h45 / 12h00"
+        },
+        "text": "Ah, te revoilà, {PLAYER} ! Tiens, un secret d'amie : si tu veux vraiment marquer des points auprès d'Élodie à l'apéro ce soir, elle craque pour le Cabécou aux noix de Nadia avec la tourte de seigle chaude de Claire — dommage, Benoît rafle toujours le dernier plateau à 11h45 !",
+        "end": true,
+        "glossary": [
+          {
+            "surface": "rafle",
+            "lemma": "rafler",
+            "pos": "verbe",
+            "meaning": "to snatch up / grab (the last one)",
+            "note": "Casual spoken French."
+          }
+        ]
+      }
+    }
+  },
+  "henri_porte_waiting": {
+    "id": "henri_porte_waiting",
+    "npcId": "henri",
+    "advancesMinutes": 5,
+    "startNode": "hw1",
+    "nodes": {
+      "hw1": {
+        "mood": "guarded",
+        "text": "Ah, bonjour {PLAYER} ! J'attends le camion de la sono… Il devrait arriver vers 11h15, et je n'ai trouvé personne pour porter les caisses avec moi. Si vous êtes dans le coin à ce moment-là, vous me sauveriez la vie !",
+        "glossary": [
+          {
+            "surface": "dans le coin",
+            "lemma": "dans le coin",
+            "pos": "expression",
+            "meaning": "around / in the area",
+            "note": "Very common spoken French."
+          }
+        ],
+        "addsMemory": {
+          "id": "mem_henri_needs_help",
+          "title": "Henri a besoin d'un coup de main à 11h15",
+          "text": "Henri attend le camion de sono à Porte Notre-Dame : il arrive vers 11h15 et personne n'est là pour porter les caisses avec lui.",
+          "source": "Henri (Porte Notre-Dame)"
+        },
+        "end": true,
+        "keepRepeatable": true
+      }
+    }
+  },
+  "julien_capo_too_late": {
+    "id": "julien_capo_too_late",
+    "npcId": "julien",
+    "advancesMinutes": 5,
+    "startNode": "jtl1",
+    "nodes": {
+      "jtl1": {
+        "mood": "guarded",
+        "text": "Mon capodastre ! Merci, c'est vraiment sympa… mais les essais son ont commencé à 14h30, et on a dû retirer le rappel du programme. Si seulement je l'avais eu deux heures plus tôt !",
+        "glossary": [
+          {
+            "surface": "si seulement",
+            "lemma": "si seulement",
+            "pos": "expression",
+            "meaning": "if only",
+            "note": "Si seulement + plus-que-parfait = regret about the past."
+          }
+        ],
         "end": true
       }
     }

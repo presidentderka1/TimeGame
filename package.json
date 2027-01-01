@@ -1,0 +1,12 @@
+{
+  "name": "contretemps",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/data.test.js tests/chapter1.test.js",
+    "test:data": "node --test tests/data.test.js"
+  },
+  "devDependencies": {
+    "playwright": "^1.50.0"
+  }
+}

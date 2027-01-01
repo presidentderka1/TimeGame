@@ -1,6 +1,6 @@
 {
-  "chapterId": "monpazier_ch1_v9_2_3",
-  "title": "Contretemps v9.2 — Chapitre 1 : Un Jeudi à Monpazier",
+  "chapterId": "monpazier_ch1_v9_3",
+  "title": "Contretemps v9.3 — Chapitre 1 : Un Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
   "startPos": {
@@ -2104,10 +2104,21 @@
         {
           "afterMinutes": 675,
           "beforeMinutes": 705,
-          "sceneId": "mathilde_capo_walk"
+          "sceneId": "mathilde_capo_walk",
+          "requiresNotFlag": "mathilde_delayed"
         }
       ],
       "schedule": [
+        {
+          "start": 675,
+          "end": 705,
+          "sceneId": "place_cornieres",
+          "x": 795,
+          "y": 485,
+          "facing": -1,
+          "activity": "Raconte sa recette de cèpes à tout le marché",
+          "requiresFlag": "mathilde_delayed"
+        },
         {
           "start": 540,
           "end": 675,
@@ -2227,11 +2238,17 @@
         },
         {
           "afterMinutes": 655,
-          "beforeMinutes": 735,
+          "beforeMinutes": 675,
+          "inScene": "porte_notre_dame",
+          "sceneId": "henri_porte_waiting"
+        },
+        {
+          "afterMinutes": 675,
+          "beforeMinutes": 700,
           "sceneId": "henri_porte_delivery"
         },
         {
-          "afterMinutes": 735,
+          "afterMinutes": 700,
           "beforeMinutes": 1140,
           "sceneId": "henri_afternoon_stressed"
         }
@@ -2315,8 +2332,14 @@
         },
         {
           "requiresItem": "capo_julien",
-          "beforeMinutes": 1150,
+          "beforeMinutes": 870,
           "sceneId": "julien_capo_return"
+        },
+        {
+          "requiresItem": "capo_julien",
+          "afterMinutes": 870,
+          "beforeMinutes": 1150,
+          "sceneId": "julien_capo_too_late"
         },
         {
           "requiresFlag": "returned_julien_capo",
@@ -2746,6 +2769,13 @@
           "sceneId": "talia_afternoon_photo_quest"
         },
         {
+          "afterMinutes": 710,
+          "beforeMinutes": 825,
+          "requiresFlag": "impressed_talia",
+          "requiresNotMemory": "mem_talia_food_clue",
+          "sceneId": "talia_midday_food_clue"
+        },
+        {
           "afterMinutes": 665,
           "beforeMinutes": 825,
           "requiresFlag": "impressed_talia",
@@ -2898,15 +2928,15 @@
     {
       "id": "ev_morning_porte_marc_henri",
       "sceneId": "porte_notre_dame",
-      "start": 660,
-      "end": 755,
+      "start": 655,
+      "end": 672,
       "x": 690,
       "y": 635,
       "participants": [
         "henri",
         "marc"
       ],
-      "title": "Henri & Marc (Porte Notre-Dame · 11h00–12h35)",
+      "title": "Henri & Marc (Porte Notre-Dame · 10h55–11h12)",
       "subtitle": "Henri s'inquiète du camion en retard pour le concert…",
       "addsMemory": {
         "id": "mem_henri_needs_help",
@@ -2919,7 +2949,7 @@
         {
           "speaker": "henri",
           "mood": "skeptical",
-          "text": "Marc, le camion des câbles et des programmes arrive enfin — tu ne pourrais pas me donner un coup de main jusqu'à l'église ?",
+          "text": "Marc, le camion des câbles et des programmes arrive vers 11h15 — tu ne pourrais pas me donner un coup de main jusqu'à l'église ?",
           "glossary": [
             {
               "surface": "donner un coup de main",
@@ -3221,7 +3251,7 @@
     {
       "id": "ev_cafe_1115_leak",
       "sceneId": "cafe_cornieres",
-      "start": 670,
+      "start": 675,
       "end": 695,
       "x": 660,
       "y": 565,
@@ -3233,7 +3263,7 @@
         "marc_derailed",
         "warned_lucas"
       ],
-      "title": "Lucas & Marc (Au Café · 11h10–11h35)",
+      "title": "Lucas & Marc (Au Café · 11h15–11h35)",
       "subtitle": "Lucas parle un peu trop fort devant la table de Marc…",
       "addsMemory": {
         "id": "mem_marc_overheard_lucas",
@@ -3299,7 +3329,11 @@
         "unlessFlags": [
           "marc_derailed",
           "warned_lucas"
-        ]
+        ],
+        "unlessNpcDelayed": {
+          "npcId": "marc",
+          "minutes": 20
+        }
       }
     },
     {
@@ -3312,7 +3346,8 @@
           "mathilde_delayed"
         ],
         "unlessItem": "capo_julien"
-      }
+      },
+      "delayedByNpc": "mathilde"
     },
     {
       "id": "ev_rail_benoit_cabecou_1145",
@@ -3323,7 +3358,8 @@
           "bought_cabecou",
           "benoit_delayed"
         ]
-      }
+      },
+      "delayedByNpc": "benoit"
     },
     {
       "id": "ev_rail_claire_soldout_1200",
@@ -3333,7 +3369,8 @@
         "unlessFlags": [
           "got_claire_tourte"
         ]
-      }
+      },
+      "delayedByNpc": "claire"
     },
     {
       "id": "ev_clock_market_close_1300",
@@ -3402,7 +3439,10 @@
       "skipIfFlag": "returned_julien_capo",
       "targetSceneId": "carreyrou",
       "targetX": 548,
-      "targetY": 558
+      "targetY": 558,
+      "watchNpcs": [
+        "mathilde"
+      ]
     },
     {
       "id": "snap_nadia_cabecou",
@@ -3415,7 +3455,10 @@
       "skipIfFlag": "bought_cabecou",
       "targetSceneId": "rue_saint_jacques",
       "targetX": 608,
-      "targetY": 545
+      "targetY": 545,
+      "watchNpcs": [
+        "benoit"
+      ]
     },
     {
       "id": "snap_talia_shoot",
@@ -3479,7 +3522,9 @@
       ],
       "targetSceneId": "soiree_maison",
       "targetX": 668,
-      "targetY": 568
+      "targetY": 568,
+      "requiresFlag": "invited_to_soiree",
+      "skipIfFlag": "elodie_date_agreed"
     }
   ]
 }

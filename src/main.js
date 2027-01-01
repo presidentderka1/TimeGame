@@ -54,6 +54,10 @@ import { renderTimelineModal, renderLeadsBoardInto, playRewindAnimation } from '
 import { applyUiLanguage, t } from './i18n.js';
 import { CutscenePlayer, PROLOGUE_CUTSCENES, getChapter1Cutscene } from './cutscenes.js';
 import { localizeText, applyRomanceToWorldData } from './localize.js';
+import { applyRailEffect, getNpcDelay, railDueAt, recordAction, syncKnown } from './history.js';
+
+// Add ?debug=1 to the URL for the time-preview buttons and the window.__contretemps test hook
+const DEBUG = new URLSearchParams(window.location.search).has('debug');
 
 let datasets = {
   prologue: { world: null, scenes: null },
@@ -212,10 +216,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=17'),
-    fetch('./data/prologue/scenes.json?v=17'),
-    fetch('./data/monpazier/world.json?v=17'),
-    fetch('./data/monpazier/scenes.json?v=17')
+    fetch('./data/prologue/world.json?v=18'),
+    fetch('./data/prologue/scenes.json?v=18'),
+    fetch('./data/monpazier/world.json?v=18'),
+    fetch('./data/monpazier/scenes.json?v=18')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -290,7 +294,8 @@ function openSetupModal() {
 function resolveNpcScene(npcId) {
   const npc = worldData?.npcs?.[npcId];
   if (!npc) return null;
-  const mins = state?.day?.clockMinutes ?? 580;
+  const clock = state?.day?.clockMinutes ?? 580;
+  const mins = clock - getNpcDelay(state?.day, npcId, clock); // someone running late is still doing the previous thing
 
   if (Array.isArray(npc.scenesByFlag)) {
     for (const rule of npc.scenesByFlag) {
@@ -302,6 +307,7 @@ function resolveNpcScene(npcId) {
       if (rule.requiresItem && !hasItem(state, rule.requiresItem)) continue;
       if (rule.requiresNotItem && hasItem(state, rule.requiresNotItem)) continue;
       if (rule.requiresMemory && !hasMemory(state, rule.requiresMemory)) continue;
+      if (rule.requiresNotMemory && hasMemory(state, rule.requiresNotMemory)) continue;
       if (typeof rule.afterMinutes === 'number' && mins < rule.afterMinutes) continue;
       if (typeof rule.beforeMinutes === 'number' && mins >= rule.beforeMinutes) continue;
       if (scenesData?.[rule.sceneId]) return scenesData[rule.sceneId];
@@ -392,6 +398,7 @@ function enterGameWithCurrentSlot() {
         if (state?.act === 'monpazier' && sc?.id === 'soiree_maison' && !state.day.dayFlags?.saw_courtyard_arrival) {
           if (state.day.clockMinutes < 1275) state.day.clockMinutes = 1275;
           state.day.dayFlags.saw_courtyard_arrival = true;
+          worldEngine?.syncSchedules(true);
           createBookmark(state, '21:15 · Arrivée dans la cour privée', true);
           saveProfile(state);
           handleCutsceneTrigger('courtyard_arrival');
@@ -586,7 +593,7 @@ function openChronoModal({ guidedTargetId = null, initialTab = 'timeline-bookmar
       const fromMins = state.day.clockMinutes;
       audio.playTimeRewindTransitionSfx();
       playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
-        rewindToBookmark(state, bm.id);
+        rewindToBookmark(state, bm.id, worldData);
         evaluateWorldEvents({ silent: true });
         if (worldEngine) {
           const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
@@ -614,6 +621,7 @@ function evaluateWorldEvents({ silent = false } = {}) {
   if (!events.length) return;
   if (!Array.isArray(state.day.triggeredEvents)) state.day.triggeredEvents = [];
 
+  recordAction(state.day); // whatever the player just did happened before these clock events
   const curMin = Number(state.day.clockMinutes) || 580;
   let firedAny = false;
   let playBell = false;
@@ -621,7 +629,7 @@ function evaluateWorldEvents({ silent = false } = {}) {
 
   // Threshold sweep (currentMinutes >= triggerMinutes) so room transitions, dialogue jumps, or time skips NEVER skip events!
   for (const ev of events) {
-    if (curMin < ev.triggerMinutes) continue;
+    if (curMin < railDueAt(state.day, ev)) continue;
     if (state.day.triggeredEvents.includes(ev.id)) continue;
 
     // Optional gate check with clear debug logging (mandatory clockwork events have no requiresFlag so they NEVER deadlock!)
@@ -634,16 +642,7 @@ function evaluateWorldEvents({ silent = false } = {}) {
     firedAny = true;
 
     // Silent background clockwork rail effects (never show early failure pop-ups!)
-    if (ev.silentEffect) {
-      const se = ev.silentEffect;
-      const flags = state.day.dayFlags || {};
-      const blockedByFlag = Array.isArray(se.unlessFlags) && se.unlessFlags.some((fl) => Boolean(flags[fl]));
-      const blockedByItem = se.unlessItem && hasItem(state, se.unlessItem);
-      if (!blockedByFlag && !blockedByItem && se.setsFlag) {
-        state.day.dayFlags[se.setsFlag] = true;
-        console.debug(`[ClockworkRail] Silent default '${se.setsFlag}' applied at ${formatClock(curMin)}`);
-      }
-    }
+    if (applyRailEffect(state.day, ev)) syncKnown(state.day);
 
     if (ev.bell) playBell = true;
     if (ev.toast) lastToast = ev.toast;
@@ -786,6 +785,12 @@ function openSleepBarrierRealizationModal(profile) {
 
 // ==================== HOTSPOTS & SLEEP (ZERO EARLY GIVEAWAY!) ====================
 function handleHotspot(hs) {
+  recordAction(state?.day);
+  runHotspot(hs);
+  recordAction(state?.day);
+}
+
+function runHotspot(hs) {
   dismissAllToasts({ force: true });
   audio.playSfx('tap');
   if (hs.action === 'sleep_prologue') {
@@ -1022,6 +1027,7 @@ function refreshHud() {
   }
 
   // Hide Monpazier time-test dock during Prologue so story clock pacing stays tight & clean
+  document.querySelector('.time-preview-group')?.classList.toggle('hidden', !DEBUG);
   if (timePreviewDock) {
     timePreviewDock.classList.toggle('hidden', state.act === 'prologue');
   }
@@ -1392,6 +1398,7 @@ function bindGlobalUi() {
     const existing = loadProfile(selectedSlotId);
     if (!existing.initialized) { openSetupModal(); return; }
     resetToPrologue(existing);
+    flushSaveNow(existing); // enterGameWithCurrentSlot() reads it straight back
     renderProfileSlots();
     enterGameWithCurrentSlot();
     showToast('🔄 Starting fresh Prologue from 09:30 AM!', 'good');
@@ -1440,7 +1447,8 @@ function bindGlobalUi() {
         closeModal('modal-map');
         const z = worldData.zones.find((item) => item.sceneId === sceneId);
         if (worldEngine && z) {
-          state.day.clockMinutes = Math.min(22 * 60 + 30, state.day.clockMinutes + (state.act === 'prologue' ? 10 : 2));
+          state.day.clockMinutes = Math.max(state.day.clockMinutes, Math.min(23 * 60 + 50, state.day.clockMinutes + (state.act === 'prologue' ? 10 : 2)));
+          evaluateWorldEvents({ silent: false });
           worldEngine.enterScene(sceneId, z.x, z.y, true);
           if (state.act === 'prologue' && sceneId === 'cafe') {
             createBookmark(state, 'Coffee Shop · Meeting Camille');
@@ -1647,6 +1655,25 @@ function bindGlobalUi() {
       if (dialogue.active) dialogue.close(false);
     }
   });
+}
+
+if (DEBUG) {
+  window.__contretemps = {
+    get state() { return state; },
+    get world() { return worldData; },
+    get scenes() { return scenesData; },
+    get engine() { return worldEngine; },
+    dialogue, cutscenes, resolveNpcScene, evaluateWorldEvents, handleHotspot, enterGameWithCurrentSlot,
+    isSmallTalk: isNpcInOptionalSmallTalkMode, getNpcScheduleInWorld,
+    newMonpazierGame(options = {}) {
+      const s = createDefaultSave(selectedSlotId, 'Alex', '', 'normal', options.gender, options.romance);
+      transitionPrologueToMonpazier(s);
+      flushSaveNow(s);
+      enterGameWithCurrentSlot();
+    },
+    rewind(id) { rewindToBookmark(state, id, worldData); evaluateWorldEvents({ silent: true }); worldEngine.enterScene(state.day.sceneId, state.day.heroX, state.day.heroY); },
+    jump(id) { const r = jumpForwardToBookmark(state, id, worldData); evaluateWorldEvents({ silent: true }); worldEngine.enterScene(r.sceneId, r.heroX, r.heroY); return r; }
+  };
 }
 
 boot().catch((err) => recordError(err.message || String(err), 'boot'));

@@ -8,6 +8,7 @@
 //  - Living A* strolling Thursday-market locals scaling naturally by time of day (morning rush -> sunset -> concert evening)
 
 import { getTimeBand, isWithinWindow } from './clock.js';
+import { getNpcDelay } from './history.js';
 
 function pointInPoly(x, y, poly) {
   let inside = false;
@@ -23,7 +24,7 @@ function pointInPoly(x, y, poly) {
 export function getNpcScheduleInWorld(npc, clockMinutes, state = null) {
   const list = npc.schedule || [];
   const flags = state?.day?.dayFlags || {};
-  const delay = state?.day?.npcDelays?.[npc.id] || 0;
+  const delay = getNpcDelay(state?.day, npc.id, clockMinutes);
   const effMinutes = clockMinutes - delay;
   for (const s of list) {
     if (!isWithinWindow(effMinutes, s.start, s.end)) continue;
@@ -609,7 +610,7 @@ export class PaintedMonpazierEngine {
   }
 
   // ==================== SCENE TRANSITIONS & SCHEDULES ====================
-  enterScene(targetSceneId, spawnX, spawnY, snapCamera = true) {
+  enterScene(targetSceneId, spawnX, spawnY, snapCamera = true, snapNpcs = true) {
     const next = this.worldData.scenes[targetSceneId];
     if (!next) return;
     this.cancelAutoWalk();
@@ -645,14 +646,28 @@ export class PaintedMonpazierEngine {
       st.day.heroY = Math.round(this.hero.y);
     }
 
-    this.syncSchedules(true);
+    this.syncSchedules(snapNpcs);
     this.initStrollersForCurrentScene();
     if (this.onSceneChanged) this.onSceneChanged(this.scene);
   }
 
+  // snapImmediately: put everyone on their marks (loading, rewinding, skipping ahead).
+  // Otherwise villagers walk, and any minutes the clock just jumped are played out at 5 s per game minute.
   syncSchedules(snapImmediately = false) {
+    const now = this.getState()?.day?.clockMinutes ?? 580;
+    const from = this.simMinutes ?? now;
+    const gap = now - from;
+    this.simMinutes = now;
+    if (snapImmediately || gap < 0 || gap > 20) { this.syncSchedulesAt(now, true); return; }
+    for (let m = from + 1; m <= now; m++) {
+      this.syncSchedulesAt(m, false);
+      for (let i = 0; i < 20; i++) this.updateNpcTransit(0.25);
+    }
+    this.syncSchedulesAt(now, false);
+  }
+
+  syncSchedulesAt(mins, snapImmediately) {
     const st = this.getState();
-    const mins = st?.day?.clockMinutes ?? 580;
     Object.values(this.worldData.npcs).forEach((npc) => {
       const rt = this.npcRuntime[npc.id];
       if (!rt) return;
@@ -1011,7 +1026,7 @@ export class PaintedMonpazierEngine {
         st.day.clockMinutes = Math.min(23 * 60 + 50, st.day.clockMinutes + p.travelMinutes);
         if (this.onWorldTimeChanged) this.onWorldTimeChanged();
       }
-      this.enterScene(p.targetScene, p.spawnX, p.spawnY, true);
+      this.enterScene(p.targetScene, p.spawnX, p.spawnY, true, false); // villagers keep walking while you change street
       if (p.bookmarkLabel && this.onPortalBookmark) {
         this.onPortalBookmark(p.bookmarkLabel);
       }
@@ -1158,7 +1173,8 @@ export class PaintedMonpazierEngine {
           this.liveClockAccum -= 5.0;
           if (st.day.clockMinutes < 23 * 60 + 50) {
             st.day.clockMinutes += 1;
-            this.syncSchedules(false);
+            this.simMinutes = st.day.clockMinutes; // these 5 s were already walked frame by frame
+            this.syncSchedulesAt(st.day.clockMinutes, false);
             if (this.onLiveClockTick) this.onLiveClockTick();
           }
         }
