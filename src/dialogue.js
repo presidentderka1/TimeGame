@@ -293,8 +293,8 @@ export class DialogueController {
     const p2 = document.getElementById('dlg-portrait-secondary');
     const mA = line.speaker === npcA.id ? (line.mood || 'neutral') : 'neutral';
     const mB = line.speaker === npcB.id ? (line.mood || 'neutral') : 'neutral';
-    renderPortrait(p1, npcA.id, mA, line.speaker === npcA.id);
-    renderPortrait(p2, npcB.id, mB, line.speaker === npcB.id);
+    renderPortrait(p1, npcA.portraitId || npcA.id, mA, line.speaker === npcA.id);
+    renderPortrait(p2, npcB.portraitId || npcB.id, mB, line.speaker === npcB.id);
     const p1Cap = document.getElementById('dlg-portrait-primary-caption');
     const p2Cap = document.getElementById('dlg-portrait-secondary-caption');
     if (p1Cap) p1Cap.textContent = `${npcA.name} · ${MOOD_LABELS_FR[mA] || mA}`;
@@ -394,7 +394,7 @@ export class DialogueController {
     const mood = st.day.npcMoods[npc.id] || 'warm';
     const p1 = document.getElementById('dlg-portrait-primary');
     p1?.classList.remove('dimmed');
-    renderPortrait(p1, npc.id, mood, true);
+    renderPortrait(p1, npc.portraitId || npc.id, mood, true);
     const p1Cap = document.getElementById('dlg-portrait-primary-caption');
     if (p1Cap) p1Cap.textContent = `${npc.name} · Pratique libre`;
     this.renderSpeakerHeader(npc, mood, 'fr-FR');
@@ -576,7 +576,7 @@ export class DialogueController {
 
     const p1 = document.getElementById('dlg-portrait-primary');
     p1?.classList.remove('dimmed');
-    renderPortrait(p1, npc.id, mood, true);
+    renderPortrait(p1, npc.portraitId || npc.id, mood, true);
     const p1Cap = document.getElementById('dlg-portrait-primary-caption');
     if (p1Cap) p1Cap.textContent = `${npc.name} · ${MOOD_LABELS_FR[mood] || mood}`;
     const lineLang = node.lang || npc.lang || 'fr-FR';
@@ -797,6 +797,7 @@ export class DialogueController {
   // Everything a choice does to the world. Used by clicked, typed and spoken answers alike.
   applyChoiceEffects(choice) {
     const st = this.getState();
+    choice.run?.(); // living-village conversations
     if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
     if (typeof choice.sceneScoreDelta === 'number') this.sceneScore += choice.sceneScoreDelta;
     if (choice.launchConcert) this.pendingLaunchConcert = true;

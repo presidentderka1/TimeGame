@@ -1,0 +1,284 @@
+// What people say when you walk up to them. ⚠️ SPOILERS.
+// talk(v, k, npcId) -> { open, mood, g, topics: [{ id, say, reply, cost, learn, fx, mood, g, why, tier }] }
+import { encoreOk, invited } from './thursday.js';
+
+const h = (hh, mm = 0) => hh * 60 + mm;
+const time = (t) => { const m = Math.floor(t % 60); return `${Math.floor(t / 60)}h${m ? String(m).padStart(2, '0') : ''}`; };
+const holds = (v, k) => k.has('capo_bench') || k.has('capo_sabine') || k.has('capo_lost') || k.has('song');
+
+const people = {
+  elodie: (v, k) => {
+    if (v.npcs.elodie.scene === 'soiree_maison') return bench(v, k);
+    if (v.f.concert) return evening(v, k);
+    if (!v.f.met) return {
+      mood: 'amused', open: "Oh, pardon ! J'ai failli renverser votre café. Je regardais les cèpes… Vous n'êtes pas d'ici, vous ?",
+      g: [["j'ai failli renverser", 'I almost knocked over', 'faillir + infinitive = almost do something']],
+      topics: [
+        { id: 'met_elodie', tier: 'best', say: "Il n'y a pas de mal ! Je viens d'arriver. C'est toujours aussi beau, ici ?", mood: 'warm', why: "« Il n'y a pas de mal » is the natural, gracious way to wave off an apology.",
+          reply: "Le jeudi, oui ! Moi, c'est {E}. Je restaure un vieux cadre à l'atelier, rue Notre-Dame. D'ailleurs, il faut que j'y retourne… À ce soir, peut-être ? Il y a un concert à l'église.", g: [["d'ailleurs", 'speaking of which'], ["il faut que j'y retourne", 'I have to get back there', 'il faut que + subjonctif']], cost: 3, cutscene: 'smitten', end: true },
+        { id: 'met_elodie', tier: 'good', say: "Ce n'est rien. Je suis en vacances.", mood: 'warm', why: 'Friendly and clear. A question back would keep the conversation going.',
+          reply: "Vous avez bien choisi votre jour : c'est le marché ! Moi, c'est {E}. Je travaille à l'atelier, rue Notre-Dame. À ce soir, peut-être, au concert ?", cost: 3, cutscene: 'smitten', end: true },
+        { id: 'rude_elodie', tier: 'bad', say: "Faites attention, quand même !", mood: 'guarded', why: '« Quand même » adds reproach here: it sounds like a scolding.',
+          reply: "… Oui. Pardon. Bonne journée.", g: [['quand même', 'really! / all the same', 'Adds reproach or insistence']], cost: 2, cutscene: 'smitten', end: true }
+      ]
+    };
+    return {
+      mood: v.f.froid ? 'guarded' : 'warm',
+      open: v.t < h(11) ? "Encore vous ! Vous me suivez, ou c'est le village qui est petit ?" : "Ah, c'est vous ! Je n'ai que cinq minutes, l'atelier m'attend.",
+      g: [["je n'ai que cinq minutes", 'I only have five minutes', 'ne… que = only']],
+      topics: [
+        parcelFor(v),
+        { id: 'el_cadre', say: "Il est comment, ce cadre ?", reply: "Doré, abîmé, magnifique. Il part à Bordeaux pour une exposition. J'y pense même la nuit.", learn: 'worry', cost: 2 },
+        k.has('char') && { id: 'el_char', say: "On m'a parlé de René Char, à la librairie. Vous le lisez ?", tier: 'best', mood: 'amused', reply: "Depuis le lycée ! C'est court, c'est difficile, et on y revient toujours. Un peu comme ce village.", g: [['on y revient toujours', 'you always come back to it']], cost: 3 },
+        k.has('parcel_wait') && v.items.colis !== 'elodie' && v.items.colis !== 'player' && { id: 'el_trop', tier: 'bad', say: "Ne vous inquiétez pas pour votre colis, il va arriver.", mood: 'surprised', why: "You know something nobody told you today. People notice.", reply: "… Comment vous savez que j'attends un colis ?", fx: 'cold', cost: 2, if: !v.enc.e_marche }
+      ]
+    };
+  },
+
+  talia: (v, k) => {
+    if (v.npcs.talia.scene === 'soiree_maison') return { mood: 'warm', open: "Tu as vu cette lumière ? Une soirée comme ça, ça ne se rate pas.", topics: [{ id: 'ta_banc', say: "{E} n'est pas avec toi ?", reply: "Sur le banc, dehors, près des bougies. Vas-y, je ne dis rien !", cost: 1 }] };
+    if (v.f.concert) return {
+      mood: 'warm', open: v.f.encore ? "Cette chanson, à la fin… J'en ai oublié de prendre des photos !" : "Joli concert. Un peu court, non ?",
+      topics: [
+        v.f.party_on && { id: 'ta_party', tier: 'best', say: "Vous faites quelque chose, maintenant ?", reply: "On va prendre un verre, à quelques-uns. Viens ! C'est la porte en bois, rue de la Justice.", fx: 'talia_ami', cost: 1 },
+        k.has('left_early') && !v.f.party_on && { id: 'ta_elodie', say: "{E} est déjà <partie|parti> ?", reply: "<Elle|Il> voulait dormir. Son colis n'est jamais arrivé, tu sais ?", learn: 'left_early', cost: 1 }
+      ]
+    };
+    const photos = v.npcs.talia.scene === 'cafe_cornieres' && v.t > h(16, 40);
+    return {
+      mood: 'amused',
+      open: photos ? "Ah, tu tombes bien ! Je trie mes photos de la journée. Tu veux voir ?" : v.t < h(11) ? "Bouge pas ! … Voilà. Une photo de plus. Moi, c'est Talia. J'accompagne {E} cette semaine." : "Re-salut ! Alors, il te plaît, ce village ?",
+      g: photos ? [['tu tombes bien', 'perfect timing!']] : [['bouge pas', "don't move", 'The « ne » disappears in spoken French']],
+      topics: [
+        photos && { id: 'ta_photo1', say: "Fais voir celles de ce matin !", reply: "Tiens : Lucas au café, vers onze heures dix. Il me racontait sa soirée. Regarde la tête de Marc, juste derrière !", learn: 'leak', g: [['la tête de Marc', "the look on Marc's face"]], cost: 3 },
+        photos && { id: 'ta_photo2', say: "Et celle-là, devant l'église ?", reply: v.f.van_help ? "Le matériel du concert. Il y a un tout petit colis sur la grande caisse, c'est drôle. Il n'a rien à faire là." : "Henri, tout seul avec ses caisses, le pauvre. Et sur la caisse, un tout petit colis. Il n'a rien à faire là, lui.", learn: 'parcel_church', g: [["il n'a rien à faire là", 'it has no business being there']], cost: 3 },
+        { id: 'ta_village', tier: 'best', say: "Je préfère les gens aux monuments. Tout le monde a quelque chose à raconter.", reply: "Exactement ! C'est pour ça que je photographie des mains, des regards… Toi, je t'aime bien.", fx: 'talia_ami', g: [['des regards', 'looks / glances']], cost: 4, why: 'Talking about people, not postcards, is how you win Talia over.' },
+        { id: 'ta_el', say: "Tu connais {E} depuis longtemps ?", reply: "Depuis la fac. <Elle|Il> travaille trop et <elle|il> dit toujours que tout va bien. Quand <elle|il> dit « ça va, ça va » deux fois, c'est que ça ne va pas.", g: [['depuis la fac', 'since university']], cost: 3 },
+        k.has('parcel_found') && v.items.colis === 'player' && { id: 'ta_colis', say: "J'ai un colis pour {E}. Je le lui donne où ?", reply: "Son colis ?! Mais <elle|il> l'attend depuis mardi ! File à l'atelier, rue Notre-Dame, et frappe fort : <elle|il> écoute la radio.", g: [['frappe fort', 'knock hard']], cost: 1 }
+      ]
+    };
+  },
+
+  julien: (v, k) => {
+    if (v.npcs.julien.scene === 'soiree_maison') return { mood: 'warm', open: "Assieds-toi ! Je joue jusqu'à ce que la grand-mère descende.", topics: [] };
+    if (v.f.concert) return {
+      mood: v.f.encore ? 'warm' : 'guarded', open: v.f.encore ? "Tu as entendu ? Je l'ai jouée ! Sans trembler ! Enfin… presque." : "Merci d'être {venu|venue}. Ce n'était pas… Enfin bon. Il manquait la fin.",
+      topics: [v.f.party_on && { id: 'ju_party', tier: 'best', say: "C'était magnifique. Ça se fête, non ?", reply: v.f.julien_ami ? "Et comment ! Sans toi, pas de rappel. Viens : la porte en bois, tout au fond de la rue de la Justice." : "On est quelques-uns… Oh, et puis viens ! Rue de la Justice, la porte en bois.", fx: 'claire_ami', g: [['ça se fête', 'that calls for a celebration'], ['et comment', 'you bet!']], cost: 1 }]
+    };
+    const has = v.items.capo === 'julien';
+    return {
+      mood: has || !v.f.capo_dropped ? 'warm' : 'surprised',
+      open: !v.f.capo_dropped ? "Salut ! Excuse-moi, je suis un peu dans la lune : je joue ce soir, à l'église." : has ? "Ça va mieux ! J'ai retrouvé toutes mes affaires, et tout mon courage." : "Je suis dans une galère… J'ai perdu mon capodastre !",
+      g: [['dans la lune', 'daydreaming (on the moon)'], ['une galère', 'a mess / a nightmare', 'Very common slang for trouble']],
+      topics: [
+        v.items.capo === 'player' && { id: 'give_capo', tier: 'best', say: "Ce ne serait pas à toi, par hasard ?", reply: v.t < h(18) ? "Mon capodastre ! Et la partition ! Mais où… ? Peu importe. Tu viens de sauver ma soirée. Je te revaudrai ça !" : "Mon capodastre ! Juste à temps. Merci, merci, merci !", fx: 'give_capo', g: [['je te revaudrai ça', "I'll make it up to you / I owe you one"]], cost: 3 },
+        !has && v.f.capo_dropped && k.has('capo_bench') && { id: 'tell_julien_bench', say: "Tu as regardé sur le banc, dans le Carreyrou ?", reply: "Le banc ! Mais oui, je me suis assis là pour téléphoner ! J'y cours !", fx: 'tell_julien_bench', g: [["j'y cours", "I'm running there now"]], cost: 1, end: true },
+        !has && v.f.capo_dropped && k.has('capo_sabine') && { id: 'tell_julien_sabine', say: "Va voir Sabine, à la librairie. On lui a déposé quelque chose.", reply: "Une pince en laiton ? Tu es sûr ? J'y vais tout de suite !", fx: 'tell_julien_sabine', g: [['déposé', 'dropped off']], cost: 1, end: true },
+        v.f.julien_bench && !v.f.capo_dropped && k.has('capo_bench') && v.npcs.julien.scene === 'carreyrou' && { id: 'ju_range', say: "N'oublie rien sur ce banc, hein !", reply: "Moi, oublier quelque chose ? Jamais… Bon. D'accord. Je range tout de suite.", fx: 'ju_range', cost: 2 },
+        { id: 'ju_concert', say: "Tu joues quoi, ce soir ?", reply: "Un peu de tout. Et à la fin, si tout va bien, une surprise pour une amie." , cost: 3, if: !k.has('song') },
+        k.has('song') && { id: 'ju_song', say: "Cette chanson, pour {E}… elle parle de quoi ?", reply: "D'un départ. {E} dit que c'est la seule chanson triste qui <la|le> met de bonne humeur. Attends… qui t'en a parlé ?", g: [['de bonne humeur', 'in a good mood']], cost: 3 },
+        k.has('lonely') && !v.f.marc_friend && { id: 'ju_marc', say: "Et Marc ? Vous l'invitez, des fois ?", reply: "Marc ? Il est gentil, mais… C'est chez Claire, c'est à elle de décider. Parle-lui.", g: [["c'est à elle de décider", "it's up to her"]], cost: 2 }
+      ]
+    };
+  },
+
+  lucas: (v, k) => {
+    if (v.npcs.lucas.scene === 'soiree_maison') return { mood: 'warm', open: "Un verre de Pécharmant ? C'est le vin d'ici.", topics: [] };
+    if (v.f.concert) return { mood: 'neutral', open: v.f.party_on ? "Ah, tu es là ! Tu aides à porter les bouteilles ?" : "Bof. On avait prévu quelque chose, mais ça ne se fera pas.", topics: [v.f.party_on && { id: 'lu_party', say: "Avec plaisir. On va où ?", reply: "Chez Claire, rue de la Justice. Doucement avec la porte, elle grince.", fx: 'claire_ami', g: [['elle grince', 'it creaks']], cost: 1 }] };
+    return {
+      mood: 'warm', open: v.t < h(12) ? "Bonjour ! Qu'est-ce que je te sers ?" : "Installe-toi où tu veux, j'arrive !",
+      g: [["qu'est-ce que je te sers", 'what can I get you?']],
+      topics: [
+        k.has('leak') && !v.enc.e_fuite && { id: 'warn_lucas', tier: 'best', say: "Un conseil : ce soir… n'en parle pas trop fort. Marc a l'oreille fine.", reply: "Ah ! Merci. C'est vrai qu'il entend tout, celui-là. Motus et bouche cousue !", fx: 'warn_lucas', g: [["a l'oreille fine", 'has sharp ears'], ['motus et bouche cousue', 'my lips are sealed', 'Literally: mum, and mouth sewn shut']], cost: 2 },
+        { id: 'lu_cafe', say: "Un café, s'il te plaît. Il se passe des choses, ici, le jeudi ?", reply: "Le marché le matin, le concert le soir, et Marc toute la journée. Assieds-toi : ici, il suffit d'écouter.", g: [["il suffit d'écouter", 'you only have to listen']], cost: 5 },
+        k.has('capo_lost') && v.items.capo !== 'julien' && { id: 'lu_capo', say: "Julien a retrouvé son capodastre ?", reply: "Pas encore. Les objets trouvés, ici, c'est Sabine. Tout finit chez elle.", g: [['les objets trouvés', 'lost property']], cost: 2 }
+      ]
+    };
+  },
+
+  claire: (v, k) => {
+    if (v.npcs.claire.scene === 'soiree_maison') return { mood: 'warm', open: "Bienvenue ! Parle doucement : ma grand-mère dort juste au-dessus.", topics: [] };
+    if (v.f.concert) return {
+      mood: v.f.party_on ? 'warm' : 'annoyed', open: v.f.party_on ? "Quelle soirée ! Et ce n'est pas fini." : "Ne m'en parle pas. J'avais tout préparé.",
+      topics: [v.f.party_on && { id: 'cl_party', say: "Ah bon ? Qu'est-ce qu'il reste ?", reply: v.f.claire_ami || v.f.julien_ami ? "Un verre, chez ma grand-mère. Viens avec nous : la porte en bois, rue de la Justice !" : "Un verre entre amis… Allez, une personne de plus ! La porte en bois, rue de la Justice.", fx: 'claire_ami', cost: 1 }]
+    };
+    return {
+      mood: 'warm', open: v.npcs.claire.scene === 'place_cornieres' ? "Bonjour ! Une tourte de seigle ? Elle sort du four !" : v.npcs.claire.scene === 'rue_saint_jacques' ? "Entre, entre ! Attention à la farine." : "Je souffle cinq minutes. Le marché, c'est du sport !",
+      g: [['elle sort du four', 'fresh out of the oven'], ["c'est du sport", "it's hard work!"]],
+      topics: [
+        { id: 'claire_ami', tier: 'best', say: "Elle sent tellement bon que je l'ai suivie jusqu'ici.", reply: "Oh, toi, tu sais parler aux boulangères ! Tiens, goûte-moi ça. C'est la recette de ma grand-mère.", fx: 'claire_ami', g: [['goûte-moi ça', 'try this!', 'The « moi » is just for warmth']], cost: 4 },
+        k.has('lonely') && !v.f.claire_convaincue && v.t < h(16, 46) && { id: 'claire_marc', tier: 'best', say: "Et si vous invitiez Marc ? Je crois qu'il se sent seul.", mood: 'surprised', reply: "Marc ? … Il t'a dit ça ? C'est vrai que je lui ai menti, et que je m'en veux. Bon. J'irai lui parler au café, vers cinq heures moins le quart. Mais il vient seul !", fx: 'claire_marc', g: [['et si vous invitiez', 'how about inviting…', 'si + imparfait = a suggestion'], ["je m'en veux", 'I feel bad about it']], cost: 4, why: '« Et si… » + imparfait is the softest way to suggest something in French.' },
+        k.has('party_rule') && { id: 'cl_regle', tier: 'bad', say: "Alors, cette soirée chez ta grand-mère ?", mood: 'guarded', reply: "… Qui t'a parlé de ça ? C'est censé être privé.", g: [["c'est censé être", "it's supposed to be"]], cost: 2, why: 'You are showing a card you should not have.' },
+        k.has('goat') && { id: 'cl_benoit', say: "Benoît te donne souvent son fromage ?", reply: "Tous les jeudis ! Il ne l'aime même pas. Moi, je crois que ce n'est pas le fromage qui l'intéresse…", learn: 'goat', cost: 3 }
+      ]
+    };
+  },
+
+  henri: (v, k) => {
+    if (v.f.concert) return { mood: 'warm', open: v.f.encore ? "Vous avez entendu ce silence, avant les applaudissements ? C'est pour ça que je fais ce métier." : "On a fait ce qu'on a pu. La prochaine fois, je demanderai de l'aide.", topics: [] };
+    const gate = v.npcs.henri.scene === 'porte_notre_dame'; const van = v.f.van_here;
+    return {
+      mood: v.f.henri_dos ? 'annoyed' : gate && van && !v.f.van_help ? 'surprised' : 'warm',
+      open: v.f.henri_dos ? "Pardon si je ne me lève pas. Mon dos… J'ai tout porté seul." : gate ? (van ? "Regardez-moi ça : deux énormes caisses, les câbles, et personne !" : "J'attends un fourgon. Onze heures et quart, normalement.") : v.f.van_help ? "Tout est branché, et on est même en avance. Un miracle !" : "Bonjour ! Vous venez au concert ce soir ? Dix-neuf heures trente, entrée libre.",
+      g: [['entrée libre', 'free admission'], ['regardez-moi ça', 'just look at that!']],
+      topics: [
+        gate && van && !v.f.van_help && { id: 'help_henri', tier: 'best', say: "Je prends la grande caisse. On y va ?", reply: "Vous êtes un ange ! Attention à la marche… Et mettez ce petit colis dessus, on verra après à qui il est.", fx: 'help_henri', learn: 'parcel_church', g: [['attention à la marche', 'mind the step'], ['à qui il est', 'whose it is']], cost: 14, end: true, move: ['eglise_interieur', 690, 560] },
+        (v.items.colis === 'porte' ? gate : v.items.colis === 'eglise') && { id: 'henri_parcel', say: "Ce petit colis, il est à qui ?", reply: "Aucune idée. Il était dans le fourgon. Attendez, l'étiquette… « {E}, atelier, rue Notre-Dame ». Vous pourriez le déposer ?", fx: 'henri_parcel', learn: 'parcel_found', g: [["l'étiquette", 'the label']], cost: 2, if2: true },
+        gate && !v.f.van_help && k.has('promise') && { id: 'he_benoit', say: "Benoît ne devait pas vous aider ?", reply: "Si ! Il a promis. Il doit être encore sous la Halle, à parler cuisine…", learn: 'promise', g: [['ne devait pas', "wasn't he supposed to…"]], cost: 1 },
+        { id: 'he_prog', say: "C'est quoi, le programme ?", reply: "Guitare, violoncelle et voix. Et peut-être un rappel, si Julien ose ! Il faut que tout soit prêt pour les essais de quatorze heures trente.", g: [['si Julien ose', 'if Julien dares']], cost: 3 }
+      ]
+    };
+  },
+
+  benoit: (v, k) => {
+    if (v.f.concert) return v.f.couple ? { mood: 'warm', open: "Trois ans que je mange… enfin, que je donne du Cabécou. Trois ans ! Quel idiot.", topics: [] } : { mood: 'guarded', open: "Beau concert. … Nadia était assise devant. Je n'ai pas osé.", learn: 'benoit_nadia', topics: [] };
+    return {
+      mood: 'warm', open: v.npcs.benoit.scene === 'rue_saint_jacques' ? "Chut… Je réfléchis. C'est compliqué, d'acheter un fromage." : "Regardez-moi ces cèpes ! Ramassés ce matin, à six heures, dans la rosée.",
+      g: [['dans la rosée', 'in the morning dew'], ['ramassés', 'picked / gathered']],
+      topics: [
+        k.has('promise') && v.enc.e_promesse && !v.f.benoit_remind && v.t < h(11, 12) && v.npcs.benoit.scene === 'place_cornieres' && { id: 'remind_benoit', tier: 'best', say: "Vous n'avez pas oublié Henri ? Onze heures et quart, Porte Notre-Dame.", mood: 'surprised', reply: "Ah mais non, pas du tout ! … Si. Complètement. Merci ! Je ne parle plus à personne jusqu'à onze heures.", fx: 'remind_benoit', cost: 2 },
+        { id: 'be_cepes', say: "Vous les trouvez où ?", reply: "Haha ! On ne demande jamais ça. Ni à un chercheur de cèpes, ni à un homme amoureux.", g: [['ni… ni…', 'neither… nor…']], cost: 4 },
+        k.has('goat') && !v.f.nadia_sait && { id: 'be_chevre', say: "Entre nous… vous aimez vraiment le chèvre ?", mood: 'surprised', reply: "… Parlez moins fort ! Nadia pourrait vous entendre.", g: [['entre nous', 'between you and me']], cost: 2 },
+        k.has('goat') && k.has('benoit_nadia') && !v.f.nadia_sait && v.t < h(11, 44) && { id: 'be_courage', say: "Et si vous lui disiez la vérité, à Nadia ?", reply: "Moi ? Jamais de la vie. Je perdrais tous mes mots. Si elle me posait la question, à la rigueur…", g: [['jamais de la vie', 'not in a million years'], ['à la rigueur', 'at a push']], cost: 3 }
+      ]
+    };
+  },
+
+  nadia: (v, k) => {
+    if (v.npcs.nadia.scene === 'soiree_maison') return { mood: 'amused', open: "Goûtez. C'est le dernier Cabécou, et Benoît n'en veut pas !", topics: [] };
+    if (v.f.concert) return { mood: 'warm', open: v.f.couple ? "Il m'a attendue devant l'église. Avec des cèpes. Dans un bouquet !" : "J'aime ce moment, quand tout le monde traîne encore un peu.", g: v.f.couple ? [] : [['traîne', 'hangs around']], topics: [] };
+    const shop = v.npcs.nadia.scene === 'rue_saint_jacques';
+    return {
+      mood: 'warm', open: shop ? "Bonjour ! Je vous fais goûter quelque chose ?" : "Je ferme la boutique, mais pas la bouche ! Asseyez-vous.",
+      g: [['je vous fais goûter', 'shall I let you taste…?', 'faire + infinitive']],
+      topics: [
+        k.has('goat') && v.t < h(11, 44) && !v.f.nadia_sait && { id: 'tell_nadia', tier: 'best', say: "Vous savez que Benoît déteste le chèvre ?", mood: 'surprised', reply: "Benoît ? Impossible. Il m'en achète tous les… jeudis. Oh. … Oh ! Mais alors, pourquoi il vient ?", fx: 'tell_nadia', cost: 3 },
+        { id: 'na_gout', say: "Volontiers ! C'est quoi, la spécialité ?", reply: "Le Cabécou. Petit, rond, et plus fort qu'il n'en a l'air. Comme moi.", g: [["plus fort qu'il n'en a l'air", 'stronger than it looks']], cost: 4 },
+        k.has('benoit_nadia') && { id: 'na_benoit', say: "Vous avez des habitués ?", reply: "Benoît, tous les jeudis, à onze heures quarante-cinq. Il rougit, il bafouille, il paie et il s'en va.", learn: 'benoit_nadia', g: [['il bafouille', 'he stammers'], ['des habitués', 'regulars']], cost: 3 }
+      ]
+    };
+  },
+
+  mathilde: (v, k) => {
+    if (v.f.concert) return { mood: 'amused', open: v.f.couple ? "Vous avez vu Benoît et Nadia ? J'ai failli applaudir plus fort que pour Julien." : "Dans ce village, tout le monde attend que l'autre parle le premier.", topics: [] };
+    return {
+      mood: 'warm', open: "Bonjour ! Vous avez l'air de quelqu'un qui cherche quelque chose.",
+      g: [["vous avez l'air de", 'you look like']],
+      topics: [
+        v.items.capo === 'mathilde' && { id: 'ma_capo', tier: 'best', say: "Cette pince en métal… je sais à qui elle est !", reply: "Ah oui ? Eh bien, prenez-la, et la partition avec. Ça m'évite un détour.", fx: 'sabine_gives', learn: 'capo_bench', g: [["ça m'évite un détour", 'saves me a detour']], cost: 2, if: holds(v, k) },
+        { id: 'ma_recette', say: "Vous avez une bonne recette pour les cèpes ?", reply: "Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Ensuite, une poêle en fonte. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?", learn: 'recipe', cost: 17 },
+        k.has('benoit_nadia') && { id: 'ma_benoit', say: "Benoît et Nadia… il y a quelque chose, non ?", reply: "Depuis trois ans ! Lui n'ose pas le dire, et elle ne le voit pas. Il suffirait qu'on lui pose la bonne question.", learn: 'benoit_nadia', g: [['il suffirait que', 'all it would take is…', 'il suffirait que + subjonctif']], cost: 3 },
+        { id: 'ma_banc', say: "Vous vous promenez souvent par ici ?", reply: "Tous les jours, et je regarde partout. On ne sait jamais ce que les gens oublient derrière eux.", cost: 3 }
+      ]
+    };
+  },
+
+  sabine: (v, k) => {
+    if (v.npcs.sabine.scene === 'soiree_maison') return { mood: 'warm', open: "Certains soirs sont comme des poèmes courts : on ne comprend pas tout, et c'est parfait.", topics: [] };
+    if (v.f.concert) return { mood: 'warm', open: "Une belle journée ne se raconte pas. Elle se relit.", topics: [] };
+    return {
+      mood: 'warm', open: v.npcs.sabine.scene === 'rue_notre_dame' ? "Bonjour. Cherchez-vous un livre, ou est-ce un livre qui vous cherche ?" : "Je lis en mangeant. Mauvaise habitude. Asseyez-vous.",
+      topics: [
+        v.items.capo === 'sabine' && v.npcs.sabine.scene === 'rue_notre_dame' && { id: 'sabine_gives', tier: 'best', say: "On ne vous a pas apporté une petite pince en laiton ? C'est à Julien.", reply: "Si, justement ! Et une partition. J'allais mettre une annonce. Vous la lui rendez ?", fx: 'sabine_gives', learn: 'capo_sabine', g: [['justement', 'as it happens!'], ['une annonce', 'a notice']], cost: 2, if: holds(v, k) },
+        { id: 'sa_livre', say: "Que me conseillez-vous, pour ce soir ?", reply: "René Char. J'en ai justement mis un de côté pour {E}, qui passe toujours vers midi vingt-cinq.", learn: 'char', g: [['vers midi vingt-cinq', 'around 12:25']], cost: 3 },
+        k.has('worry') && { id: 'sa_worry', say: "{E} est <inquiète|inquiet> pour son cadre, non ?", reply: "Oui. Ne lui dites pas que tout ira bien. Demandez-lui plutôt ce qu'<elle|il> voit quand <elle|il> le regarde.", learn: 'worry', g: [['plutôt', 'instead / rather']], cost: 3 }
+      ]
+    };
+  },
+
+  marc: (v, k) => {
+    if (v.npcs.marc.scene === 'soiree_maison') return { mood: 'warm', open: "(tout bas) Tu as vu ? Je chuchote ! Ils m'ont invité, tu te rends compte ?", g: [['tu te rends compte', 'can you believe it?']], topics: [] };
+    if (v.f.concert) return { mood: 'neutral', open: v.f.leak && !v.f.marc_friend ? "J'ai encore parlé trop fort, hein ? … Je voulais juste venir." : "Alors, ce concert ? On m'a dit que c'était bien.", learn: v.f.leak && !v.f.marc_friend ? 'lonely' : null, topics: [] };
+    const bench = v.npcs.marc.scene === 'rue_justice';
+    return {
+      mood: bench ? 'guarded' : 'amused', open: bench ? "Ah, salut. Je… je prends le soleil. Tout va bien." : "Ah ! Une nouvelle tête ! Marc, enchanté. Je sais tout sur tout le monde, ici.",
+      g: [['une nouvelle tête', 'a new face']],
+      topics: [
+        k.has('rugby') && { id: 'rugby', tier: 'best', say: "Il paraît que tu y étais, en 98, contre Beaumont ?", mood: 'surprised', reply: "QUI T'A DIT ÇA ?! Assieds-toi. Non, reste debout, je vais te montrer. Donc, il pleuvait… (Un long, très long moment plus tard.) … et la balle touche le poteau ! Tu te rends compte ?", fx: 'rugby', g: [['il paraît que', 'I hear that / apparently'], ['le poteau', 'the post']], cost: 30 },
+        { id: 'ma_ragots', say: "Alors, quoi de neuf au village ?", reply: "Rien ! Et quand il n'y a « rien de spécial » un jeudi de concert, c'est qu'on me cache quelque chose.", g: [["on me cache quelque chose", 'people are hiding something from me']], cost: 4 },
+        k.has('lonely') && !v.f.marc_friend && { id: 'marc_sorry', say: "Tu fais quelque chose, ce soir ?", mood: 'guarded', reply: "Moi ? Oh… sûrement un match, au café. J'ai l'habitude. Pourquoi, tu as entendu quelque chose ?", fx: 'marc_sorry', learn: 'lonely', g: [["j'ai l'habitude", "I'm used to it"]], cost: 3 }
+      ]
+    };
+  }
+};
+
+const parcelFor = (v) => v.items.colis === 'player' && {
+  id: 'parcel_elodie', tier: 'best', say: "Je crois que ceci est à vous. Il s'était perdu en chemin.", mood: 'surprised',
+  reply: v.t < h(17) ? "Mes feuilles d'or ! Mais… où l'avez-vous trouvé ? Non, ne dites rien. Je vais pouvoir finir aujourd'hui ! Merci. Vraiment. Vous serez au concert, ce soir ?" : "Mes feuilles d'or… Merci. Il est trop tard pour aujourd'hui, mais vous me sauvez la semaine.",
+  fx: 'parcel_elodie', g: [["il s'était perdu", 'it had got lost', 'plus-que-parfait: the past before the past']], cost: 4, end: true
+};
+
+const evening = (v, k) => v.items.colis === 'elodie' && v.f.parcel_at < h(17) ? {
+  mood: 'warm', open: v.f.encore ? "Vous avez vu ? Il l'a jouée ! Trois ans… Et mon cadre est fini. Je ne sais pas quoi faire de toute cette joie." : "Mon cadre est fini ! Grâce à vous. Il ne manquait que la chanson de Julien.",
+  g: [['grâce à vous', 'thanks to you']],
+  topics: [
+    v.f.party_on && { id: 'el_viens', tier: 'best', say: "On pourrait la fêter, cette joie.", reply: "Justement ! On va chez Claire, rue de la Justice. La porte en bois. Venez… Viens. On se tutoie, non ?", fx: 'elodie_ami', g: [['on se tutoie', "let's use « tu »", 'A small but important moment in any French friendship']], cost: 1, why: 'Moving from « vous » to « tu » is a real step in French.' },
+    !v.f.party_on && { id: 'el_dommage', say: "Vous restez encore un peu ?", reply: "J'aimerais bien, mais tout le monde rentre. Il y a des soirs comme ça, où il manque une petite chose.", g: [["j'aimerais bien", "I'd like to"]], cost: 2 }
+  ]
+} : {
+  mood: 'guarded', open: "Excusez-moi, je rentre. J'ai un coup de fil à passer demain, à la première heure.",
+  g: [['un coup de fil à passer', 'a phone call to make']],
+  topics: [{ id: 'el_reste', say: "Déjà ? La nuit est si belle.", reply: "Je sais. Mais sans mon colis, je ne pense qu'à ça. Une autre fois ?", learn: 'left_early', g: [['je ne pense qu’à ça', "it's all I can think about"]], cost: 1 }]
+};
+
+// The conversation the whole day was for. A small tree: each answer opens the next question.
+function bench(v, k) {
+  const said = (id) => v.log.some((a) => a.a === 'topic' && a.id === id);
+  if (v.f.date) return { mood: 'warm', open: "Neuf heures. Sous les arcades. Ne sois pas en retard… Bonne nuit, {PLAYER}.", topics: [] };
+  if (v.f.froid_soir >= 2 || (said('b3_no'))) return { mood: 'guarded', open: "Je suis un peu <fatiguée|fatigué>, tu sais. C'était une belle soirée. Bonne nuit.", topics: [] };
+  const step = ['b1', 'b2', 'b3'].findIndex((s) => !v.log.some((a) => a.a === 'topic' && a.id?.startsWith(s + '_')));
+  const q = [
+    { mood: 'warm', open: "On est bien, ici. … Tu sais, j'ai passé la semaine à avoir peur d'un morceau de bois. Un cadre de deux cent cinquante ans. C'est idiot, non ?", g: [['avoir peur de', 'to be afraid of']], topics: [
+      { id: 'b1_voir', tier: 'best', say: "Qu'est-ce que tu vois, quand tu le regardes ?", mood: 'surprised', reply: "… Personne ne me demande jamais ça. Je vois la main de celui qui l'a sculpté. Il a raté une feuille, en bas à gauche. Je l'ai laissée comme ça. C'est la plus belle.", g: [['il a raté', 'he messed up / missed']], why: 'A question about what someone sees beats any reassurance.', then: true },
+      { id: 'b1_peur', tier: 'good', say: "Avoir peur, c'est que ça compte pour toi.", reply: "Oui. C'est exactement ça. Ça compte. Je l'avais oublié, à force d'avoir peur.", g: [['à force de', 'by dint of / from so much…']], then: true },
+      { id: 'b1_non', tier: 'bad', say: "Mais non ! Je suis {sûr|sûre} que tu es très <douée|doué>.", mood: 'guarded', reply: "… Merci. C'est gentil. (Elle regarde ailleurs.)".replace('Elle', '<Elle|Il>'), fx: 'cold', why: 'Kind, but it closes the door: reassurance answers a question nobody asked.', then: true }
+    ] },
+    { mood: 'amused', open: "Et toi ? C'est drôle… Depuis ce matin, tu es toujours au bon endroit, au bon moment. Comment tu fais ?", g: [['au bon endroit, au bon moment', 'in the right place at the right time']], topics: [
+      { id: 'b2_ecoute', tier: 'best', say: "J'écoute. Ici, les gens racontent tout, si on prend le temps.", mood: 'warm', reply: "C'est rare, tu sais. Les gens qui prennent le temps.", then: true },
+      { id: 'b2_chance', tier: 'good', say: "J'ai de la chance, aujourd'hui. C'est tout.", reply: "Hmm. Moi, je ne crois pas trop à la chance. Mais d'accord.", then: true },
+      { id: 'b2_sais', tier: 'bad', say: "Je savais déjà tout ce qui allait se passer.", mood: 'skeptical', reply: "… Ha. Très drôle. (Un silence.) C'était une blague, hein ?", fx: 'cold', why: 'True. And a very bad idea.', then: true }
+    ] },
+    { mood: 'warm', open: "Il est tard… Les bougies vont s'éteindre. Tu repars quand ?", g: [["s'éteindre", 'to go out (a flame)']], topics: [
+      { id: 'b3_cafe', tier: 'best', say: "Pas demain. Demain, j'aimerais prendre un café avec toi.", fx: 'date', mood: 'warm', cutscene: 'finale', reply: "Neuf heures, sous les arcades ? … Et c'est moi qui invite. Tu m'as rendu ma semaine.", g: [["j'aimerais", "I'd like to", 'conditionnel: wanting something politely'], ["c'est moi qui invite", "it's on me"]], end: true, why: 'Simple, clear, and it leaves room for an answer.' },
+      { id: 'b3_toujours', tier: 'bad', say: "Jamais, si tu me le demandes.", mood: 'guarded', reply: "Oh là… On se connaît depuis ce matin ! Doucement.", fx: 'cold', g: [['oh là', 'whoa']], why: 'Romantic in a film. In a courtyard, after one evening, it is a lot.', retry: true },
+      { id: 'b3_no', tier: 'good', say: "Bientôt, je pense. C'était une belle journée.", reply: "Oui. … Une très belle journée. Bonne nuit, alors.", end: true, why: 'Polite, and it lets the moment go.' }
+    ] }
+  ][step < 0 ? 2 : step];
+  return q;
+}
+
+export function talk(v, k, npcId) {
+  const t = people[npcId](v, k);
+  const said = new Set(v.log.filter((a) => a.a === 'topic').map((a) => a.id));
+  t.topics = (t.topics || []).filter((x) => x && (x.if === undefined || x.if) && (!said.has(x.id) || x.retry));
+  return t;
+}
+
+// ---------- One gentle nudge, on request ----------
+export function hint(v, k) {
+  const any = (...ids) => ids.some((i) => k.has(i));
+  const evening = k.has('left_early') || k.has('no_encore') || k.has('cancelled');
+  if (!v.f.met && v.t < h(10, 24)) return "Il y a du monde sur la place. Quelqu'un regarde les cèpes, près des étals…";
+  if (!evening) return "Laisse la journée se dérouler. Écoute les gens, suis-les, et regarde comment la soirée se termine. Tu pourras toujours revenir.";
+  if (k.has('left_early') && !any('parcel_found')) return any('parcel_church') ? "Ce petit colis qui n'a rien à faire avec la sono… à qui est-il ?" : "{E} attend un colis. Qui a reçu une livraison, aujourd'hui ?";
+  if (any('no_encore', 'back') && !v.f.van_help) return k.has('promise') ? "Quelqu'un avait promis d'aider Henri à 11h15. Qu'est-ce qui l'a retenu ?" : "Le matériel du concert est arrivé en retard à l'église. Qui devait aider Henri ?";
+  if (k.has('no_encore') && v.items.capo !== 'julien') return any('capo_bench', 'capo_sabine') ? "Tu sais où passe le capodastre. Il suffit d'y être au bon moment." : "Julien a perdu quelque chose ce matin. Où était-il, vers 10h45 ?";
+  if (any('cancelled', 'crash') && !k.has('leak')) return "Comment Marc a-t-il su ? Le café est plein d'oreilles, vers 11h.";
+  if (any('cancelled') && !any('rugby', 'lonely')) return "Marc n'est peut-être pas le problème. Que fait-il, l'après-midi ?";
+  if (any('goat') && !v.f.couple) return "Tu connais un petit secret sur le fromage. Quelqu'un aimerait peut-être le savoir avant 11h45.";
+  return "Tu as tous les fils en main. Reprends la matinée, et fais simple : qui doit être où, et quand ?";
+}
+
+// ---------- How the day ended, for everybody ----------
+export function epilogue(v) {
+  const f = v.f;
+  return [
+    ['elodie', f.date ? "{E} a rendez-vous demain, à neuf heures, sous les arcades. Avec toi." : v.items.colis === 'elodie' ? "{E} a fini son cadre. <Elle|Il> s'est <endormie|endormi> en pensant à cette journée." : "{E} a mis son réveil à sept heures, pour appeler le transporteur."],
+    ['julien', f.encore ? "Julien a joué la chanson. Il l'a encore dans la tête." : "Julien a rangé sa guitare sans jouer la chanson."],
+    ['henri', f.van_help === 'benoit' ? "Henri et Benoît se sont promis de recommencer l'an prochain." : f.van_help ? "Henri raconte à tout le monde {qu'un inconnu|qu'une inconnue} lui a sauvé la vie." : "Henri dort sur une planche, à cause de son dos."],
+    ['benoit', f.couple ? "Benoît n'achètera plus jamais de fromage de chèvre. Il viendra quand même tous les jours." : "Benoît a donné un Cabécou à Claire. Comme tous les jeudis."],
+    ['marc', f.marc_friend ? "Marc a chuchoté toute la soirée. Il n'avait jamais été aussi heureux." : f.leak ? "Marc est rentré tôt. Il n'a pas allumé la télé." : "Marc a regardé le match au café. Seul."],
+    ['claire', f.party_on ? "La grand-mère de Claire n'a rien entendu. Ou alors, elle n'a rien dit." : "Claire a éteint les guirlandes, l'une après l'autre."]
+  ];
+}
+export { time, encoreOk, invited };

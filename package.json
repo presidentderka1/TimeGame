@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test --test-concurrency=1 tests/data.test.js tests/chapter1.test.js",
-    "test:data": "node --test tests/data.test.js"
+    "test": "node --test --test-concurrency=1 tests/data.test.js tests/village.sim.test.js tests/village.browser.test.js tests/chapter1.test.js",
+    "test:data": "node --test tests/data.test.js",
+    "test:village": "node --test tests/village.sim.test.js"
   },
   "devDependencies": {
     "playwright": "^1.50.0"
