@@ -353,6 +353,22 @@ export function reconcileLeads(state) {
   if (!state || state.act !== 'monpazier') return;
   if (!Array.isArray(state.leads)) state.leads = [];
   const f = state.day?.dayFlags || {};
+  const cs = state.day?.completedScenes || {};
+
+  // Self-heal repeatable/multi-step scenes so existing saves are NEVER stuck in Optional Small Talk before turning in!
+  if (!f.talia_vouches && cs.talia_afternoon_photo_quest) {
+    delete cs.talia_afternoon_photo_quest;
+  }
+  if (!f.bought_cabecou && cs.nadia_fromagerie) {
+    delete cs.nadia_fromagerie;
+  }
+  if (!f.courtyard_mingled && cs.elodie_soiree_too_fast) {
+    delete cs.elodie_soiree_too_fast;
+  }
+  if (f.talia_vouches) {
+    f.impressed_talia = true;
+    delete f.talia_unimpressed;
+  }
   const inv = state.day?.inventory || [];
   const hasInv = (id) => inv.some((i) => i.id === id);
   const loc = (s) => localizeText(s, state);

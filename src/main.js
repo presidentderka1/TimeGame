@@ -211,10 +211,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=14'),
-    fetch('./data/prologue/scenes.json?v=14'),
-    fetch('./data/monpazier/world.json?v=14'),
-    fetch('./data/monpazier/scenes.json?v=14')
+    fetch('./data/prologue/world.json?v=16'),
+    fetch('./data/prologue/scenes.json?v=16'),
+    fetch('./data/monpazier/world.json?v=16'),
+    fetch('./data/monpazier/scenes.json?v=16')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -297,7 +297,9 @@ function resolveNpcScene(npcId) {
       if (rule.requiresNotFlag && state?.day?.dayFlags?.[rule.requiresNotFlag]) continue;
       if (rule.inScene && (state?.day?.sceneId || '') !== rule.inScene) continue;
       if (rule.requiresCompletedScene && !state?.day?.completedScenes?.[rule.requiresCompletedScene]) continue;
+      if (rule.requiresNotCompletedScene && state?.day?.completedScenes?.[rule.requiresNotCompletedScene]) continue;
       if (rule.requiresItem && !hasItem(state, rule.requiresItem)) continue;
+      if (rule.requiresNotItem && hasItem(state, rule.requiresNotItem)) continue;
       if (rule.requiresMemory && !hasMemory(state, rule.requiresMemory)) continue;
       if (typeof rule.afterMinutes === 'number' && mins < rule.afterMinutes) continue;
       if (typeof rule.beforeMinutes === 'number' && mins >= rule.beforeMinutes) continue;
@@ -312,7 +314,9 @@ function isNpcInOptionalSmallTalkMode(npc) {
   if (!npc || state?.act !== 'monpazier') return false;
   const sc = resolveNpcScene(npc.id);
   if (!sc) return true;
-  // Once the active story beat for this NPC's current time window is completed, switch cleanly to tagged Optional Small Talk!
+  if (sc.id === 'talia_afternoon_photo_quest' && !state?.day?.dayFlags?.talia_vouches) return false;
+  if (sc.id === 'nadia_fromagerie' && !state?.day?.dayFlags?.bought_cabecou) return false;
+  if (sc.id === 'elodie_soiree_too_fast' && !state?.day?.dayFlags?.courtyard_mingled) return false;
   return Boolean(state?.day?.completedScenes?.[sc.id]);
 }
 

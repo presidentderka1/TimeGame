@@ -1,5 +1,5 @@
 {
-  "chapterId": "monpazier_ch1_v9_2",
+  "chapterId": "monpazier_ch1_v9_2_2",
   "title": "Contretemps v9.2 — Chapitre 1 : Un Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
@@ -2416,7 +2416,9 @@
           "requiresFlag": "capo_at_sabine",
           "requiresNotFlag": "returned_julien_capo",
           "beforeMinutes": 1140,
-          "sceneId": "sabine_lost_capo"
+          "sceneId": "sabine_lost_capo",
+          "requiresNotItem": "capo_julien",
+          "requiresNotCompletedScene": "sabine_lost_capo"
         },
         {
           "afterMinutes": 840,
@@ -2433,7 +2435,7 @@
       "schedule": [
         {
           "start": 540,
-          "end": 810,
+          "end": 780,
           "sceneId": "rue_notre_dame",
           "x": 495,
           "y": 517,
@@ -2441,8 +2443,8 @@
           "activity": "Tient sa librairie-brocante Rue Notre-Dame"
         },
         {
-          "start": 810,
-          "end": 870,
+          "start": 780,
+          "end": 840,
           "sceneId": "cafe_cornieres",
           "x": 745,
           "y": 535,
@@ -2450,7 +2452,7 @@
           "activity": "Fait sa pause déjeuner tranquille au Café"
         },
         {
-          "start": 870,
+          "start": 840,
           "end": 1140,
           "sceneId": "rue_notre_dame",
           "x": 465,
@@ -2460,7 +2462,7 @@
           "requiresFlag": "sabine_moved_cart"
         },
         {
-          "start": 870,
+          "start": 840,
           "end": 1140,
           "sceneId": "rue_notre_dame",
           "x": 495,

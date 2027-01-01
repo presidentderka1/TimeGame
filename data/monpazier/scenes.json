@@ -617,8 +617,16 @@
           "text": "Claire confirme que Julien et Élodie se connaissent depuis la fac — si tu rends service à Julien aujourd'hui, ça comptera beaucoup ce soir.",
           "source": "Claire (Café des Cornières)"
         },
-        "text": "Julien et Élodie se connaissent depuis la fac ! Il est adorable mais tellement tête en l'air… Si tu le croises en panique dans les rues, donne-lui un coup de main, tu marqueras des points pour ce soir !",
-        "end": true
+        "text": "Julien et Élodie se connaissent depuis la fac ! Il est adorable mais tellement tête en l'air… Si tu le croises en panique, donne-lui un coup de main ! Et si tu repasses Rue Saint-Jacques vers 15h00, je sors refroidir mes paniers de pain au soleil devant le fournil.",
+        "end": true,
+        "addsMemories": [
+          {
+            "id": "mem_claire_1500_shoot",
+            "title": "Claire sort ses paniers au soleil à 15h00 (Rue St-Jacques)",
+            "text": "Claire sort refroidir ses paniers de pain au soleil devant son fournil Rue Saint-Jacques vers 15h00 — idéal pour la photo d'artisan de Talia !",
+            "source": "Claire (Café des Cornières)"
+          }
+        ]
       }
     }
   },
@@ -1262,7 +1270,8 @@
       "nf2_look": {
         "mood": "warm",
         "text": "Pas de souci, repassez avant 13h00 si vous changez d'avis !",
-        "end": true
+        "end": true,
+        "keepRepeatable": true
       }
     }
   },
@@ -2799,7 +2808,8 @@
             "requiresNotFlag": "talia_artisan_shot",
             "text": "Bonne nouvelle pour le premier cliché : Sabine a gentiment rentré son chariot de livres pour dix minutes ! Je vais me renseigner pour l'artisan de cet après-midi.",
             "why": "Step 1 complete! Now track down where Claire works at 15:00 (ask Mathilde or Claire) to finish Step 2!",
-            "next": "tap2_half_cart"
+            "next": "tap2_half_cart",
+            "requiresNotMemory": "mem_claire_1500_shoot"
           },
           {
             "tier": "best",
@@ -2844,17 +2854,20 @@
       "tap2_half_cart": {
         "mood": "amused",
         "text": "*clic* — Magnifique ! Merci mille fois d'avoir parlé à Sabine ! Si tu trouves aussi un artisan au travail cet après-midi avant 17h00 (demande à Mathilde ou Claire !), ma série est complète !",
-        "end": true
+        "end": true,
+        "keepRepeatable": true
       },
       "tap2_half_artisan": {
         "mood": "amused",
         "text": "Claire qui sort son pain à 15h00 Rue Saint-Jacques ?! Génial, quel cadrage en or ! Il ne manque plus que le chariot de Sabine à rentrer cinq minutes ici pour l'arche vers Saint-Dominique !",
-        "end": true
+        "end": true,
+        "keepRepeatable": true
       },
       "tap2_start": {
         "mood": "warm",
         "text": "Merci {PLAYER} ! Reviens me voir ici Rue Notre-Dame avant 17h00 dès que Sabine a déplacé son chariot et que tu as une piste pour l'artisan !",
-        "end": true
+        "end": true,
+        "keepRepeatable": true
       }
     }
   },
@@ -3038,7 +3051,8 @@
       "estf1": {
         "mood": "warm",
         "text": "Oh, te voilà déjà {PLAYER} ! Entre donc poser ce que tu as apporté sur la table avec Claire et Lucas, et dis bonsoir à Talia et Julien — je prends deux minutes d'air frais sur ce banc et je suis toute à toi juste après !",
-        "end": true
+        "end": true,
+        "keepRepeatable": true
       }
     }
   },

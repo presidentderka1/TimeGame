@@ -539,6 +539,12 @@ export class DialogueController {
         this.onToast(`🎒 Reçu : ${node.addsItem.icon} ${node.addsItem.name}`, 'good');
       }
     }
+    if (Array.isArray(node.addsMemories)) {
+      node.addsMemories.forEach((mObj) => {
+        const locM = { ...mObj, title: localizeText(mObj.title || '', st), text: localizeText(mObj.text || '', st), source: localizeText(mObj.source || '', st) };
+        addMemoryNote(st, locM);
+      });
+    }
     if (node.addsMemory) {
       const locMem = {
         ...node.addsMemory,
@@ -783,6 +789,7 @@ export class DialogueController {
     // Filter choices by requiresMemory if specified
     const eligible = choices.filter((c) => {
       if (c.requiresMemory && !hasMemory(st, c.requiresMemory)) return false;
+      if (c.requiresNotMemory && hasMemory(st, c.requiresNotMemory)) return false;
       if (c.requiresFlag && !st?.day?.dayFlags?.[c.requiresFlag]) return false;
       if (c.requiresNotFlag && st?.day?.dayFlags?.[c.requiresNotFlag]) return false;
       if (c.requiresItem && !hasItem(st, c.requiresItem)) return false;
@@ -1383,7 +1390,12 @@ export class DialogueController {
     const scene = this.currentScene;
     const st = this.getState();
     if (scene) {
-      st.day.completedScenes[scene.id] = true;
+      const endNode = scene.nodes?.[this.currentNodeId];
+      if (endNode?.keepRepeatable) {
+        delete st.day.completedScenes[scene.id];
+      } else {
+        st.day.completedScenes[scene.id] = true;
+      }
       if (scene.setsFlag) st.day.dayFlags[scene.setsFlag] = true;
       if (scene.addsItem) {
         const added = addItem(st, scene.addsItem);
