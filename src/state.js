@@ -41,7 +41,16 @@ export const CAUSAL_FLAGS = [
   'sabine_rapport',
   'courtyard_served_apero',
   'courtyard_chatted_julien',
-  'courtyard_talia_icebreak'
+  'courtyard_talia_icebreak',
+  'elodie_morning_departed',
+  'elodie_midday_departed',
+  'elodie_evening_left',
+  'elodie_courtyard_left',
+  'julien_left_cafe',
+  'marc_detour_rsj',
+  'marc_left_gate_cafe',
+  'mathilde_left_carreyrou',
+  'mathilde_handed_capo'
 ];
 
 export function getActiveProfileId() {

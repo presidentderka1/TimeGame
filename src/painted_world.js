@@ -29,6 +29,7 @@ export function getNpcScheduleInWorld(npc, clockMinutes, state = null) {
     if (!isWithinWindow(effMinutes, s.start, s.end)) continue;
     if (s.requiresFlag && !flags[s.requiresFlag]) continue;
     if (s.requiresNotFlag && flags[s.requiresNotFlag]) continue;
+    if (Array.isArray(s.requiresNotFlags) && s.requiresNotFlags.some((fl) => Boolean(flags[fl]))) continue;
     if (Array.isArray(s.requiresAnyFlag) && !s.requiresAnyFlag.some((fl) => Boolean(flags[fl]))) continue;
     return s;
   }
@@ -48,10 +49,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=12',
-  './assets/sprites/shopper2.webp?v=12',
-  './assets/sprites/shopper3.webp?v=12',
-  './assets/sprites/shopper4.webp?v=12'
+  './assets/sprites/shopper1.webp?v=13',
+  './assets/sprites/shopper2.webp?v=13',
+  './assets/sprites/shopper3.webp?v=13',
+  './assets/sprites/shopper4.webp?v=13'
 ];
 
 export class PaintedMonpazierEngine {
@@ -70,6 +71,7 @@ export class PaintedMonpazierEngine {
     onPortalBookmark,
     onWorldTimeChanged,
     onLiveClockTick,
+    onPlayerAction,
     isNpcOptionalChat
   }) {
     this.canvas = canvas;
@@ -87,6 +89,7 @@ export class PaintedMonpazierEngine {
     this.onPortalBookmark = onPortalBookmark;
     this.onWorldTimeChanged = onWorldTimeChanged;
     this.onLiveClockTick = onLiveClockTick;
+    this.onPlayerAction = onPlayerAction;
     this.liveClockAccum = 0;
     this.isNpcOptionalChat = isNpcOptionalChat;
 
@@ -97,11 +100,11 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=12',
-      './assets/sprites/hero_walk1.webp?v=12',
-      './assets/sprites/hero_walk2.webp?v=12',
-      './assets/sprites/hero_back_idle.webp?v=12',
-      './assets/sprites/hero_back_walk1.webp?v=12',
+      './assets/sprites/hero_idle.webp?v=13',
+      './assets/sprites/hero_walk1.webp?v=13',
+      './assets/sprites/hero_walk2.webp?v=13',
+      './assets/sprites/hero_back_idle.webp?v=13',
+      './assets/sprites/hero_back_walk1.webp?v=13',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -146,7 +149,8 @@ export class PaintedMonpazierEngine {
         transitRoute: [],
         localPath: [],
         finalGoal: null,
-        leavingMap: false
+        leavingMap: false,
+        lastExitPortalId: sl.exitPortalId || null
       };
     });
 
@@ -203,7 +207,9 @@ export class PaintedMonpazierEngine {
     if (hs.hideIfFlag && flags[hs.hideIfFlag]) return false;
     if (Array.isArray(hs.hideIfFlags) && hs.hideIfFlags.some((fl) => Boolean(flags[fl]))) return false;
     if (hs.hideIfItem && (st?.day?.inventory || []).some((i) => i.id === hs.hideIfItem)) return false;
-    if (typeof hs.minMinutes === 'number' && mins < hs.minMinutes) return false;
+    if (typeof hs.minMinutes === 'number' && mins < hs.minMinutes) {
+      if (!(hs.minMinutesOrFlag && flags[hs.minMinutesOrFlag])) return false;
+    }
     if (typeof hs.maxMinutes === 'number' && mins > hs.maxMinutes) return false;
     return true;
   }
@@ -230,7 +236,8 @@ export class PaintedMonpazierEngine {
         transitRoute: [],
         localPath: [],
         finalGoal: null,
-        leavingMap: false
+        leavingMap: false,
+        lastExitPortalId: sl.exitPortalId || null
       };
     });
     this.navGrids.clear();
@@ -616,9 +623,9 @@ export class PaintedMonpazierEngine {
           rt.finalGoal = null;
           rt.leavingMap = false;
         } else if (!rt.leavingMap) {
-          // Physically walk out the nearest archway/portal before going off-screen (e.g. Élodie heading to workshop!)
+          // Physically walk out the geographically logical exit archway/portal before going off-screen!
           const sc = this.worldData.scenes[rt.sceneId];
-          const exitP = sc?.portals?.[0];
+          const exitP = (rt.lastExitPortalId && sc?.portals?.find((p) => p.id === rt.lastExitPortalId)) || sc?.portals?.[0];
           if (exitP) {
             rt.leavingMap = true;
             rt.transitRoute = [];
@@ -633,6 +640,7 @@ export class PaintedMonpazierEngine {
       }
 
       rt.leavingMap = false;
+      rt.lastExitPortalId = slot.exitPortalId || null;
       if (snapImmediately || !rt.sceneId) {
         rt.sceneId = slot.sceneId;
         rt.x = slot.x;
@@ -678,6 +686,35 @@ export class PaintedMonpazierEngine {
         }
       }
     });
+  }
+
+
+  syncNpcImmediately(npcId) {
+    const st = this.getState();
+    const mins = st?.day?.clockMinutes ?? 580;
+    const npc = this.worldData?.npcs?.[npcId];
+    const rt = this.npcRuntime?.[npcId];
+    if (!npc || !rt) return;
+    const slot = getNpcScheduleInWorld(npc, mins, st);
+    if (!slot) {
+      rt.sceneId = null;
+      rt.transitRoute = [];
+      rt.localPath = [];
+      rt.finalGoal = null;
+      rt.leavingMap = false;
+      return;
+    }
+    rt.sceneId = slot.sceneId;
+    rt.x = slot.x;
+    rt.y = slot.y;
+    rt.targetX = slot.x;
+    rt.targetY = slot.y;
+    rt.facing = slot.facing || 1;
+    rt.lastExitPortalId = slot.exitPortalId || null;
+    rt.transitRoute = [];
+    rt.localPath = [];
+    rt.finalGoal = null;
+    rt.leavingMap = false;
   }
 
   updateNpcTransit(dt) {
@@ -885,6 +922,7 @@ export class PaintedMonpazierEngine {
   }
 
   handleSceneClick(sx, sy) {
+    if (this.onPlayerAction) this.onPlayerAction('scene_click');
     const hit = this.pickEntityAt(sx, sy);
     if (hit) {
       if (hit.kind === 'stroller') {
@@ -992,6 +1030,7 @@ export class PaintedMonpazierEngine {
       if (this.keys.down) dy += 1;
 
       if (dx !== 0 || dy !== 0) {
+        if (this.onPlayerAction) this.onPlayerAction('walk_key');
         const len = Math.hypot(dx, dy);
         const mx = (dx / len) * speed * dt;
         const my = (dy / len) * speed * 0.74 * dt;
@@ -1348,18 +1387,18 @@ export class PaintedMonpazierEngine {
       if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=12'
-          : './assets/sprites/hero_back_idle.webp?v=12');
+          ? './assets/sprites/hero_back_walk1.webp?v=13'
+          : './assets/sprites/hero_back_idle.webp?v=13');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=12',
-          './assets/sprites/hero_idle.webp?v=12',
-          './assets/sprites/hero_walk2.webp?v=12'
+          './assets/sprites/hero_walk1.webp?v=13',
+          './assets/sprites/hero_idle.webp?v=13',
+          './assets/sprites/hero_walk2.webp?v=13'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=12');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=13');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);

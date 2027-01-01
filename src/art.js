@@ -14,8 +14,8 @@ export function renderPortrait(containerEl, npcId, mood = 'neutral', animatePop 
 
   containerEl.innerHTML = '';
   const fallbackSvg = buildPortraitSvg(npcId, mood);
-  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=12`;
-  const basePath = `./assets/portraits/${npcId}.webp?v=12`;
+  const moodPath = `./assets/portraits/${npcId}_${mood}.webp?v=13`;
+  const basePath = `./assets/portraits/${npcId}.webp?v=13`;
 
   const img = document.createElement('img');
   img.alt = npcId;

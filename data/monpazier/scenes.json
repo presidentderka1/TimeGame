@@ -486,7 +486,11 @@
         "mood": "guarded",
         "text": "C'est mon métier, en fait… Bon, excuse-moi, je suis attendue à l'atelier dans cinq minutes. Bonne découverte du village !",
         "end": true,
-        "triggerCutscene": "smitten_elodie"
+        "triggerCutscene": "smitten_elodie",
+        "setsFlags": [
+          "elodie_morning_departed"
+        ],
+        "causalFlag": "elodie_morning_departed"
       },
       "e3_end": {
         "mood": "warm",
@@ -499,7 +503,12 @@
         },
         "text": "Oh, regarde l'heure — je dois filer à l'atelier jusqu'à ce soir ! Mais si tu es encore là à 19h30, passe au concert à l'Église Saint-Dominique. On pourra continuer à discuter après sur la place, {PLAYER} !",
         "end": true,
-        "triggerCutscene": "smitten_elodie"
+        "triggerCutscene": "smitten_elodie",
+        "setsFlags": [
+          "elodie_warm_intro",
+          "elodie_morning_departed"
+        ],
+        "causalFlag": "elodie_morning_departed"
       }
     }
   },
@@ -552,12 +561,20 @@
       "eg2_great": {
         "mood": "warm",
         "text": "Oh, tu connais René Char ?! Décidément, il faut vraiment qu'on prenne le temps de parler ce soir après le concert. À tout à l'heure, {PLAYER} !",
-        "end": true
+        "end": true,
+        "setsFlags": [
+          "elodie_midday_departed"
+        ],
+        "causalFlag": "elodie_midday_departed"
       },
       "eg2_ok": {
         "mood": "warm",
         "text": "Super ! Désolée, je dois déjà filer — à ce soir 19h30 à Saint-Dominique !",
-        "end": true
+        "end": true,
+        "setsFlags": [
+          "elodie_midday_departed"
+        ],
+        "causalFlag": "elodie_midday_departed"
       }
     }
   },
@@ -853,12 +870,16 @@
       "jm2": {
         "mood": "amused",
         "text": "On joue du jazz acoustique et un peu de chanson française — avec la pierre de l'église, ça résonne comme dans un rêve ! Bon, je file vérifier mes partitions avant midi.",
-        "end": true
+        "end": true,
+        "setsFlag": "julien_left_cafe",
+        "causalFlag": "julien_left_cafe"
       },
       "jm2_awkward": {
         "mood": "skeptical",
         "text": "Euh… on verra bien comment se passe la soirée d'abord, hein ! Bon, je file préparer le concert.",
-        "end": true
+        "end": true,
+        "setsFlag": "julien_left_cafe",
+        "causalFlag": "julien_left_cafe"
       }
     }
   },
@@ -1126,7 +1147,9 @@
       "mg2_derailed": {
         "mood": "surprised",
         "text": "Du vin gratuit à la Porte Saint-Jacques ?! Pourquoi tu ne l'as pas dit plus tôt, mon pote ! Le café de 11h15 attendra, je file là-bas tout de suite !",
-        "end": true
+        "end": true,
+        "setsFlag": "marc_detour_rsj",
+        "causalFlag": "marc_detour_rsj"
       },
       "mg2_debate": {
         "mood": "amused",
@@ -1136,7 +1159,9 @@
       "mg2_safe": {
         "mood": "neutral",
         "text": "Haha, d'accord, d'accord ! Bon, moi je file au Café des Cornières pour 11h15, c'est là que Lucas lâche toujours les bons plans du soir !",
-        "end": true
+        "end": true,
+        "setsFlag": "marc_left_gate_cafe",
+        "causalFlag": "marc_left_gate_cafe"
       },
       "mg2_tipped": {
         "mood": "amused",
@@ -1147,7 +1172,9 @@
           "source": "Porte Notre-Dame"
         },
         "text": "Rue de la Justice ?! Aha, merci du tuyau, mon pote ! Je vais rameuter trois copains au Café tout à l'heure pour ce soir !",
-        "end": true
+        "end": true,
+        "setsFlag": "marc_left_gate_cafe",
+        "causalFlag": "marc_left_gate_cafe"
       }
     }
   },
@@ -2288,7 +2315,7 @@
     "nodes": {
       "taf1": {
         "mood": "amused",
-        "text": "J'adore la lumière de l'après-midi sur la pierre de Rue Notre-Dame ! J'ai hâte d'entendre Julien jouer à 19h30 — on se retrouve dans la nef, {PLAYER} !",
+        "text": "Regarde cette lumière dorée sur les paniers de Claire Rue Saint-Jacques — mes deux clichés sont dans la boîte ! Merci mille fois {PLAYER}, on se retrouve dans la nef à 19h30 !",
         "end": true
       }
     }
@@ -2512,7 +2539,9 @@
       "mcw2_handed": {
         "mood": "amused",
         "text": "Ah, quelle chance de vous croiser ! Tenez, apportez-le-lui vite avant les essais son de 14h30 à Saint-Dominique.",
-        "end": true
+        "end": true,
+        "setsFlag": "mathilde_handed_capo",
+        "causalFlag": "mathilde_handed_capo"
       },
       "mcw2_sabine": {
         "mood": "warm",
@@ -2523,7 +2552,9 @@
           "text": "Mathilde mentionne que Claire sort refroidir ses paniers de pain au soleil devant son fournil Rue Saint-Jacques vers 15h00.",
           "source": "Mathilde"
         },
-        "end": true
+        "end": true,
+        "setsFlag": "mathilde_left_carreyrou",
+        "causalFlag": "mathilde_left_carreyrou"
       }
     }
   },
@@ -2891,7 +2922,9 @@
         },
         "watchNudge": "Marc a tout fait capoter à 20h45 ! Il a entendu Lucas au Café à 11h15 — rembobine avant 11h00 pour le retenir à Porte Notre-Dame ou prévenir Lucas !",
         "text": "Oh non… regarde qui arrive avec trois copains en criant « Rue de la Justice » à travers toute la place ! C'est Marc — apparemment il a surpris Lucas en parler au Café à 11h15… Julien vient de me faire signe qu'on annule la soirée dans la cour. Désolée {PLAYER}, c'est tombé à l'eau pour ce soir…",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_evening_left",
+        "causalFlag": "elodie_evening_left"
       },
       "sv_talia_veto": {
         "mood": "guarded",
@@ -2906,7 +2939,9 @@
         },
         "watchNudge": "Talia m'a bloqué l'invitation à 20h45… Elle protège Élodie et je ne l'ai pas aidée sur sa série photo cet après-midi (14h00–16h45, Rue Notre-Dame).",
         "text": "Talia vient de me prendre à part… Elle est très protectrice et préfère qu'on garde la soirée dans la cour « entre vieux amis » ce soir, désolée {PLAYER}. Peut-être qu'on se recroisera un autre jour !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_evening_left",
+        "causalFlag": "elodie_evening_left"
       },
       "sv_concert_fail": {
         "mood": "guarded",
@@ -2921,7 +2956,9 @@
         },
         "watchNudge": "Le groupe s'est vite dispersé après le concert… Sans avoir aidé Henri (11h15), rendu le capodastre de Julien avant 14h30, et assisté au rappel de 19h30, le déclic n'a pas eu lieu.",
         "text": "Entre les soucis de sono d'Henri et Julien qui n'a pas pu jouer son rappel ce soir, le groupe est un peu fatigué et préfère rentrer tôt… Désolée {PLAYER}, une autre fois peut-être !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_evening_left",
+        "causalFlag": "elodie_evening_left"
       },
       "sv_apero_fail": {
         "mood": "guarded",
@@ -2936,7 +2973,9 @@
         },
         "watchNudge": "Arriver les mains vides a freiné Claire et Lucas ! Talia sait ce qu'Élodie adore — rembobine avant 11h45/12h00 pour avoir le Cabécou de Nadia ET la tourte de Claire.",
         "text": "Claire et Lucas ont l'air embêtés : ils n'ont presque rien à mettre sur la table dans la cour, et on n'ose pas improviser un dîner à six sans rien… On va sûrement reporter la petite soirée à demain, désolée {PLAYER} !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_evening_left",
+        "causalFlag": "elodie_evening_left"
       },
       "sv_invited": {
         "mood": "amused",
@@ -3187,7 +3226,9 @@
         },
         "watchNudge": "Quand Élodie s'est confiée sur son exposition, ma réponse a sonné trop légère… Rembobine à 21h15 dans la cour (et assure-toi d'avoir parlé à Sabine à 14h30) !",
         "text": "C'était vraiment une belle soirée, {PLAYER}… Mais demain je suis vraiment débordée à l'atelier avec ce cadre, je dois rester concentrée. Merci pour le fromage et bonne fin de séjour en Dordogne !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_courtyard_left",
+        "causalFlag": "elodie_courtyard_left"
       },
       "cb_fail_guard": {
         "mood": "guarded",
@@ -3201,7 +3242,9 @@
         },
         "watchNudge": "Élodie redoute autant la pression trop rapide que les touristes de passage… Rembobine à 21h15 dans la cour pour trouver le ton juste et sincère.",
         "text": "Tu es très sympa, {PLAYER}, vraiment… Mais je préfère ne pas m'embarquer dans une histoire d'un soir avec quelqu'un qui repart bientôt. Merci pour cette soirée, bonne nuit !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_courtyard_left",
+        "causalFlag": "elodie_courtyard_left"
       },
       "cb_fail_tell": {
         "mood": "skeptical",
@@ -3215,7 +3258,9 @@
         },
         "watchNudge": "J'ai parlé comme un voyageur temporel qui savait tout d'avance — ça l'a mise mal à l'aise ! Rembobine à 21h15 et cite naturellement Talia.",
         "text": "Écoute, la soirée était agréable, mais ça m'a un peu refroidie cette impression que tu savais déjà tout de moi… Je vais rentrer me reposer demain. Bonne nuit, {PLAYER}.",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_courtyard_left",
+        "causalFlag": "elodie_courtyard_left"
       },
       "cb_fail_prereq": {
         "mood": "guarded",
@@ -3229,7 +3274,9 @@
         },
         "watchNudge": "On y était presque — il manquait soit le rappel du concert de 19h30, soit le moment partagé autour du Cabécou sur la table.",
         "text": "Merci pour cette belle discussion, {PLAYER}… On se recroisera peut-être avant que tu ne quittes la Dordogne ! Bonne nuit !",
-        "end": true
+        "end": true,
+        "setsFlag": "elodie_courtyard_left",
+        "causalFlag": "elodie_courtyard_left"
       },
       "cb_win_date": {
         "mood": "amused",
@@ -3256,6 +3303,18 @@
       "cb_win_end": {
         "mood": "warm",
         "text": "À demain matin alors… Rentre bien te reposer dans ton gîte Rue de la Justice. Bonne nuit, {PLAYER} !",
+        "end": true
+      }
+    }
+  },
+  "marc_rsj_detour": {
+    "id": "marc_rsj_detour",
+    "npcId": "marc",
+    "startNode": "mrd1",
+    "nodes": {
+      "mrd1": {
+        "mood": "skeptical",
+        "text": "Hé {PLAYER}, il est où ce fameux camion de vin gratuit ?! J'ai fait tout le tour de la Porte Saint-Jacques pour rien… Pff, tant pis, j'irai au Café plus tard !",
         "end": true
       }
     }

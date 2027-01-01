@@ -103,7 +103,7 @@ export class CutscenePlayer {
 export const PROLOGUE_CUTSCENES = {
   rewind_watch_reveal: [
     {
-      image: './assets/scenes/cutscene_rewind.webp?v=12',
+      image: './assets/scenes/cutscene_rewind.webp?v=13',
       motion: 'kb-rewind-swirl',
       fx: 'watch_shimmer',
       kicker: '12:10 PM · THE WATCH',
@@ -114,7 +114,7 @@ export const PROLOGUE_CUTSCENES = {
   ],
   airplane_to_france: [
     {
-      image: './assets/scenes/cutscene_plane_clouds.webp?v=12',
+      image: './assets/scenes/cutscene_plane_clouds.webp?v=13',
       motion: 'kb-pan-right',
       kicker: '5:30 AM → OVER THE ATLANTIC',
       caption: 'Aunt Sylvie dropped you at departures with a hug and one last « Bon voyage ! ». High above a golden sea of clouds, English fades into the steady hum of the engines.',
@@ -122,7 +122,7 @@ export const PROLOGUE_CUTSCENES = {
       buttonLabel: 'Descend into France →'
     },
     {
-      image: './assets/scenes/cutscene_plane_dordogne.webp?v=12',
+      image: './assets/scenes/cutscene_plane_dordogne.webp?v=13',
       motion: 'kb-zoom-in',
       kicker: 'DORDOGNE, FRANCE · THURSDAY MORNING',
       caption: 'Rolling green valleys, honey limestone, terracotta rooftops—Monpazier gleams in the morning light below. From this moment on, it’s all in French.',
@@ -135,7 +135,7 @@ export const PROLOGUE_CUTSCENES = {
 export const CHAPTER1_CUTSCENES = {
   smitten_elodie: [
     {
-      image: './assets/scenes/cutscene_smitten_walk.webp?v=12',
+      image: './assets/scenes/cutscene_smitten_walk.webp?v=13',
       motion: 'kb-zoom-in',
       fx: 'romantic_bloom',
       kicker: 'PLACE DES CORNIÈRES · JEUDI MATIN',
@@ -144,7 +144,7 @@ export const CHAPTER1_CUTSCENES = {
       buttonLabel: 'Suivant →'
     },
     {
-      image: './assets/scenes/cutscene_smitten_hero.webp?v=12',
+      image: './assets/scenes/cutscene_smitten_hero.webp?v=13',
       motion: 'kb-zoom-in',
       fx: 'romantic_bloom',
       kicker: 'COUP DE FOUDRE · OBJECTIF DU CHAPITRE 1',
@@ -154,7 +154,7 @@ export const CHAPTER1_CUTSCENES = {
   ],
   midday_capo: [
     {
-      image: './assets/scenes/cutscene_carreyrou_capo.webp?v=12',
+      image: './assets/scenes/cutscene_carreyrou_capo.webp?v=13',
       motion: 'kb-pan-right',
       kicker: 'LE CARREYROU · UN DÉTAIL OUBLIÉ',
       caption: "Sur le vieux banc en pierre, un capodastre en laiton brille sur une feuille de partitions griffonnée, tandis que Julien s'éloigne déjà au bout de la ruelle sans rien remarquer…",
@@ -163,7 +163,7 @@ export const CHAPTER1_CUTSCENES = {
   ],
   concert_encore: [
     {
-      image: './assets/scenes/cutscene_concert_encore.webp?v=12',
+      image: './assets/scenes/cutscene_concert_encore.webp?v=13',
       motion: 'kb-zoom-in',
       fx: 'concert_glow',
       kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE · LE RAPPEL',
@@ -174,7 +174,7 @@ export const CHAPTER1_CUTSCENES = {
   ],
   evening_setback: [
     {
-      image: './assets/scenes/cutscene_evening_setback.webp?v=12',
+      image: './assets/scenes/cutscene_evening_setback.webp?v=13',
       motion: 'kb-rewind-swirl',
       fx: 'watch_shimmer',
       kicker: '20H45 · CONTRETEMPS SOUS LES ARCADES',
@@ -185,7 +185,7 @@ export const CHAPTER1_CUTSCENES = {
   ],
   courtyard_arrival: [
     {
-      image: './assets/scenes/cutscene_courtyard_arrival.webp?v=12',
+      image: './assets/scenes/cutscene_courtyard_arrival.webp?v=13',
       motion: 'kb-zoom-in',
       fx: 'concert_glow',
       kicker: '21H15 · COUR PRIVÉE · RUE DE LA JUSTICE',
@@ -196,7 +196,7 @@ export const CHAPTER1_CUTSCENES = {
   ],
   courtyard_finale: [
     {
-      image: './assets/scenes/cutscene_courtyard_finale.webp?v=12',
+      image: './assets/scenes/cutscene_courtyard_finale.webp?v=13',
       motion: 'kb-zoom-in',
       fx: 'romantic_bloom',
       kicker: '22H45 · RENDEZ-VOUS DEMAIN MATIN',

@@ -121,14 +121,59 @@ function hideWatchNudge() {
   document.getElementById('watch-nudge-card')?.classList.add('hidden');
 }
 
-function showToast(message, kind = 'default') {
+let lastPopupShownAt = 0;
+
+function dismissAllToasts({ force = false } = {}) {
+  if (!force && (performance.now() - lastPopupShownAt) < 360) return;
+  const container = document.getElementById('toast-container');
+  if (container && container.childElementCount > 0) {
+    container.innerHTML = '';
+  }
+}
+
+function showToast(message, kind = 'default', { replace = false, title = '', bodyLines = null } = {}) {
   const container = document.getElementById('toast-container');
   if (!container) return;
+  if (replace) container.innerHTML = '';
+
   const el = document.createElement('div');
   el.className = `toast ${kind === 'good' ? 'toast-good' : kind === 'memory' ? 'toast-memory' : ''}`;
-  el.textContent = message;
+  el.setAttribute('role', 'status');
+
+  const isEn = state?.uiLang === 'en';
+  const hintText = isEn ? 'Close (✕) or walk to continue' : 'Fermer (✕) ou marche pour continuer';
+
+  if (Array.isArray(bodyLines) && bodyLines.length) {
+    const safeTitle = title ? `<div class="toast-title">${escapeHtml(title)}</div>` : '';
+    const safeLines = bodyLines.map((l) => `<div class="toast-line">${escapeHtml(l)}</div>`).join('');
+    el.innerHTML = `
+      <div class="toast-content">
+        ${safeTitle}
+        ${safeLines}
+        <div class="toast-hint">${hintText}</div>
+      </div>
+      <button class="toast-close-btn" type="button" aria-label="Fermer">✕</button>
+    `;
+  } else {
+    el.innerHTML = `
+      <div class="toast-content">
+        <div class="toast-line">${escapeHtml(message)}</div>
+        <div class="toast-hint">${hintText}</div>
+      </div>
+      <button class="toast-close-btn" type="button" aria-label="Fermer">✕</button>
+    `;
+  }
+
+  el.querySelector('.toast-close-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    el.remove();
+  });
+
+  while (container.childElementCount >= 3) {
+    container.firstElementChild?.remove();
+  }
   container.appendChild(el);
-  setTimeout(() => el.remove(), 4600);
+  lastPopupShownAt = performance.now();
 }
 
 function isAnyModalOpen() {
@@ -160,10 +205,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=12'),
-    fetch('./data/prologue/scenes.json?v=12'),
-    fetch('./data/monpazier/world.json?v=12'),
-    fetch('./data/monpazier/scenes.json?v=12')
+    fetch('./data/prologue/world.json?v=13'),
+    fetch('./data/prologue/scenes.json?v=13'),
+    fetch('./data/monpazier/world.json?v=13'),
+    fetch('./data/monpazier/scenes.json?v=13')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -312,6 +357,9 @@ function enterGameWithCurrentSlot() {
       onLiveClockTick: () => {
         evaluateWorldEvents({ silent: false });
         refreshHud();
+      },
+      onPlayerAction: () => {
+        dismissAllToasts();
       },
       onSceneChanged: (sc) => {
         refreshHud();
@@ -619,9 +667,15 @@ function handleCutsceneTrigger(cutId, afterNudge = null) {
       onDone: () => completeFlightAndEnterMonpazier()
     });
   } else if (CHAPTER1_CUTSCENES[cutId]) {
+    if ((cutId === 'smitten_elodie' || cutId === 'evening_setback') && worldEngine) {
+      worldEngine.syncNpcImmediately('elodie');
+    }
     cutscenes.play({
       panels: CHAPTER1_CUTSCENES[cutId],
       onDone: () => {
+        if ((cutId === 'smitten_elodie' || cutId === 'evening_setback') && worldEngine) {
+          worldEngine.syncNpcImmediately('elodie');
+        }
         if (cutId === 'smitten_elodie' && state) {
           upsertLead(state, {
             id: 'lead_win_elodie',
@@ -704,6 +758,7 @@ function openSleepBarrierRealizationModal(profile) {
 
 // ==================== HOTSPOTS & SLEEP (ZERO EARLY GIVEAWAY!) ====================
 function handleHotspot(hs) {
+  dismissAllToasts({ force: true });
   audio.playSfx('tap');
   if (hs.action === 'sleep_prologue') {
     openPrologueSleepConfirmModal();
@@ -721,33 +776,50 @@ function handleHotspot(hs) {
     launchConcertExperience();
     return;
   }
+
+  const lines = [];
+  let kind = 'default';
+
+  if (hs.description) {
+    lines.push(hs.description);
+  }
   if (hs.addsItem) {
     const got = addItem(state, hs.addsItem);
     if (got) {
       audio.playSfx('best');
-      showToast(`🎒 Trouvé : ${hs.addsItem.icon} ${hs.addsItem.name}`, 'good');
+      kind = 'good';
+      lines.push(`🎒 Ajouté au sac : ${hs.addsItem.icon} ${hs.addsItem.name}`);
     }
   }
   if (hs.addsMemory) {
     const added = addMemoryNote(state, hs.addsMemory);
     if (added) {
       audio.playSfx('memory');
-      showToast(`🧠 Indice noté : ${hs.addsMemory.title}`, 'memory');
+      kind = 'memory';
+      lines.push(`🧠 Indice noté : ${hs.addsMemory.title}`);
     }
   }
   if (hs.upsertLead) {
     upsertLead(state, hs.upsertLead);
-  }
-  if (hs.triggerCutscene && !state.day.dayFlags?.[`cut_${hs.triggerCutscene}`]) {
-    state.day.dayFlags[`cut_${hs.triggerCutscene}`] = true;
-    saveProfile(state);
-    handleCutsceneTrigger(hs.triggerCutscene);
+    lines.push(`🔎 Piste mise à jour : ${hs.upsertLead.title}`);
   }
   if (hs.advancesMinutes) {
     advanceClockMinutes(hs.advancesMinutes);
   }
-  if (hs.description) {
-    showToast(`${hs.icon} ${hs.description}`);
+
+  const willPlayCutscene = Boolean(hs.triggerCutscene && !state.day.dayFlags?.[`cut_${hs.triggerCutscene}`]);
+  if (willPlayCutscene) {
+    state.day.dayFlags[`cut_${hs.triggerCutscene}`] = true;
+    saveProfile(state);
+    handleCutsceneTrigger(hs.triggerCutscene);
+  }
+
+  if (lines.length) {
+    showToast('', kind, {
+      replace: true,
+      title: `${hs.icon || '🔎'} ${hs.label || ''}`.trim(),
+      bodyLines: lines
+    });
   }
 }
 
@@ -1159,7 +1231,7 @@ function refreshErrorLogUi() {
   el.textContent = list.length ? list.map((e) => `[${e.ts}] (${e.source}) ${e.msg}`).join('\n') : 'No errors recorded.';
 }
 
-function openModal(id) { document.getElementById(id)?.classList.remove('hidden'); }
+function openModal(id) { dismissAllToasts({ force: true }); document.getElementById(id)?.classList.remove('hidden'); }
 function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); }
 
 // ==================== GLOBAL UI BINDING ====================
@@ -1398,6 +1470,11 @@ function bindGlobalUi() {
     const tag = (document.activeElement?.tagName || '').toLowerCase();
     if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
     if (e.key === 'Escape') {
+      const tc = document.getElementById('toast-container');
+      if (tc && tc.childElementCount > 0 && !isAnyModalOpen()) {
+        dismissAllToasts({ force: true });
+        return;
+      }
       const order = ['modal-vocab', 'modal-sleep', 'modal-settings', 'modal-journal', 'modal-timeline', 'modal-map', 'modal-bag', 'modal-setup'];
       for (const id of order) {
         const el = document.getElementById(id);

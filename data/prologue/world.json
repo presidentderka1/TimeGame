@@ -13,7 +13,7 @@
       "name": "Home · Living Room",
       "shortName": "Home",
       "subtitle": "Wednesday — Packing for tomorrow's flight to France",
-      "bgImage": "./assets/scenes/prologue_home.webp?v=12",
+      "bgImage": "./assets/scenes/prologue_home.webp?v=13",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -141,14 +141,14 @@
         }
       ],
       "moveSpeedMultiplier": 1.15,
-      "dialogueBackdrop": "./assets/scenes/prologue_home.webp?v=12"
+      "dialogueBackdrop": "./assets/scenes/prologue_home.webp?v=13"
     },
     "cafe": {
       "id": "cafe",
       "name": "The Corner Roast · Coffee Shop",
       "shortName": "Coffee Shop",
       "subtitle": "Wednesday — Last morning coffee before France",
-      "bgImage": "./assets/scenes/prologue_cafe.webp?v=12",
+      "bgImage": "./assets/scenes/prologue_cafe.webp?v=13",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.06,
@@ -274,7 +274,7 @@
         }
       ],
       "moveSpeedMultiplier": 1.15,
-      "dialogueBackdrop": "./assets/scenes/prologue_cafe.webp?v=12"
+      "dialogueBackdrop": "./assets/scenes/prologue_cafe.webp?v=13"
     }
   },
   "zones": [
@@ -305,7 +305,7 @@
       "voiceName": "en-US-Chirp3-HD-Kore",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/hannah_idle.webp?v=12"
+        "idle": "./assets/sprites/hannah_idle.webp?v=13"
       },
       "scenesByFlag": [
         {
@@ -343,7 +343,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Vindemiatrix",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/sylvie_idle.webp?v=12"
+        "idle": "./assets/sprites/sylvie_idle.webp?v=13"
       },
       "scenesByFlag": [
         {
@@ -373,7 +373,7 @@
       "voiceName": "en-US-Chirp3-HD-Puck",
       "register": "en",
       "spriteSet": {
-        "idle": "./assets/sprites/sam_idle.webp?v=12"
+        "idle": "./assets/sprites/sam_idle.webp?v=13"
       },
       "sceneKey": "sam_cafe",
       "schedule": [
@@ -407,7 +407,7 @@
       "voiceName": "fr-FR-Chirp3-HD-Aoede",
       "register": "tu",
       "spriteSet": {
-        "idle": "./assets/sprites/camille_idle.webp?v=12"
+        "idle": "./assets/sprites/camille_idle.webp?v=13"
       },
       "scenesByFlag": [
         {
