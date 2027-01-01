@@ -327,13 +327,6 @@ export class DialogueController {
         addSeenEvent(st, ev.location || st.day.locationId || 'place', ev.seenSummary);
       }
       addLinguisticXp(st, 10);
-      // Auto-mark courtyard_mingled once player hands over the apéro and mingles with the circle
-      if (st?.day?.dayFlags?.courtyard_served_apero && (st.day.dayFlags.courtyard_talia_icebreak || st.day.dayFlags.courtyard_chatted_julien)) {
-        if (!st.day.dayFlags.courtyard_mingled) {
-          st.day.dayFlags.courtyard_mingled = true;
-          if (this.onToast) this.onToast(localizeText("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", st), 'good');
-        }
-      }
       reconcileLeads(st);
       saveProfile(st);
     }
@@ -1437,6 +1430,13 @@ export class DialogueController {
       }
       if (scene.bookmarkLabel) {
         createBookmark(st, scene.bookmarkLabel, false, scene.dependsOnFlags || []);
+      }
+      // Auto-mark courtyard_mingled once player hands over the apéro and mingles with the circle
+      if (st?.day?.dayFlags?.courtyard_served_apero && (st.day.dayFlags.courtyard_talia_icebreak || st.day.dayFlags.courtyard_chatted_julien || st.day.completedScenes?.lucas_soiree || st.day.completedScenes?.sabine_soiree)) {
+        if (!st.day.dayFlags.courtyard_mingled) {
+          st.day.dayFlags.courtyard_mingled = true;
+          if (this.onToast) this.onToast(localizeText("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", st), 'good');
+        }
       }
       reconcileLeads(st);
       saveProfile(st);

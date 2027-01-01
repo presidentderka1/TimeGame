@@ -362,6 +362,26 @@ export function reconcileLeads(state) {
   if (!f.bought_cabecou && cs.nadia_fromagerie) {
     delete cs.nadia_fromagerie;
   }
+  // Self-heal courtyard_mingled for existing saves where player already served the apéro & mingled in the soirée!
+  const servedOrEmpty = Boolean(
+    f.courtyard_served_apero ||
+    cs.claire_soiree ||
+    (f.invited_to_soiree && f.bought_cabecou && !hasInv('plateau_cabecou'))
+  );
+  if (servedOrEmpty) {
+    f.courtyard_served_apero = true;
+  }
+  const mingledWithFriends = Boolean(
+    f.courtyard_talia_icebreak ||
+    f.courtyard_chatted_julien ||
+    cs.talia_soiree ||
+    cs.julien_soiree ||
+    cs.lucas_soiree ||
+    cs.sabine_soiree
+  );
+  if (f.courtyard_served_apero && mingledWithFriends) {
+    f.courtyard_mingled = true;
+  }
   if (!f.courtyard_mingled && cs.elodie_soiree_too_fast) {
     delete cs.elodie_soiree_too_fast;
   }

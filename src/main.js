@@ -15,6 +15,7 @@ import {
   jumpForwardToBookmark,
   reconcileLeads,
   addItem,
+  removeItem,
   hasItem,
   addMemoryNote,
   upsertLead,
@@ -211,10 +212,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=16'),
-    fetch('./data/prologue/scenes.json?v=16'),
-    fetch('./data/monpazier/world.json?v=16'),
-    fetch('./data/monpazier/scenes.json?v=16')
+    fetch('./data/prologue/world.json?v=17'),
+    fetch('./data/prologue/scenes.json?v=17'),
+    fetch('./data/monpazier/world.json?v=17'),
+    fetch('./data/monpazier/scenes.json?v=17')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -806,6 +807,30 @@ function handleHotspot(hs) {
   if (hs.action === 'wardrobe') {
     openWardrobeModal();
     return;
+  }
+  if (hs.action === 'serve_apero') {
+    const f = state?.day?.dayFlags || {};
+    if (!f.courtyard_served_apero && (hasItem(state, 'plateau_cabecou') || hasItem(state, 'tourte_seigle') || f.bought_cabecou)) {
+      removeItem(state, 'plateau_cabecou');
+      removeItem(state, 'tourte_seigle');
+      state.day.dayFlags.courtyard_served_apero = true;
+      reconcileLeads(state);
+      flushSaveNow(state);
+      audio.playSfx('best');
+      const readyNow = Boolean(state.day.dayFlags.courtyard_mingled);
+      showToast('', 'good', {
+        replace: true,
+        title: "🍷 Table d'apéro garnie !",
+        bodyLines: [
+          localizeText("Tu poses le Cabécou aux noix de Nadia et la tourte de seigle chaude de Claire au milieu de la table !", state),
+          readyNow
+            ? localizeText("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", state)
+            : localizeText("Dis bonsoir à Talia ou Julien, puis file rejoindre Élodie dehors près de la bougie !", state)
+        ]
+      });
+      refreshHud();
+      return;
+    }
   }
 
   const lines = [];

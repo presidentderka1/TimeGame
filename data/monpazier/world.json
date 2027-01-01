@@ -1,5 +1,5 @@
 {
-  "chapterId": "monpazier_ch1_v9_2_2",
+  "chapterId": "monpazier_ch1_v9_2_3",
   "title": "Contretemps v9.2 — Chapitre 1 : Un Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
@@ -1141,8 +1141,8 @@
           "y": 526,
           "radius": 48,
           "targetScene": "soiree_maison",
-          "spawnX": 682,
-          "spawnY": 592,
+          "spawnX": 668,
+          "spawnY": 568,
           "travelMinutes": 2,
           "requiresFlag": "invited_to_soiree",
           "lockedToast": "Une porte en bois fermée donnant sur une cour fleurie. Il faut y être invité ce soir !"
@@ -1489,7 +1489,7 @@
       "walkPolys": [
         [
           [
-            395,
+            408,
             468
           ],
           [
@@ -1497,40 +1497,52 @@
             438
           ],
           [
-            735,
-            428
+            725,
+            424
           ],
           [
-            848,
-            492
+            768,
+            392
           ],
           [
-            935,
-            445
+            952,
+            374
           ],
           [
-            1078,
-            478
+            1048,
+            382
           ],
           [
-            1085,
-            578
+            1082,
+            414
           ],
           [
-            945,
-            615
+            1036,
+            446
           ],
           [
-            765,
-            668
+            952,
+            476
           ],
           [
-            520,
-            668
+            842,
+            534
           ],
           [
-            392,
-            598
+            748,
+            588
+          ],
+          [
+            688,
+            628
+          ],
+          [
+            530,
+            646
+          ],
+          [
+            404,
+            594
           ]
         ]
       ],
@@ -1540,13 +1552,13 @@
           "x": 418,
           "y": 512,
           "w": 135,
-          "h": 84
+          "h": 80
         },
         {
-          "id": "arch_divider_wall",
-          "x": 815,
-          "y": 405,
-          "w": 46,
+          "id": "arch_right_pillar",
+          "x": 844,
+          "y": 444,
+          "w": 68,
           "h": 92
         }
       ],
@@ -1556,8 +1568,8 @@
           "id": "soiree_to_rj",
           "icon": "🚪",
           "label": "Sortir · Rue de la Justice",
-          "x": 678,
-          "y": 648,
+          "x": 668,
+          "y": 612,
           "radius": 52,
           "targetScene": "rue_justice",
           "spawnX": 1105,
@@ -1570,10 +1582,11 @@
           "id": "hs_soiree_table",
           "icon": "🍷",
           "label": "Table d'apéro · Vin du Périgord & noix",
-          "prompt": "Observer la table de la soirée",
+          "prompt": "Poser / observer l'apéro sur la table",
           "x": 572,
           "y": 556,
-          "description": "Des verres de Pécharmant, des noix fraîches et la guitare de Julien près de la cheminée. Les guirlandes éclairent doucement la petite cour pavée."
+          "action": "serve_apero",
+          "description": "Des verres de Pécharmant, du Cabécou aux noix, du pain de seigle et la guitare de Julien près de la cheminée. Les guirlandes éclairent doucement la petite cour pavée."
         }
       ],
       "lanterns": [
@@ -1758,8 +1771,8 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 1036,
-          "y": 532,
+          "x": 1034,
+          "y": 424,
           "facing": -1,
           "activity": "Profite du calme près du banc sous les guirlandes",
           "requiresFlag": "invited_to_soiree",
@@ -2044,8 +2057,8 @@
           "start": 1255,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 672,
-          "y": 452,
+          "x": 684,
+          "y": 448,
           "facing": -1,
           "activity": "Sert le Pécharmant dans le salon de la soirée",
           "requiresFlag": "invited_to_soiree"
@@ -2368,8 +2381,8 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 438,
-          "y": 622,
+          "x": 492,
+          "y": 614,
           "facing": 1,
           "activity": "Gratte doucement sa guitare près du feu",
           "requiresFlag": "invited_to_soiree"
@@ -2798,8 +2811,8 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 922,
-          "y": 476,
+          "x": 946,
+          "y": 422,
           "facing": 1,
           "activity": "Détendue sous les guirlandes de la cour",
           "requiresFlag": "invited_to_soiree"
@@ -3465,8 +3478,8 @@
         "saw_julien_encore"
       ],
       "targetSceneId": "soiree_maison",
-      "targetX": 682,
-      "targetY": 592
+      "targetX": 668,
+      "targetY": 568
     }
   ]
 }
