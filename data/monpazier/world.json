@@ -1,6 +1,6 @@
 {
-  "chapterId": "monpazier_ch1_complete_v8_1",
-  "title": "Contretemps — Chapitre 1 : Un Jeudi à Monpazier",
+  "chapterId": "monpazier_ch1_v9_complete",
+  "title": "Contretemps v9.0 — Chapitre 1 : Un Jeudi à Monpazier",
   "startMinutes": 580,
   "startSceneId": "place_cornieres",
   "startPos": {
@@ -13,20 +13,32 @@
       "label": "10:15 · Plein rush du marché du jeudi"
     },
     {
-      "minutes": 675,
-      "label": "11:15 · Livraison sono & bavardages"
+      "minutes": 655,
+      "label": "10:55 · Avant le rush de 11h15 (Porte ND / Carreyrou)"
     },
     {
-      "minutes": 750,
-      "label": "12:30 · Fin du marché & pause déjeuner"
+      "minutes": 675,
+      "label": "11:15 · Livraison sono & bavardages au Café"
+    },
+    {
+      "minutes": 700,
+      "label": "11:40 · Avant la fin du Cabécou (Rue Saint-Jacques)"
+    },
+    {
+      "minutes": 745,
+      "label": "12:25 · Passage d'Élodie (Rue Notre-Dame)"
+    },
+    {
+      "minutes": 840,
+      "label": "14:00 · Série photo de Talia (Rue Notre-Dame)"
     },
     {
       "minutes": 870,
       "label": "14:30 · Essais son à l'Église Saint-Dominique"
     },
     {
-      "minutes": 1020,
-      "label": "17:00 · Fin d'après-midi dorée à Monpazier"
+      "minutes": 900,
+      "label": "15:00 · Lumière dorée Rue Saint-Jacques"
     },
     {
       "minutes": 1155,
@@ -37,12 +49,8 @@
       "label": "19:30 · Début du concert acoustique !"
     },
     {
-      "minutes": 1250,
-      "label": "20:50 · Sortie du concert · Place des Cornières"
-    },
-    {
-      "minutes": 1320,
-      "label": "22:00 · Soirée nocturne sous les arcades"
+      "minutes": 1245,
+      "label": "20:45 · Après-concert · Place des Cornières"
     }
   ],
   "scenes": {
@@ -51,7 +59,7 @@
       "name": "Place des Cornières & La Halle",
       "shortName": "Place des Cornières",
       "subtitle": "Cœur de la bastide · Arcades sur les 4 côtés & Halle au sud",
-      "bgImage": "./assets/scenes/place_cornieres.webp?v=10",
+      "bgImage": "./assets/scenes/place_cornieres.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.65,
@@ -68,98 +76,113 @@
       "walkPolys": [
         [
           [
-            405,
-            505
+            445,
+            495
           ],
           [
-            505,
+            535,
             445
           ],
           [
-            758,
-            378
+            748,
+            386
           ],
           [
-            890,
-            448
+            852,
+            435
           ],
           [
-            1015,
-            515
+            968,
+            498
           ],
           [
-            965,
-            585
+            942,
+            545
           ],
           [
-            735,
-            682
+            888,
+            565
           ],
           [
-            608,
-            705
+            728,
+            668
           ],
           [
-            505,
-            622
+            625,
+            688
           ],
           [
-            435,
-            560
+            555,
+            635
+          ],
+          [
+            472,
+            565
+          ],
+          [
+            442,
+            520
           ]
         ]
       ],
       "obstacles": [
         {
-          "id": "stall_north",
-          "x": 582,
-          "y": 412,
-          "w": 115,
-          "h": 54
+          "id": "stall_north_red",
+          "x": 592,
+          "y": 442,
+          "w": 42,
+          "h": 22
+        },
+        {
+          "id": "stall_north_cream",
+          "x": 646,
+          "y": 426,
+          "w": 40,
+          "h": 20
         },
         {
           "id": "stall_east",
-          "x": 745,
-          "y": 420,
-          "w": 92,
-          "h": 52
+          "x": 762,
+          "y": 434,
+          "w": 52,
+          "h": 26
         },
         {
           "id": "stall_mid",
-          "x": 665,
-          "y": 476,
-          "w": 106,
-          "h": 56
+          "x": 684,
+          "y": 494,
+          "w": 66,
+          "h": 26
         },
         {
           "id": "stall_sw",
-          "x": 425,
-          "y": 532,
-          "w": 130,
-          "h": 74
+          "x": 452,
+          "y": 546,
+          "w": 76,
+          "h": 36
         }
       ],
       "obstaclePolys": [
         [
           [
-            626,
-            560
+            638,
+            562
           ],
           [
-            855,
-            492
+            852,
+            496
           ],
           [
-            955,
-            548
+            932,
+            545
           ],
           [
-            755,
-            646
+            748,
+            636
           ],
           [
-            635,
-            588
+            646,
+            586
           ]
         ]
       ],
@@ -168,8 +191,8 @@
           "id": "to_rue_notre_dame",
           "icon": "⬆️",
           "label": "Coin NE · Rue Notre-Dame & Église",
-          "x": 748,
-          "y": 392,
+          "x": 744,
+          "y": 404,
           "radius": 42,
           "targetScene": "rue_notre_dame",
           "spawnX": 355,
@@ -180,8 +203,8 @@
           "id": "to_cafe_cornieres",
           "icon": "☕",
           "label": "Arcades Ouest · Café des Cornières",
-          "x": 442,
-          "y": 506,
+          "x": 458,
+          "y": 512,
           "radius": 38,
           "targetScene": "cafe_cornieres",
           "spawnX": 1085,
@@ -192,8 +215,8 @@
           "id": "to_rue_saint_jacques",
           "icon": "↖️",
           "label": "Coin NO · Rue Saint-Jacques",
-          "x": 518,
-          "y": 452,
+          "x": 532,
+          "y": 460,
           "radius": 38,
           "targetScene": "rue_saint_jacques",
           "spawnX": 560,
@@ -204,8 +227,8 @@
           "id": "to_rue_justice",
           "icon": "↙️",
           "label": "Coin SO · Rue de la Justice & Gîte",
-          "x": 588,
-          "y": 676,
+          "x": 618,
+          "y": 666,
           "radius": 40,
           "targetScene": "rue_justice",
           "spawnX": 265,
@@ -216,8 +239,8 @@
           "id": "to_carreyrou",
           "icon": "↗️",
           "label": "Coin SE · Le Carreyrou",
-          "x": 945,
-          "y": 492,
+          "x": 928,
+          "y": 502,
           "radius": 38,
           "targetScene": "carreyrou",
           "spawnX": 395,
@@ -270,46 +293,39 @@
       ],
       "strollerWaypoints": [
         [
-          525,
+          520,
           515
         ],
         [
-          608,
-          535
+          620,
+          530
         ],
         [
-          648,
-          492
+          720,
+          448
         ],
         [
-          730,
-          442
-        ],
-        [
-          855,
+          848,
           468
         ],
         [
-          612,
-          645
+          625,
+          650
         ],
         [
-          568,
+          565,
           575
-        ],
-        [
-          705,
-          412
         ]
       ],
-      "moveSpeedMultiplier": 0.92
+      "moveSpeedMultiplier": 0.92,
+      "dialogueBackdrop": "./assets/backdrops/place_cornieres.webp?v=12"
     },
     "rue_notre_dame": {
       "id": "rue_notre_dame",
       "name": "Rue Notre-Dame",
       "shortName": "Rue Notre-Dame",
       "subtitle": "Du coin NE de la place vers l'Église Saint-Dominique et la Porte Nord",
-      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=10",
+      "bgImage": "./assets/scenes/rue_notre_dame.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -326,58 +342,62 @@
       "walkPolys": [
         [
           [
-            215,
-            625
+            235,
+            648
           ],
           [
-            415,
-            520
-          ],
-          [
-            740,
-            345
-          ],
-          [
-            975,
-            195
-          ],
-          [
-            1085,
-            225
-          ],
-          [
-            855,
-            415
-          ],
-          [
-            805,
+            455,
             540
           ],
           [
-            1070,
-            625
+            678,
+            405
           ],
           [
-            1015,
-            735
+            762,
+            345
           ],
           [
-            430,
-            742
+            818,
+            368
           ],
           [
-            235,
-            735
+            792,
+            488
+          ],
+          [
+            768,
+            558
+          ],
+          [
+            865,
+            588
+          ],
+          [
+            1048,
+            648
+          ],
+          [
+            1005,
+            732
+          ],
+          [
+            435,
+            738
+          ],
+          [
+            248,
+            732
           ]
         ]
       ],
       "obstacles": [
         {
           "id": "church_low_wall",
-          "x": 710,
-          "y": 560,
-          "w": 145,
-          "h": 58
+          "x": 718,
+          "y": 578,
+          "w": 136,
+          "h": 46
         }
       ],
       "obstaclePolys": [],
@@ -386,20 +406,20 @@
           "id": "rnd_to_place",
           "icon": "🏛️",
           "label": "Arche · Retour Place des Cornières",
-          "x": 275,
-          "y": 635,
+          "x": 278,
+          "y": 655,
           "radius": 52,
           "targetScene": "place_cornieres",
-          "spawnX": 730,
-          "spawnY": 425,
+          "spawnX": 735,
+          "spawnY": 428,
           "travelMinutes": 2
         },
         {
           "id": "rnd_to_eglise_parvis",
           "icon": "⛪",
           "label": "Parvis · Église Saint-Dominique",
-          "x": 988,
-          "y": 642,
+          "x": 982,
+          "y": 656,
           "radius": 54,
           "targetScene": "eglise_parvis",
           "spawnX": 300,
@@ -410,20 +430,20 @@
           "id": "rnd_to_porte_nd",
           "icon": "🏰",
           "label": "Nord · Porte Notre-Dame",
-          "x": 1005,
-          "y": 235,
+          "x": 782,
+          "y": 372,
           "radius": 48,
           "targetScene": "porte_notre_dame",
           "spawnX": 765,
-          "spawnY": 575,
+          "spawnY": 608,
           "travelMinutes": 2
         },
         {
           "id": "rnd_to_carreyrou",
           "icon": "🪨",
           "label": "Ruelle · Le Carreyrou",
-          "x": 475,
-          "y": 710,
+          "x": 478,
+          "y": 708,
           "radius": 44,
           "targetScene": "carreyrou",
           "spawnX": 775,
@@ -437,8 +457,8 @@
           "icon": "📚",
           "label": "Vitrine · Librairie-Brocante de Sabine",
           "prompt": "Lire la vitrine de la librairie",
-          "x": 575,
-          "y": 465,
+          "x": 562,
+          "y": 498,
           "description": "Un petit carton manuscrit en vitrine annonce : « Dédicace & vieux disques de jazz manouche — ouvert jusqu'à 13h30. PS : Élodie, j'ai mis de côté le recueil de poésie de Char ! »",
           "addsMemory": {
             "id": "clue_elodie_poetry",
@@ -462,34 +482,35 @@
       ],
       "strollerWaypoints": [
         [
-          390,
-          620
+          395,
+          635
         ],
         [
           565,
-          535
+          545
         ],
         [
           705,
-          445
+          455
         ],
         [
-          840,
-          355
+          775,
+          405
         ],
         [
           615,
-          655
+          665
         ]
       ],
-      "moveSpeedMultiplier": 1.0
+      "moveSpeedMultiplier": 1.0,
+      "dialogueBackdrop": "./assets/backdrops/rue_notre_dame.webp?v=12"
     },
     "porte_notre_dame": {
       "id": "porte_notre_dame",
       "name": "Porte Notre-Dame & Foirail Nord",
       "shortName": "Porte Notre-Dame",
       "subtitle": "Entrée nord de la bastide · Tour médiévale au blason de Monpazier",
-      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=10",
+      "bgImage": "./assets/scenes/porte_notre_dame.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.22,
@@ -506,44 +527,44 @@
       "walkPolys": [
         [
           [
-            205,
-            545
+            215,
+            572
           ],
           [
-            475,
-            620
+            470,
+            628
           ],
           [
-            670,
-            560
+            718,
+            606
           ],
           [
-            740,
-            485
+            738,
+            552
           ],
           [
-            820,
-            495
+            798,
+            556
           ],
           [
-            850,
-            595
+            814,
+            616
           ],
           [
-            1085,
-            665
+            1045,
+            672
           ],
           [
-            980,
-            742
+            968,
+            738
           ],
           [
             295,
-            742
+            738
           ],
           [
-            185,
-            645
+            202,
+            648
           ]
         ]
       ],
@@ -554,20 +575,20 @@
           "id": "pnd_to_rnd",
           "icon": "⬇️",
           "label": "Entrer · Rue Notre-Dame",
-          "x": 770,
-          "y": 525,
+          "x": 768,
+          "y": 574,
           "radius": 52,
           "targetScene": "rue_notre_dame",
-          "spawnX": 935,
-          "spawnY": 285,
+          "spawnX": 762,
+          "spawnY": 415,
           "travelMinutes": 2
         },
         {
           "id": "pnd_to_rsj",
           "icon": "⬅️",
           "label": "Foirail Nord · Porte Saint-Jacques",
-          "x": 245,
-          "y": 605,
+          "x": 252,
+          "y": 615,
           "radius": 50,
           "targetScene": "rue_saint_jacques",
           "spawnX": 835,
@@ -581,8 +602,8 @@
           "icon": "📦",
           "label": "Bon de livraison (Sous la bâche bleue)",
           "prompt": "Lire le bon de livraison",
-          "x": 965,
-          "y": 630,
+          "x": 932,
+          "y": 665,
           "description": "Un bon froissé est coincé sur la table vide : « Livraison câbles sono & programmes pour H. Delacroix (Église St-Dominique) — camion bloqué à Beaumont, arrivé à la Porte Nord vers 11h15 ! »",
           "addsMemory": {
             "id": "clue_sound_delivery",
@@ -607,29 +628,30 @@
       "strollerWaypoints": [
         [
           365,
-          650
+          658
         ],
         [
           565,
-          675
+          680
         ],
         [
           755,
-          620
+          642
         ],
         [
-          925,
-          685
+          912,
+          692
         ]
       ],
-      "moveSpeedMultiplier": 1.0
+      "moveSpeedMultiplier": 1.0,
+      "dialogueBackdrop": "./assets/backdrops/porte_notre_dame.webp?v=12"
     },
     "cafe_cornieres": {
       "id": "cafe_cornieres",
       "name": "Café des Cornières (Bar & Arcades)",
       "shortName": "Café des Cornières",
       "subtitle": "Comptoir en zinc & terrasse fraîche sous les voûtes en pierre",
-      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=10",
+      "bgImage": "./assets/scenes/cafe_cornieres.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -764,14 +786,15 @@
           685
         ]
       ],
-      "moveSpeedMultiplier": 1.12
+      "moveSpeedMultiplier": 1.12,
+      "dialogueBackdrop": "./assets/backdrops/cafe_cornieres.webp?v=12"
     },
     "rue_saint_jacques": {
       "id": "rue_saint_jacques",
       "name": "Rue Saint-Jacques & Porte Nord-Ouest",
       "shortName": "Rue Saint-Jacques",
       "subtitle": "Commerces artisanaux, fromagerie & Porte de Saint-Jacques",
-      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=10",
+      "bgImage": "./assets/scenes/rue_saint_jacques.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -788,35 +811,35 @@
       "walkPolys": [
         [
           [
-            320,
+            365,
             738
           ],
           [
-            520,
-            560
+            565,
+            578
           ],
           [
-            705,
-            420
+            745,
+            435
           ],
           [
-            820,
-            290
+            842,
+            316
           ],
           [
-            925,
-            295
+            912,
+            320
           ],
           [
-            945,
-            440
+            914,
+            448
           ],
           [
-            925,
+            898,
             620
           ],
           [
-            900,
+            875,
             738
           ]
         ]
@@ -840,8 +863,8 @@
           "id": "rsj_to_porte_nd",
           "icon": "🏰",
           "label": "Nord · Porte Saint-Jacques → Foirail",
-          "x": 865,
-          "y": 310,
+          "x": 875,
+          "y": 332,
           "radius": 48,
           "targetScene": "porte_notre_dame",
           "spawnX": 305,
@@ -855,8 +878,8 @@
           "icon": "🧀",
           "label": "Pancarte · Fromagerie & Épicerie",
           "prompt": "Lire la pancarte de la fromagerie",
-          "x": 545,
-          "y": 545,
+          "x": 588,
+          "y": 568,
           "description": "« ROCAMADOUR FERMIER & NOIX DU PÉRIGORD — Attention : le dernier plateau de Cabécou affiné est réservé pour la soirée musicale si personne ne le prend avant midi ! »",
           "addsMemory": {
             "id": "clue_cabecou_cheese",
@@ -880,30 +903,31 @@
       ],
       "strollerWaypoints": [
         [
-          520,
-          650
+          535,
+          655
         ],
         [
-          670,
-          560
+          685,
+          565
         ],
         [
-          790,
-          445
+          798,
+          455
         ],
         [
-          845,
-          375
+          865,
+          378
         ]
       ],
-      "moveSpeedMultiplier": 1.0
+      "moveSpeedMultiplier": 1.0,
+      "dialogueBackdrop": "./assets/backdrops/rue_saint_jacques.webp?v=12"
     },
     "carreyrou": {
       "id": "carreyrou",
       "name": "Le Carreyrou (Ruelle Médiévale)",
       "shortName": "Le Carreyrou",
       "subtitle": "Raccourci pavé entre la place et Rue Notre-Dame",
-      "bgImage": "./assets/scenes/carreyrou.webp?v=10",
+      "bgImage": "./assets/scenes/carreyrou.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -920,40 +944,40 @@
       "walkPolys": [
         [
           [
-            265,
-            655
+            295,
+            668
           ],
           [
-            470,
-            555
+            492,
+            568
           ],
           [
-            645,
-            420
-          ],
-          [
-            760,
-            295
-          ],
-          [
-            855,
-            315
-          ],
-          [
-            855,
+            662,
             435
           ],
           [
-            765,
-            570
+            772,
+            315
           ],
           [
-            625,
-            735
+            842,
+            328
           ],
           [
-            275,
-            735
+            838,
+            438
+          ],
+          [
+            752,
+            572
+          ],
+          [
+            618,
+            732
+          ],
+          [
+            305,
+            732
           ]
         ]
       ],
@@ -989,11 +1013,18 @@
         {
           "id": "hs_carreyrou_capo",
           "icon": "🎸",
-          "label": "Banc en pierre (Objet oublié)",
-          "prompt": "Regarder sur le petit banc",
-          "x": 545,
-          "y": 525,
-          "description": "Un capodastre de guitare en laiton et une feuille de partitions griffonnée (« Pour Élodie — rappel acoustique ») sont posés sur le banc en pierre ! Tu les glisses dans ton sac.",
+          "label": "Banc en pierre (Capodastre oublié)",
+          "prompt": "Ramasser le capodastre sur le banc",
+          "x": 548,
+          "y": 558,
+          "minMinutes": 660,
+          "hideIfFlags": [
+            "capo_at_sabine",
+            "returned_julien_capo"
+          ],
+          "hideIfItem": "capo_julien",
+          "triggerCutscene": "midday_capo",
+          "description": "Un capodastre en laiton et une feuille de partitions griffonnée (« Pour Élodie — rappel acoustique ») ! Tu les glisses dans ton sac pour les rendre à Julien avant 14h30.",
           "addsItem": {
             "id": "capo_julien",
             "name": "Capodastre & partitions de Julien",
@@ -1003,8 +1034,15 @@
           "addsMemory": {
             "id": "clue_julien_encore",
             "title": "Le rappel acoustique pour Élodie",
-            "text": "Julien prépare un morceau surprise en rappel ce soir à l'église, dédié à Élodie — mais il a laissé son capodastre dans le Carreyrou !",
+            "text": "Julien prépare un morceau surprise en rappel ce soir à l'église, dédié à Élodie — mais il avait laissé son capodastre en laiton sur le banc du Carreyrou !",
             "source": "Banc du Carreyrou"
+          },
+          "upsertLead": {
+            "id": "lead_julien_capo",
+            "title": "Rendre le capodastre à Julien avant 14h30",
+            "status": "active",
+            "summary": "Tu as retrouvé le capodastre en laiton et les partitions du rappel de Julien. Rapporte-les-lui avant les essais son de 14h30 à Saint-Dominique !",
+            "timeWindow": "Avant 14h30"
           }
         }
       ],
@@ -1021,14 +1059,15 @@
         }
       ],
       "strollerWaypoints": [],
-      "moveSpeedMultiplier": 1.04
+      "moveSpeedMultiplier": 1.04,
+      "dialogueBackdrop": "./assets/backdrops/carreyrou.webp?v=12"
     },
     "rue_justice": {
       "id": "rue_justice",
       "name": "Rue de la Justice & Ton Gîte",
       "shortName": "Rue de la Justice",
       "subtitle": "Côté sud de la place · Porte de ton gîte (Chambre BASTIDE-1284)",
-      "bgImage": "./assets/scenes/rue_justice.webp?v=10",
+      "bgImage": "./assets/scenes/rue_justice.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.18,
@@ -1045,36 +1084,36 @@
       "walkPolys": [
         [
           [
-            165,
-            485
+            185,
+            512
           ],
           [
-            320,
-            485
+            312,
+            512
           ],
           [
-            535,
-            585
+            538,
+            592
           ],
           [
-            875,
-            585
+            882,
+            592
           ],
           [
-            1165,
-            465
+            1148,
+            502
           ],
           [
-            1245,
-            545
+            1228,
+            555
           ],
           [
-            1185,
-            735
+            1175,
+            732
           ],
           [
-            195,
-            735
+            205,
+            732
           ]
         ]
       ],
@@ -1085,24 +1124,24 @@
           "id": "rj_to_place",
           "icon": "🏛️",
           "label": "Arche · Place des Cornières",
-          "x": 228,
-          "y": 518,
+          "x": 232,
+          "y": 535,
           "radius": 52,
           "targetScene": "place_cornieres",
-          "spawnX": 612,
-          "spawnY": 645,
+          "spawnX": 628,
+          "spawnY": 648,
           "travelMinutes": 2
         },
         {
           "id": "rj_to_soiree",
           "icon": "✨",
           "label": "Cour privée · Soirée après-concert",
-          "x": 1165,
-          "y": 505,
+          "x": 1155,
+          "y": 526,
           "radius": 48,
           "targetScene": "soiree_maison",
-          "spawnX": 685,
-          "spawnY": 555,
+          "spawnX": 682,
+          "spawnY": 592,
           "travelMinutes": 2,
           "requiresFlag": "invited_to_soiree",
           "lockedToast": "Une porte en bois fermée donnant sur une cour fleurie. Il faut y être invité ce soir !"
@@ -1115,7 +1154,7 @@
           "label": "Porte de ton Gîte (Bilan & Repos)",
           "prompt": "Entrer au gîte / Voir le bilan",
           "x": 730,
-          "y": 565,
+          "y": 596,
           "action": "sleep"
         },
         {
@@ -1124,7 +1163,7 @@
           "label": "Banc en pierre (Passer le temps)",
           "prompt": "S'asseoir & passer le temps",
           "x": 885,
-          "y": 575,
+          "y": 598,
           "action": "time_skip"
         }
       ],
@@ -1154,14 +1193,15 @@
           625
         ]
       ],
-      "moveSpeedMultiplier": 1.06
+      "moveSpeedMultiplier": 1.06,
+      "dialogueBackdrop": "./assets/backdrops/rue_justice.webp?v=12"
     },
     "eglise_parvis": {
       "id": "eglise_parvis",
       "name": "Parvis · Église Saint-Dominique",
       "shortName": "Parvis St-Dominique",
       "subtitle": "Portail gothique · Arrivée par Rue Notre-Dame",
-      "bgImage": "./assets/scenes/eglise_parvis.webp?v=10",
+      "bgImage": "./assets/scenes/eglise_parvis.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.24,
@@ -1178,47 +1218,43 @@
       "walkPolys": [
         [
           [
-            135,
-            515
-          ],
-          [
-            275,
-            445
+            155,
+            565
           ],
           [
             315,
-            495
+            528
           ],
           [
-            475,
-            548
+            485,
+            552
           ],
           [
-            620,
-            550
-          ],
-          [
-            720,
+            625,
             554
           ],
           [
-            790,
-            610
+            718,
+            558
           ],
           [
-            955,
+            790,
+            614
+          ],
+          [
+            945,
             705
           ],
           [
-            890,
-            744
+            885,
+            740
           ],
           [
             250,
-            744
+            740
           ],
           [
-            145,
+            158,
             655
           ]
         ]
@@ -1306,14 +1342,15 @@
           685
         ]
       ],
-      "moveSpeedMultiplier": 1.0
+      "moveSpeedMultiplier": 1.0,
+      "dialogueBackdrop": "./assets/backdrops/rue_notre_dame.webp?v=12"
     },
     "eglise_interieur": {
       "id": "eglise_interieur",
       "name": "Intérieur · Église Saint-Dominique",
       "shortName": "Nef St-Dominique",
       "subtitle": "Voûtes en pierre dorée · Scène du concert de ce soir",
-      "bgImage": "./assets/scenes/eglise_interieur.webp?v=10",
+      "bgImage": "./assets/scenes/eglise_interieur.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.15,
@@ -1416,14 +1453,15 @@
         }
       ],
       "strollerWaypoints": [],
-      "moveSpeedMultiplier": 1.0
+      "moveSpeedMultiplier": 1.0,
+      "dialogueBackdrop": "./assets/backdrops/eglise_interieur.webp?v=12"
     },
     "soiree_maison": {
       "id": "soiree_maison",
       "name": "Soirée chez un ami · Salon & Cour",
       "shortName": "Cour privée",
       "subtitle": "Guirlandes dorées, vin du Périgord & petit comité",
-      "bgImage": "./assets/scenes/soiree_maison.webp?v=10",
+      "bgImage": "./assets/scenes/soiree_maison.webp?v=12",
       "width": 1344,
       "height": 756,
       "defaultZoom": 1.1,
@@ -1441,48 +1479,75 @@
       "walkPolys": [
         [
           [
-            420,
-            440
+            395,
+            468
           ],
           [
-            720,
-            420
+            495,
+            438
           ],
           [
-            820,
-            490
+            735,
+            428
           ],
           [
-            1050,
-            465
+            848,
+            492
           ],
           [
-            1065,
-            575
+            935,
+            445
           ],
           [
-            755,
-            675
+            1078,
+            478
+          ],
+          [
+            1085,
+            578
+          ],
+          [
+            945,
+            615
+          ],
+          [
+            765,
+            668
           ],
           [
             520,
-            675
+            668
           ],
           [
-            385,
-            560
+            392,
+            598
           ]
         ]
       ],
-      "obstacles": [],
+      "obstacles": [
+        {
+          "id": "salon_wine_table",
+          "x": 418,
+          "y": 512,
+          "w": 135,
+          "h": 84
+        },
+        {
+          "id": "arch_divider_wall",
+          "x": 815,
+          "y": 405,
+          "w": 46,
+          "h": 92
+        }
+      ],
       "obstaclePolys": [],
       "portals": [
         {
           "id": "soiree_to_rj",
           "icon": "🚪",
           "label": "Sortir · Rue de la Justice",
-          "x": 680,
-          "y": 655,
+          "x": 678,
+          "y": 648,
           "radius": 52,
           "targetScene": "rue_justice",
           "spawnX": 1105,
@@ -1496,8 +1561,8 @@
           "icon": "🍷",
           "label": "Table d'apéro · Vin du Périgord & noix",
           "prompt": "Observer la table de la soirée",
-          "x": 585,
-          "y": 545,
+          "x": 572,
+          "y": 556,
           "description": "Des verres de Pécharmant, des noix fraîches et la guitare de Julien près de la cheminée. Les guirlandes éclairent doucement la petite cour pavée."
         }
       ],
@@ -1514,7 +1579,8 @@
         }
       ],
       "strollerWaypoints": [],
-      "moveSpeedMultiplier": 1.12
+      "moveSpeedMultiplier": 1.12,
+      "dialogueBackdrop": "./assets/backdrops/soiree_maison.webp?v=12"
     }
   },
   "zones": [
@@ -1601,20 +1667,25 @@
       "register": "tu",
       "personaHint": "Warm, observant, witty young French art restorer visiting Monpazier for the week; loves René Char poetry, acoustic jazz, and authentic people; busy with restoration work from 10:30 until the 19:30 church concert.",
       "spriteSet": {
-        "idle": "./assets/sprites/elodie_idle.webp?v=10"
+        "idle": "./assets/sprites/elodie_idle.webp?v=12"
       },
       "sceneKey": "elodie_morning_meet",
       "scenesByFlag": [
         {
-          "requiresFlag": "invited_to_soiree",
+          "requiresFlag": "elodie_date_agreed",
           "inScene": "soiree_maison",
-          "requiresCompletedScene": "elodie_soiree_finale",
           "sceneId": "elodie_soiree_after"
         },
         {
           "requiresFlag": "invited_to_soiree",
           "inScene": "soiree_maison",
-          "sceneId": "elodie_soiree_finale"
+          "requiresNotFlag": "courtyard_mingled",
+          "sceneId": "elodie_soiree_too_fast"
+        },
+        {
+          "requiresFlag": "invited_to_soiree",
+          "inScene": "soiree_maison",
+          "sceneId": "elodie_courtyard_boss"
         },
         {
           "afterMinutes": 1245,
@@ -1623,7 +1694,7 @@
         },
         {
           "afterMinutes": 1245,
-          "sceneId": "elodie_evening_boss"
+          "sceneId": "elodie_stage1_verdict"
         },
         {
           "afterMinutes": 1150,
@@ -1631,9 +1702,8 @@
           "sceneId": "elodie_concert_chat"
         },
         {
-          "requiresCompletedScene": "elodie_morning_meet",
-          "afterMinutes": 735,
-          "beforeMinutes": 790,
+          "afterMinutes": 745,
+          "beforeMinutes": 780,
           "sceneId": "elodie_midday_glimpse"
         },
         {
@@ -1644,7 +1714,7 @@
       "schedule": [
         {
           "start": 540,
-          "end": 635,
+          "end": 625,
           "sceneId": "place_cornieres",
           "x": 582,
           "y": 518,
@@ -1652,13 +1722,13 @@
           "activity": "Regarde les paniers de cèpes sur la place"
         },
         {
-          "start": 735,
-          "end": 785,
+          "start": 745,
+          "end": 775,
           "sceneId": "rue_notre_dame",
           "x": 635,
           "y": 495,
           "facing": -1,
-          "activity": "Passe en coup de vent chez Sabine"
+          "activity": "Passe récupérer son recueil de René Char chez Sabine"
         },
         {
           "start": 1150,
@@ -1673,10 +1743,10 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 925,
-          "y": 518,
+          "x": 1036,
+          "y": 532,
           "facing": -1,
-          "activity": "Profite de la cour illuminée sous les guirlandes",
+          "activity": "Profite du calme près du banc sous les guirlandes",
           "requiresFlag": "invited_to_soiree"
         },
         {
@@ -1699,11 +1769,16 @@
       "register": "tu",
       "personaHint": "Friendly young wood-fired baker in Monpazier, knows everyone's morning routine and loves talking sourdough and village life.",
       "spriteSet": {
-        "idle": "./assets/sprites/claire_idle.webp?v=10",
-        "walk": "./assets/sprites/claire_walk1.webp?v=10"
+        "idle": "./assets/sprites/claire_idle.webp?v=12",
+        "walk": "./assets/sprites/claire_walk1.webp?v=12"
       },
       "sceneKey": "claire_boulangerie",
       "scenesByFlag": [
+        {
+          "requiresFlag": "courtyard_served_apero",
+          "inScene": "soiree_maison",
+          "sceneId": "claire_soiree_after_serve"
+        },
         {
           "requiresFlag": "invited_to_soiree",
           "inScene": "soiree_maison",
@@ -1719,43 +1794,49 @@
           "sceneId": "claire_concert_wait"
         },
         {
-          "afterMinutes": 840,
+          "afterMinutes": 825,
           "beforeMinutes": 1140,
           "sceneId": "claire_afternoon_bakery"
         },
         {
-          "afterMinutes": 690,
-          "beforeMinutes": 840,
+          "afterMinutes": 720,
+          "beforeMinutes": 825,
+          "requiresNotFlag": "got_claire_tourte",
+          "sceneId": "claire_midday_sold_out"
+        },
+        {
+          "afterMinutes": 720,
+          "beforeMinutes": 825,
           "sceneId": "claire_midday_cafe"
         }
       ],
       "schedule": [
         {
           "start": 540,
-          "end": 690,
+          "end": 720,
           "sceneId": "place_cornieres",
           "x": 625,
           "y": 472,
           "facing": 1,
-          "activity": "Tient son étal de pain au levain"
+          "activity": "Vend ses tourtes de seigle chaudes (jusqu'à midi)"
         },
         {
-          "start": 690,
-          "end": 840,
+          "start": 720,
+          "end": 825,
           "sceneId": "cafe_cornieres",
           "x": 775,
           "y": 490,
           "facing": 1,
-          "activity": "Souffle un moment au Café des Cornières"
+          "activity": "Déjeune et papote avec Talia au Café des Cornières"
         },
         {
-          "start": 840,
+          "start": 825,
           "end": 1140,
           "sceneId": "rue_saint_jacques",
           "x": 625,
           "y": 575,
           "facing": -1,
-          "activity": "Prépare le levain du lendemain Rue Saint-Jacques"
+          "activity": "Prépare le levain et sort ses paniers au soleil vers 15h00"
         },
         {
           "start": 1140,
@@ -1770,10 +1851,10 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 515,
-          "y": 565,
-          "facing": 1,
-          "activity": "Partage sa tourte de seigle à la soirée",
+          "x": 575,
+          "y": 488,
+          "facing": -1,
+          "activity": "Prépare la table d'apéro dans le salon",
           "requiresFlag": "invited_to_soiree"
         },
         {
@@ -1796,7 +1877,7 @@
       "register": "vous",
       "personaHint": "Proud veteran Périgord mushroom forager, protective of his secret woods, generous with polite newcomers.",
       "spriteSet": {
-        "idle": "./assets/sprites/benoit_idle.webp?v=10"
+        "idle": "./assets/sprites/benoit_idle.webp?v=12"
       },
       "sceneKey": "benoit_market",
       "scenesByFlag": [
@@ -1813,17 +1894,51 @@
           "afterMinutes": 780,
           "beforeMinutes": 1140,
           "sceneId": "benoit_midday_apero"
+        },
+        {
+          "requiresFlag": "benoit_delayed",
+          "beforeMinutes": 780,
+          "sceneId": "benoit_followup"
         }
       ],
       "schedule": [
         {
           "start": 540,
+          "end": 695,
+          "sceneId": "place_cornieres",
+          "x": 670,
+          "y": 635,
+          "facing": -1,
+          "activity": "Vend ses cèpes et girolles sous la Halle"
+        },
+        {
+          "start": 695,
+          "end": 715,
+          "sceneId": "rue_saint_jacques",
+          "x": 645,
+          "y": 555,
+          "facing": -1,
+          "activity": "Passe acheter le dernier Cabécou de Nadia pour son déjeuner",
+          "requiresNotFlag": "benoit_delayed"
+        },
+        {
+          "start": 715,
           "end": 780,
           "sceneId": "place_cornieres",
           "x": 670,
           "y": 635,
           "facing": -1,
-          "activity": "Vend ses cèpes au bord de la Halle"
+          "activity": "Termine le marché avant de remballer ses paniers à 13h00"
+        },
+        {
+          "start": 695,
+          "end": 780,
+          "sceneId": "place_cornieres",
+          "x": 670,
+          "y": 635,
+          "facing": -1,
+          "activity": "Reste à son étal après t'avoir laissé le Cabécou",
+          "requiresFlag": "benoit_delayed"
         },
         {
           "start": 780,
@@ -1832,7 +1947,7 @@
           "x": 495,
           "y": 590,
           "facing": 1,
-          "activity": "Prend un verre bien mérité au comptoir"
+          "activity": "Prend un verre de Pécharmant bien mérité au comptoir"
         },
         {
           "start": 1140,
@@ -1863,7 +1978,7 @@
       "register": "tu",
       "personaHint": "Relaxed, observant 25-year-old waiter at Café des Cornières who overhears half the village's plans.",
       "spriteSet": {
-        "idle": "./assets/sprites/lucas_idle.webp?v=10"
+        "idle": "./assets/sprites/lucas_idle.webp?v=12"
       },
       "sceneKey": "lucas_cafe",
       "scenesByFlag": [
@@ -1882,6 +1997,12 @@
           "sceneId": "lucas_evening_prep"
         },
         {
+          "beforeMinutes": 675,
+          "requiresMemory": "mem_marc_overheard_lucas",
+          "requiresNotFlag": "warned_lucas",
+          "sceneId": "lucas_warn_leak"
+        },
+        {
           "afterMinutes": 690,
           "beforeMinutes": 1020,
           "sceneId": "lucas_midday_gossip"
@@ -1890,25 +2011,25 @@
       "schedule": [
         {
           "start": 540,
-          "end": 1244,
+          "end": 1255,
           "sceneId": "cafe_cornieres",
           "x": 515,
           "y": 535,
           "facing": 1,
-          "activity": "Sert les cafés entre le zinc et les arcades"
+          "activity": "Sert les cafés et prépare les lanternes sous les arcades"
         },
         {
-          "start": 1245,
+          "start": 1255,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 675,
-          "y": 485,
+          "x": 672,
+          "y": 452,
           "facing": -1,
-          "activity": "Sert les verres dans le salon de la soirée",
+          "activity": "Sert le Pécharmant dans le salon de la soirée",
           "requiresFlag": "invited_to_soiree"
         },
         {
-          "start": 1245,
+          "start": 1255,
           "end": 1440,
           "sceneId": "cafe_cornieres",
           "x": 515,
@@ -1927,7 +2048,7 @@
       "register": "vous",
       "personaHint": "Sharp-eyed Monpazier local who knows every alley, every rumor, and who gets along with whom.",
       "spriteSet": {
-        "idle": "./assets/sprites/mathilde_idle.webp?v=10"
+        "idle": "./assets/sprites/mathilde_idle.webp?v=12"
       },
       "sceneKey": "mathilde_market",
       "scenesByFlag": [
@@ -1941,9 +2062,14 @@
           "sceneId": "mathilde_pre_concert"
         },
         {
-          "afterMinutes": 675,
+          "afterMinutes": 705,
           "beforeMinutes": 1140,
           "sceneId": "mathilde_midday_street"
+        },
+        {
+          "afterMinutes": 675,
+          "beforeMinutes": 705,
+          "sceneId": "mathilde_capo_walk"
         }
       ],
       "schedule": [
@@ -1954,25 +2080,43 @@
           "x": 795,
           "y": 485,
           "facing": -1,
-          "activity": "Fait son tour du marché"
+          "activity": "Fait son tour du marché pour les légumes du midi"
         },
         {
           "start": 675,
-          "end": 810,
+          "end": 690,
+          "sceneId": "carreyrou",
+          "x": 510,
+          "y": 585,
+          "facing": 1,
+          "activity": "Traverse le Carreyrou en jetant un œil au banc"
+        },
+        {
+          "start": 690,
+          "end": 705,
+          "sceneId": "rue_notre_dame",
+          "x": 545,
+          "y": 548,
+          "facing": -1,
+          "activity": "Dépose un objet trouvé chez Sabine"
+        },
+        {
+          "start": 705,
+          "end": 795,
           "sceneId": "rue_saint_jacques",
           "x": 745,
           "y": 525,
           "facing": -1,
-          "activity": "Discute devant la fromagerie"
+          "activity": "Achète du fromage et bavarde Rue Saint-Jacques"
         },
         {
-          "start": 810,
+          "start": 795,
           "end": 1140,
           "sceneId": "rue_notre_dame",
           "x": 545,
           "y": 560,
           "facing": 1,
-          "activity": "Bavarde Rue Notre-Dame"
+          "activity": "Se promène tranquillement Rue Notre-Dame"
         },
         {
           "start": 1140,
@@ -1990,7 +2134,7 @@
           "x": 505,
           "y": 520,
           "facing": 1,
-          "activity": "Applaudit encore le trio sous les arcades"
+          "activity": "Commente le concert sous les arcades"
         }
       ]
     },
@@ -2003,7 +2147,7 @@
       "register": "vous",
       "personaHint": "Warm, slightly flustered 60s cultural organizer running tonight's 19:30 acoustic concert at Église Saint-Dominique.",
       "spriteSet": {
-        "idle": "./assets/sprites/henri_idle.webp?v=10"
+        "idle": "./assets/sprites/henri_idle.webp?v=12"
       },
       "sceneKey": "henri_concert",
       "scenesByFlag": [
@@ -2018,17 +2162,17 @@
         },
         {
           "requiresFlag": "helped_henri_delivery",
-          "afterMinutes": 765,
+          "afterMinutes": 675,
           "beforeMinutes": 1140,
           "sceneId": "henri_afternoon_grateful"
         },
         {
-          "afterMinutes": 660,
-          "beforeMinutes": 765,
+          "afterMinutes": 655,
+          "beforeMinutes": 735,
           "sceneId": "henri_porte_delivery"
         },
         {
-          "afterMinutes": 765,
+          "afterMinutes": 735,
           "beforeMinutes": 1140,
           "sceneId": "henri_afternoon_stressed"
         }
@@ -2036,39 +2180,51 @@
       "schedule": [
         {
           "start": 540,
-          "end": 660,
+          "end": 655,
           "sceneId": "eglise_parvis",
           "x": 608,
           "y": 590,
           "facing": -1,
-          "activity": "Installe le chevalet du concert"
+          "activity": "Installe le chevalet du concert et vérifie les clés"
         },
         {
-          "start": 660,
-          "end": 765,
+          "start": 655,
+          "end": 695,
           "sceneId": "porte_notre_dame",
           "x": 850,
-          "y": 625,
+          "y": 665,
           "facing": -1,
-          "activity": "Attend le camion de sono à la Porte Nord"
+          "activity": "Attend le camion de câbles sono à la Porte Nord",
+          "requiresNotFlag": "helped_henri_delivery"
         },
         {
-          "start": 765,
-          "end": 1140,
+          "start": 695,
+          "end": 735,
+          "sceneId": "porte_notre_dame",
+          "x": 850,
+          "y": 665,
+          "facing": -1,
+          "activity": "Peine seul avec ses lourdes caisses de sono",
+          "requiresNotFlag": "helped_henri_delivery"
+        },
+        {
+          "start": 675,
+          "end": 1244,
           "sceneId": "eglise_interieur",
           "x": 700,
           "y": 495,
           "facing": -1,
-          "activity": "Supervise les essais son dans la nef"
+          "activity": "Installe la sono et prépare la nef avec soin",
+          "requiresFlag": "helped_henri_delivery"
         },
         {
-          "start": 1140,
+          "start": 735,
           "end": 1244,
           "sceneId": "eglise_interieur",
-          "x": 688,
-          "y": 510,
+          "x": 700,
+          "y": 495,
           "facing": -1,
-          "activity": "Accueille le public pour le concert de 19h30"
+          "activity": "Prépare la nef dans la précipitation"
         },
         {
           "start": 1245,
@@ -2090,7 +2246,7 @@
       "register": "tu",
       "personaHint": "Easygoing 26-year-old acoustic guitarist playing tonight's concert; close friend of Élodie; absent-minded about his guitar gear.",
       "spriteSet": {
-        "idle": "./assets/sprites/julien_idle.webp?v=10"
+        "idle": "./assets/sprites/julien_idle.webp?v=12"
       },
       "sceneKey": "julien_morning_cafe",
       "scenesByFlag": [
@@ -2119,7 +2275,7 @@
           "sceneId": "julien_after_capo"
         },
         {
-          "afterMinutes": 675,
+          "afterMinutes": 665,
           "beforeMinutes": 1150,
           "sceneId": "julien_midday_panic"
         }
@@ -2127,38 +2283,47 @@
       "schedule": [
         {
           "start": 540,
-          "end": 675,
+          "end": 650,
           "sceneId": "cafe_cornieres",
           "x": 885,
           "y": 645,
           "facing": -1,
-          "activity": "Accorde ses idées avec un expresso"
+          "activity": "Prend un expresso en notant les accords du rappel"
         },
         {
-          "start": 675,
-          "end": 840,
+          "start": 650,
+          "end": 665,
+          "sceneId": "carreyrou",
+          "x": 575,
+          "y": 562,
+          "facing": 1,
+          "activity": "Coupe par le Carreyrou en réglant sa sangle de guitare"
+        },
+        {
+          "start": 665,
+          "end": 765,
           "sceneId": "rue_notre_dame",
-          "x": 785,
-          "y": 545,
+          "x": 773,
+          "y": 533,
           "facing": -1,
           "activity": "Cherche partout son capodastre perdu"
         },
         {
-          "start": 840,
+          "start": 765,
           "end": 1244,
           "sceneId": "eglise_interieur",
           "x": 640,
           "y": 496,
           "facing": 1,
-          "activity": "Répète et joue dans la nef de Saint-Dominique"
+          "activity": "Répète les morceaux dans la nef"
         },
         {
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 735,
-          "y": 565,
-          "facing": -1,
+          "x": 438,
+          "y": 622,
+          "facing": 1,
           "activity": "Gratte doucement sa guitare près du feu",
           "requiresFlag": "invited_to_soiree"
         },
@@ -2182,7 +2347,7 @@
       "register": "vous",
       "personaHint": "Cultured, warm bookshop owner on Rue Notre-Dame; knows Élodie well and appreciates genuine curiosity about Dordogne culture.",
       "spriteSet": {
-        "idle": "./assets/sprites/sabine_idle.webp?v=10"
+        "idle": "./assets/sprites/sabine_idle.webp?v=12"
       },
       "sceneKey": "sabine_bookshop",
       "scenesByFlag": [
@@ -2201,7 +2366,19 @@
           "sceneId": "sabine_pre_concert"
         },
         {
-          "afterMinutes": 750,
+          "requiresFlag": "capo_at_sabine",
+          "requiresNotFlag": "returned_julien_capo",
+          "beforeMinutes": 1140,
+          "sceneId": "sabine_lost_capo"
+        },
+        {
+          "afterMinutes": 840,
+          "beforeMinutes": 1140,
+          "requiresNotFlag": "sabine_moved_cart",
+          "sceneId": "sabine_afternoon_cart"
+        },
+        {
+          "afterMinutes": 840,
           "beforeMinutes": 1140,
           "sceneId": "sabine_afternoon"
         }
@@ -2209,12 +2386,30 @@
       "schedule": [
         {
           "start": 540,
+          "end": 810,
+          "sceneId": "rue_notre_dame",
+          "x": 495,
+          "y": 517,
+          "facing": 1,
+          "activity": "Tient sa librairie-brocante Rue Notre-Dame"
+        },
+        {
+          "start": 810,
+          "end": 870,
+          "sceneId": "cafe_cornieres",
+          "x": 745,
+          "y": 535,
+          "facing": 1,
+          "activity": "Fait sa pause déjeuner tranquille au Café"
+        },
+        {
+          "start": 870,
           "end": 1140,
           "sceneId": "rue_notre_dame",
           "x": 495,
-          "y": 505,
+          "y": 517,
           "facing": 1,
-          "activity": "Tient sa petite librairie-brocante"
+          "activity": "Rouvre sa librairie l'après-midi (avec son chariot sur le trottoir)"
         },
         {
           "start": 1140,
@@ -2229,8 +2424,8 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 465,
-          "y": 485,
+          "x": 452,
+          "y": 462,
           "facing": 1,
           "activity": "Discute poésie et musique près de la cheminée",
           "requiresFlag": "invited_to_soiree"
@@ -2255,27 +2450,46 @@
       "register": "tu",
       "personaHint": "Boisterous local know-it-all who loves gossip and tries to impress Élodie's circle; if you overshare with him, he repeats it around town!",
       "spriteSet": {
-        "idle": "./assets/sprites/marc_idle.webp?v=10"
+        "idle": "./assets/sprites/marc_idle.webp?v=12"
       },
       "sceneKey": "marc_morning_gate",
       "scenesByFlag": [
         {
-          "requiresFlag": "tipped_off_marc",
+          "afterMinutes": 1245,
+          "requiresFlag": "marc_derailed",
+          "requiresNotFlag": "tipped_off_marc",
+          "sceneId": "marc_post_concert_chill"
+        },
+        {
+          "afterMinutes": 1245,
+          "requiresFlag": "warned_lucas",
+          "requiresNotFlag": "tipped_off_marc",
+          "sceneId": "marc_post_concert_chill"
+        },
+        {
           "afterMinutes": 1245,
           "sceneId": "marc_post_concert_crashing"
         },
         {
-          "afterMinutes": 1245,
-          "sceneId": "marc_post_concert_chill"
+          "afterMinutes": 655,
+          "beforeMinutes": 1245,
+          "requiresFlag": "marc_derailed",
+          "sceneId": "marc_cafe_late_missed"
         },
         {
-          "requiresFlag": "tipped_off_marc",
-          "afterMinutes": 690,
+          "afterMinutes": 655,
           "beforeMinutes": 1245,
+          "requiresFlag": "tipped_off_marc",
           "sceneId": "marc_cafe_boasting"
         },
         {
-          "afterMinutes": 690,
+          "afterMinutes": 655,
+          "beforeMinutes": 1245,
+          "requiresFlag": "marc_overheard_cafe",
+          "sceneId": "marc_cafe_overheard_boast"
+        },
+        {
+          "afterMinutes": 655,
           "beforeMinutes": 1245,
           "sceneId": "marc_cafe_normal"
         }
@@ -2283,21 +2497,21 @@
       "schedule": [
         {
           "start": 540,
-          "end": 690,
+          "end": 655,
           "sceneId": "porte_notre_dame",
           "x": 540,
-          "y": 650,
+          "y": 662,
           "facing": 1,
-          "activity": "Discute avec les passants à la Porte Nord"
+          "activity": "Récupère son journal et discute avec les livreurs à la Porte Nord"
         },
         {
-          "start": 690,
+          "start": 655,
           "end": 1244,
           "sceneId": "cafe_cornieres",
           "x": 795,
           "y": 630,
           "facing": -1,
-          "activity": "Tient salon en terrasse au café"
+          "activity": "Prend son café et écoute les ragots en terrasse"
         },
         {
           "start": 1245,
@@ -2307,7 +2521,10 @@
           "y": 537,
           "facing": 1,
           "activity": "S'incruste bruyamment près d'Élodie et Julien",
-          "requiresFlag": "tipped_off_marc"
+          "requiresAnyFlag": [
+            "marc_overheard_cafe",
+            "tipped_off_marc"
+          ]
         },
         {
           "start": 1245,
@@ -2316,7 +2533,7 @@
           "x": 795,
           "y": 630,
           "facing": -1,
-          "activity": "Rentre tranquillement voir le match au bar"
+          "activity": "Regarde tranquillement le match au comptoir"
         }
       ]
     },
@@ -2329,7 +2546,7 @@
       "register": "vous",
       "personaHint": "Energetic Périgord cheesemonger on Rue Saint-Jacques, loves sharing tasting tips and village gossip.",
       "spriteSet": {
-        "idle": "./assets/sprites/nadia_idle.webp?v=10"
+        "idle": "./assets/sprites/nadia_idle.webp?v=12"
       },
       "sceneKey": "nadia_fromagerie",
       "scenesByFlag": [
@@ -2341,26 +2558,36 @@
           "requiresFlag": "bought_cabecou",
           "beforeMinutes": 1245,
           "sceneId": "nadia_after_buy"
+        },
+        {
+          "requiresFlag": "benoit_bought_cabecou",
+          "beforeMinutes": 1245,
+          "sceneId": "nadia_sold_out_benoit"
+        },
+        {
+          "afterMinutes": 780,
+          "beforeMinutes": 1245,
+          "sceneId": "nadia_afternoon_closed"
         }
       ],
       "schedule": [
         {
           "start": 540,
-          "end": 810,
+          "end": 780,
           "sceneId": "rue_saint_jacques",
-          "x": 590,
-          "y": 515,
+          "x": 608,
+          "y": 545,
           "facing": 1,
-          "activity": "Découpe des Cabécous devant sa boutique"
+          "activity": "Tient sa fromagerie Rue Saint-Jacques (ferme à 13h00)"
         },
         {
-          "start": 810,
+          "start": 780,
           "end": 1244,
           "sceneId": "rue_justice",
           "x": 525,
           "y": 620,
           "facing": 1,
-          "activity": "Profite du soleil Rue de la Justice"
+          "activity": "Range ses affaires et profite du soleil Rue de la Justice"
         },
         {
           "start": 1245,
@@ -2382,7 +2609,7 @@
       "register": "tu",
       "personaHint": "Sharp-witted, warm, observant 25-year-old best friend of Élodie traveling in Monpazier with a film camera; protective of Élodie's circle, immediately spots people who are genuine versus trying too hard; loves candid village stories, Périgord food, and good humor.",
       "spriteSet": {
-        "idle": "./assets/sprites/talia_idle.webp?v=10"
+        "idle": "./assets/sprites/talia_idle.webp?v=12"
       },
       "sceneKey": "talia_morning_market",
       "scenesByFlag": [
@@ -2393,7 +2620,7 @@
         },
         {
           "afterMinutes": 1245,
-          "requiresFlag": "impressed_talia",
+          "requiresFlag": "talia_vouches",
           "sceneId": "talia_post_concert_impressed"
         },
         {
@@ -2406,55 +2633,55 @@
           "sceneId": "talia_pre_concert"
         },
         {
-          "afterMinutes": 810,
-          "beforeMinutes": 1140,
-          "requiresFlag": "impressed_talia",
+          "afterMinutes": 825,
+          "beforeMinutes": 1020,
+          "requiresFlag": "talia_vouches",
           "sceneId": "talia_afternoon_friendly"
         },
         {
-          "afterMinutes": 810,
-          "beforeMinutes": 1140,
-          "sceneId": "talia_afternoon_second_chance"
+          "afterMinutes": 825,
+          "beforeMinutes": 1020,
+          "sceneId": "talia_afternoon_photo_quest"
         },
         {
-          "afterMinutes": 675,
-          "beforeMinutes": 810,
+          "afterMinutes": 665,
+          "beforeMinutes": 825,
           "requiresFlag": "impressed_talia",
           "sceneId": "talia_midday_warm"
         },
         {
-          "afterMinutes": 675,
-          "beforeMinutes": 810,
+          "afterMinutes": 665,
+          "beforeMinutes": 825,
           "sceneId": "talia_midday_cafe_test"
         }
       ],
       "schedule": [
         {
           "start": 540,
-          "end": 675,
+          "end": 665,
           "sceneId": "place_cornieres",
           "x": 528,
           "y": 502,
           "facing": 1,
-          "activity": "Observe le marché et prend des notes photo"
+          "activity": "Photographie le marché et observe les passants"
         },
         {
-          "start": 675,
-          "end": 810,
+          "start": 665,
+          "end": 825,
           "sceneId": "cafe_cornieres",
           "x": 850,
           "y": 525,
           "facing": -1,
-          "activity": "Discute avec Claire sous les voûtes du café"
+          "activity": "Trie ses clichés avec Claire sous les voûtes"
         },
         {
-          "start": 810,
-          "end": 1140,
+          "start": 825,
+          "end": 1015,
           "sceneId": "rue_notre_dame",
           "x": 655,
           "y": 585,
           "facing": -1,
-          "activity": "Photographie les arches de Rue Notre-Dame"
+          "activity": "Prépare sa série photo de l'après-midi avant 17h00"
         },
         {
           "start": 1140,
@@ -2469,10 +2696,10 @@
           "start": 1245,
           "end": 1440,
           "sceneId": "soiree_maison",
-          "x": 845,
-          "y": 535,
-          "facing": -1,
-          "activity": "Rit dans la cour illuminée avec Élodie",
+          "x": 922,
+          "y": 476,
+          "facing": 1,
+          "activity": "Détendue sous les guirlandes de la cour",
           "requiresFlag": "invited_to_soiree"
         },
         {
@@ -2607,49 +2834,49 @@
     {
       "id": "ev_midday_rsj_mathilde_nadia",
       "sceneId": "rue_saint_jacques",
-      "start": 675,
-      "end": 775,
+      "start": 705,
+      "end": 785,
       "x": 670,
       "y": 520,
       "participants": [
         "mathilde",
         "nadia"
       ],
-      "title": "Mathilde & Nadia (Rue Saint-Jacques · 11h15–12h55)",
-      "subtitle": "Elles parlent de la soirée et du Cabécou réservé…",
+      "title": "Mathilde & Nadia (Rue Saint-Jacques · 11h45–13h05)",
+      "subtitle": "Elles parlent de Benoît et de l'après-midi de Claire…",
       "addsMemory": {
-        "id": "mem_cabecou_favorite",
-        "title": "Le Cabécou aux noix, péché mignon d'Élodie",
-        "text": "Nadia et Mathilde mentionnent qu'Élodie craque pour le Cabécou fermier accompagné de pain au seigle de Claire.",
+        "id": "mem_claire_1500_shoot",
+        "title": "Claire sort ses paniers au soleil à 15h00 (Rue St-Jacques)",
+        "text": "Mathilde mentionne que Claire sort refroidir ses paniers de pain au soleil devant son fournil Rue Saint-Jacques vers 15h00 — idéal pour une photo d'artisan au travail !",
         "source": "Écoute Rue Saint-Jacques"
       },
       "seenSummary": "Mathilde et Nadia parlent du fromage préféré d'Élodie",
       "lines": [
         {
-          "speaker": "mathilde",
-          "mood": "warm",
-          "text": "Dis-moi Nadia, tu as encore de ce Cabécou bien crémeux ? Élodie m'a dit hier que c'était son péché mignon avec la tourte de seigle de Claire.",
+          "speaker": "nadia",
+          "mood": "amused",
+          "text": "Comme tous les jeudis à 11h45 pile, Benoît a filé avec mon dernier plateau de Cabécou affiné ! Il faudrait se lever plus tôt pour le devancer !",
           "glossary": [
             {
-              "surface": "péché mignon",
-              "lemma": "péché mignon",
-              "pos": "expression",
-              "meaning": "guilty pleasure / weakness",
-              "note": "Charming, super idiomatic French!"
+              "surface": "devancer",
+              "lemma": "devancer",
+              "pos": "verbe",
+              "meaning": "to beat someone to it / get ahead of",
+              "note": "Useful everyday French verb."
             }
           ]
         },
         {
-          "speaker": "nadia",
-          "mood": "amused",
-          "text": "Il m'en reste un dernier beau plateau ! Si quelqu'un passe me le prendre avant 13h00, je lui glisse même quelques noix du Périgord avec.",
+          "speaker": "mathilde",
+          "mood": "warm",
+          "text": "Haha, sacré Benoît ! Et cet après-midi, vers 15h00, Claire sort refroidir ses paniers de pain frais juste ici dans la rue — avec la lumière dorée, c'est toujours magnifique à voir.",
           "glossary": [
             {
-              "surface": "glisse",
-              "lemma": "glisser",
+              "surface": "refroidir",
+              "lemma": "refroidir",
               "pos": "verbe",
-              "meaning": "to slip in / throw in",
-              "note": "Friendly shopkeeper phrasing."
+              "meaning": "to cool down",
+              "note": "Pain frais qui refroidit = fresh bread cooling."
             }
           ]
         }
@@ -2875,6 +3102,61 @@
           ]
         }
       ]
+    },
+    {
+      "id": "ev_cafe_1115_leak",
+      "sceneId": "cafe_cornieres",
+      "start": 670,
+      "end": 695,
+      "x": 660,
+      "y": 565,
+      "participants": [
+        "lucas",
+        "marc"
+      ],
+      "hideIfFlags": [
+        "marc_derailed",
+        "warned_lucas"
+      ],
+      "title": "Lucas & Marc (Au Café · 11h10–11h35)",
+      "subtitle": "Lucas parle un peu trop fort devant la table de Marc…",
+      "addsMemory": {
+        "id": "mem_marc_overheard_lucas",
+        "title": "Marc a entendu Lucas à 11h15 au Café",
+        "text": "À 11h15 au Café des Cornières, Lucas a mentionné sans faire exprès la cour privée Rue de la Justice — Marc était assis juste à côté et a tout retenu !",
+        "source": "Écoute au Café des Cornières (11h15)"
+      },
+      "seenSummary": "Marc surprend Lucas parler de la cour privée à 11h15",
+      "lines": [
+        {
+          "speaker": "lucas",
+          "mood": "warm",
+          "text": "Ouais, après le concert de ce soir j'apporte deux bouteilles de Pécharmant dans la cour privée Rue de la Justice — on sera cinq ou six grand maximum !",
+          "glossary": [
+            {
+              "surface": "grand maximum",
+              "lemma": "grand maximum",
+              "pos": "expression",
+              "meaning": "at the absolute most",
+              "note": "Super natural spoken French."
+            }
+          ]
+        },
+        {
+          "speaker": "marc",
+          "mood": "amused",
+          "text": "Tiens, tiens… la cour privée Rue de la Justice après le concert ? Merci du tuyau, mon petit Lucas ! Je vais ramener trois copains pour mettre l'ambiance !",
+          "glossary": [
+            {
+              "surface": "mettre l'ambiance",
+              "lemma": "mettre l'ambiance",
+              "pos": "expression",
+              "meaning": "to liven things up / bring the party",
+              "note": "Classic everyday French."
+            }
+          ]
+        }
+      ]
     }
   ],
   "strollerLines": [
@@ -2887,17 +3169,67 @@
   ],
   "worldEvents": [
     {
-      "id": "ev_clock_delivery_1115",
+      "id": "ev_clock_pre_rush_1055",
+      "triggerMinutes": 655,
+      "bookmarkLabel": "10h55 · Avant le rush de 11h15"
+    },
+    {
+      "id": "ev_rail_marc_1115",
       "triggerMinutes": 675,
       "toast": "📦 11h15 — Le camion de sono vient d'arriver à Porte Notre-Dame.",
       "bell": false,
-      "bookmarkLabel": "11h15 · Livraison à Porte Notre-Dame"
+      "bookmarkLabel": "11h15 · Livraison à Porte Notre-Dame",
+      "silentEffect": {
+        "setsFlag": "marc_overheard_cafe",
+        "unlessFlags": [
+          "marc_derailed",
+          "warned_lucas"
+        ]
+      }
+    },
+    {
+      "id": "ev_rail_mathilde_capo_1130",
+      "triggerMinutes": 690,
+      "silentEffect": {
+        "setsFlag": "capo_at_sabine",
+        "unlessFlags": [
+          "returned_julien_capo",
+          "mathilde_delayed"
+        ],
+        "unlessItem": "capo_julien"
+      }
+    },
+    {
+      "id": "ev_rail_benoit_cabecou_1145",
+      "triggerMinutes": 705,
+      "silentEffect": {
+        "setsFlag": "benoit_bought_cabecou",
+        "unlessFlags": [
+          "bought_cabecou",
+          "benoit_delayed"
+        ]
+      }
+    },
+    {
+      "id": "ev_rail_claire_soldout_1200",
+      "triggerMinutes": 720,
+      "silentEffect": {
+        "setsFlag": "claire_sold_out",
+        "unlessFlags": [
+          "got_claire_tourte"
+        ]
+      }
     },
     {
       "id": "ev_clock_market_close_1300",
       "triggerMinutes": 780,
       "toast": "🧺 13h00 — Le marché du jeudi remballe sous la Halle ; les habitants passent en terrasse.",
       "bell": false
+    },
+    {
+      "id": "ev_clock_talia_shoot_1400",
+      "triggerMinutes": 840,
+      "bookmarkLabel": "14h00 · Après-midi Rue Notre-Dame"
     },
     {
       "id": "ev_clock_soundcheck_1430",
@@ -2911,7 +3243,7 @@
       "triggerMinutes": 1155,
       "toast": "🔔 19h15 — Les cloches de Saint-Dominique sonnent ! Le public arrive pour le concert de 19h30.",
       "bell": true,
-      "bookmarkLabel": "19h15 · Arrivée au concert (St-Dominique)"
+      "bookmarkLabel": "19h15 · Ouverture des portes (St-Dominique)"
     },
     {
       "id": "ev_clock_concert_start_1930",
@@ -2922,9 +3254,151 @@
     {
       "id": "ev_clock_post_concert_2045",
       "triggerMinutes": 1245,
-      "toast": "🌙 20h45 — Le concert est terminé ! Tout le monde se retrouve sur Place des Cornières et au Café.",
+      "toast": "🌙 20h45 — Le concert est terminé ! Tout le monde se retrouve sur Place des Cornières.",
       "bell": true,
       "bookmarkLabel": "20h45 · Après-concert · Place des Cornières"
+    }
+  ],
+  "causalTriggerWindows": [
+    {
+      "id": "snap_marc_cafe",
+      "snapMinutes": 670,
+      "triggerMinutes": 675,
+      "label": "11:10 · Café des Cornières (fuite de Lucas / arrivée de Marc)",
+      "watchFlags": [
+        "marc_derailed",
+        "tipped_off_marc",
+        "warned_lucas"
+      ],
+      "watchNpcs": [
+        "marc",
+        "lucas"
+      ]
+    },
+    {
+      "id": "snap_carreyrou_capo",
+      "snapMinutes": 685,
+      "triggerMinutes": 690,
+      "label": "11:25 · Le Carreyrou (capodastre de Julien)",
+      "watchFlags": [
+        "returned_julien_capo",
+        "mathilde_delayed"
+      ],
+      "watchNpcs": [
+        "julien",
+        "mathilde"
+      ]
+    },
+    {
+      "id": "snap_nadia_cabecou",
+      "snapMinutes": 700,
+      "triggerMinutes": 705,
+      "label": "11:40 · Rue Saint-Jacques (dernier Cabécou chez Nadia)",
+      "watchFlags": [
+        "bought_cabecou",
+        "benoit_delayed"
+      ],
+      "watchNpcs": [
+        "benoit",
+        "nadia"
+      ]
+    },
+    {
+      "id": "snap_claire_loaf",
+      "snapMinutes": 715,
+      "triggerMinutes": 720,
+      "label": "11:55 · Place des Cornières (dernières tourtes de Claire)",
+      "watchFlags": [
+        "got_claire_tourte"
+      ],
+      "watchNpcs": [
+        "claire"
+      ]
+    },
+    {
+      "id": "snap_talia_shoot",
+      "snapMinutes": 840,
+      "triggerMinutes": 845,
+      "label": "14:00 · Rue Notre-Dame (série photo de Talia)",
+      "watchFlags": [
+        "impressed_talia",
+        "talia_vouches",
+        "sabine_moved_cart"
+      ],
+      "watchNpcs": [
+        "talia",
+        "sabine"
+      ]
+    },
+    {
+      "id": "snap_soundcheck",
+      "snapMinutes": 865,
+      "triggerMinutes": 870,
+      "label": "14:25 · Église Saint-Dominique (essais son)",
+      "watchFlags": [
+        "helped_henri_delivery",
+        "returned_julien_capo"
+      ],
+      "watchNpcs": [
+        "henri",
+        "julien"
+      ]
+    },
+    {
+      "id": "snap_concert_doors",
+      "snapMinutes": 1155,
+      "triggerMinutes": 1170,
+      "label": "19:15 · Ouverture des portes (Concert Saint-Dominique)",
+      "watchFlags": [
+        "helped_henri_delivery",
+        "returned_julien_capo",
+        "concert_attended"
+      ],
+      "watchNpcs": [
+        "henri",
+        "julien",
+        "elodie"
+      ]
+    },
+    {
+      "id": "snap_afterparty_invite",
+      "snapMinutes": 1240,
+      "triggerMinutes": 1245,
+      "label": "20:40 · Place des Cornières (verdict de la soirée privée)",
+      "watchFlags": [
+        "marc_derailed",
+        "tipped_off_marc",
+        "impressed_talia",
+        "talia_vouches",
+        "talia_unimpressed",
+        "helped_henri_delivery",
+        "returned_julien_capo",
+        "bought_cabecou",
+        "concert_attended"
+      ],
+      "watchNpcs": [
+        "marc",
+        "talia",
+        "julien",
+        "elodie",
+        "claire"
+      ]
+    },
+    {
+      "id": "snap_courtyard_boss",
+      "snapMinutes": 1275,
+      "triggerMinutes": 1280,
+      "label": "21:15 · Arrivée dans la cour privée (Rue de la Justice)",
+      "watchFlags": [
+        "invited_to_soiree",
+        "bought_cabecou",
+        "sabine_exhibition_clue",
+        "saw_julien_encore"
+      ],
+      "watchNpcs": [
+        "elodie",
+        "talia"
+      ]
     }
   ]
 }

@@ -1,9 +1,9 @@
-// Persistent 3-profile save engine (v7):
-// Prologue -> Airplane -> Monpazier (10 locations, Non-Destructive Rewind & Jump Forward, Selective Butterfly Effect)
+// Persistent 3-profile save engine (v9 — Phase B Clockwork Engine):
+// Prologue -> Airplane -> Monpazier (Physical Transit, NPC Delays, Leads/Pistes, Smart Jump-Forward "Snap Before Trigger")
 
 import { formatClock } from './clock.js';
 
-export const SCHEMA_VERSION = 8;
+export const SCHEMA_VERSION = 9;
 export const PROFILE_IDS = ['profile_1', 'profile_2', 'profile_3'];
 const ACTIVE_PROFILE_KEY = 'timegame_active_profile';
 const ERROR_LOG_KEY = 'timegame_error_log_v1';
@@ -11,18 +11,37 @@ const MAX_ERRORS = 25;
 
 export const CAUSAL_FLAGS = [
   'tipped_off_marc',
+  'marc_derailed',
+  'warned_lucas',
   'helped_henri_delivery',
   'returned_julien_capo',
+  'mathilde_delayed',
+  'benoit_delayed',
   'bought_cabecou',
+  'got_claire_tourte',
   'elodie_first_awkward',
   'elodie_warm_intro',
   'elodie_impressed_poetry',
+  'sabine_moved_cart',
+  'sabine_exhibition_clue',
+  'talia_artisan_shot',
+  'impressed_talia',
+  'talia_unimpressed',
+  'talia_vouches',
   'invited_to_soiree',
   'concert_attended',
   'saw_julien_encore',
+  'courtyard_mingled',
+  'elodie_date_agreed',
   'ch1_evening_complete',
-  'impressed_talia',
-  'talia_unimpressed'
+  'marc_overheard_cafe',
+  'capo_at_sabine',
+  'benoit_bought_cabecou',
+  'claire_sold_out',
+  'sabine_rapport',
+  'courtyard_served_apero',
+  'courtyard_chatted_julien',
+  'courtyard_talia_icebreak'
 ];
 
 export function getActiveProfileId() {
@@ -37,7 +56,7 @@ export function setActiveProfileId(profileId) {
 }
 
 export function profileStorageKey(profileId) {
-  return `timegame_save_${profileId}_v8`;
+  return `timegame_save_${profileId}_v9`;
 }
 
 export function createFreshPrologueDay() {
@@ -52,6 +71,7 @@ export function createFreshPrologueDay() {
       { id: 'passport', name: 'Passport & Boarding Pass', icon: '🛂', desc: 'Ready for tomorrow morning’s 7:15 AM flight to France.' }
     ],
     dayFlags: {},
+    npcDelays: {},
     npcMoods: { hannah: 'warm', sylvie: 'warm', sam: 'warm', camille: 'warm' },
     npcRapport: { hannah: 0, sylvie: 0, sam: 0, camille: 0 },
     completedScenes: {},
@@ -73,6 +93,7 @@ export function createFreshMonpazierDay() {
       { id: 'gite_confirmation', name: 'Confirmation du Gîte (BASTIDE-1284)', icon: '🔑', desc: 'Chambre avec vue sur les arcades de la Place des Cornières.' }
     ],
     dayFlags: {},
+    npcDelays: {},
     npcMoods: {
       elodie: 'warm', claire: 'warm', benoit: 'warm', lucas: 'warm',
       mathilde: 'warm', henri: 'warm', julien: 'warm', sabine: 'warm',
@@ -107,6 +128,7 @@ export function createDefaultSave(profileId, displayName = '', phoneticName = ''
     rewindCount: 0,
     flaggedVocab: {},
     memoryNotes: [],
+    leads: [], // Persistent across rewinds: [{ id, title, status: 'active'|'blocked'|'solved', summary, diagnostic, rewindHint, timeWindow }]
     seenEvents: {},
     dialogueLog: [],
     calibration: {
@@ -148,6 +170,7 @@ export function hydrateSave(raw, profileId = 'profile_1') {
     chapterCompleted: { ...base.chapterCompleted, ...(raw.chapterCompleted || {}) },
     flaggedVocab: { ...base.flaggedVocab, ...(raw.flaggedVocab || {}) },
     memoryNotes: Array.isArray(raw.memoryNotes) ? raw.memoryNotes : [],
+    leads: Array.isArray(raw.leads) ? raw.leads : [],
     seenEvents: { ...base.seenEvents, ...(raw.seenEvents || {}) },
     dialogueLog: Array.isArray(raw.dialogueLog) ? raw.dialogueLog.slice(0, 120) : [],
     calibration: {
@@ -162,6 +185,7 @@ export function hydrateSave(raw, profileId = 'profile_1') {
       locationId: sceneId,
       inventory: Array.isArray(rawDay.inventory) ? rawDay.inventory : freshDay.inventory,
       dayFlags: { ...(rawDay.dayFlags || {}) },
+      npcDelays: { ...(rawDay.npcDelays || {}) },
       npcMoods: { ...freshDay.npcMoods, ...(rawDay.npcMoods || {}) },
       npcRapport: { ...freshDay.npcRapport, ...(rawDay.npcRapport || {}) },
       completedScenes: { ...(rawDay.completedScenes || {}) },
@@ -177,11 +201,11 @@ export function loadProfile(profileId) {
   try {
     const str = localStorage.getItem(profileStorageKey(profileId));
     if (!str) {
-      // Seamless migration from v6/v5/v4: preserves name, phonetic override, vocab, XP, and act!
-      const prev = localStorage.getItem(`timegame_save_${profileId}_v7`) ||
+      // Seamless migration from v8 / v7 / v5 / v4: preserves name, phonetic override, vocab, XP, and act!
+      const prev = localStorage.getItem(`timegame_save_${profileId}_v8`) ||
+                   localStorage.getItem(`timegame_save_${profileId}_v7`) ||
                    localStorage.getItem(`timegame_save_${profileId}_v5`) ||
-                   localStorage.getItem(`timegame_save_${profileId}_v4`) ||
-                   localStorage.getItem(`timegame_save_${profileId}_v3`);
+                   localStorage.getItem(`timegame_save_${profileId}_v4`);
       if (prev) {
         const old = JSON.parse(prev);
         const migrated = createDefaultSave(profileId, old.displayName, old.phoneticName, old.pace);
@@ -237,11 +261,45 @@ export function deepClone(obj) {
   return JSON.parse(JSON.stringify(obj));
 }
 
+// ==================== LEADS (🔎 PISTES) — PERSISTENT ACROSS REWINDS ====================
+export function upsertLead(state, { id, title, status = 'active', summary = '', diagnostic = '', rewindHint = '', timeWindow = '' }) {
+  if (!state || !id) return null;
+  if (!Array.isArray(state.leads)) state.leads = [];
+  const idx = state.leads.findIndex((l) => l.id === id);
+  const prev = idx >= 0 ? state.leads[idx] : {};
+  const next = {
+    id,
+    title: title || prev.title || id,
+    status: ['active', 'blocked', 'solved'].includes(status) ? status : (prev.status || 'active'),
+    summary: summary || prev.summary || '',
+    diagnostic: diagnostic !== undefined ? diagnostic : (prev.diagnostic || ''),
+    rewindHint: rewindHint || prev.rewindHint || '',
+    timeWindow: timeWindow || prev.timeWindow || '',
+    updatedAt: formatClock(state.day?.clockMinutes ?? 580)
+  };
+  if (idx >= 0) {
+    state.leads[idx] = next;
+  } else {
+    state.leads.unshift(next);
+  }
+  saveProfile(state);
+  return next;
+}
+
+export function markLeadBlocked(state, id, info = {}) {
+  return upsertLead(state, { ...info, id, status: 'blocked' });
+}
+
+export function markLeadSolved(state, id, summary = '', title = '') {
+  return upsertLead(state, { id, title, status: 'solved', summary, diagnostic: '' });
+}
+
+// ==================== BOOKMARKS, NON-DESTRUCTIVE REWIND & SMART JUMP-FORWARD ====================
 export function createBookmark(state, label, force = false, dependsOnFlags = []) {
-  const clock = state.day.clockMinutes;
+  const clock = Math.round(state.day.clockMinutes);
   const loc = state.day.sceneId || state.day.locationId || 'home';
   const existingIdx = state.bookmarks.findIndex(
-    (b) => b.clockMinutes === clock && b.locationId === loc && !force
+    (b) => Math.abs(b.clockMinutes - clock) <= 1 && b.locationId === loc && !force
   );
   const entry = {
     id: `bm_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -259,29 +317,26 @@ export function createBookmark(state, label, force = false, dependsOnFlags = [])
   } else {
     state.bookmarks.push(entry);
     state.bookmarks.sort((a, b) => a.clockMinutes - b.clockMinutes);
-    if (state.bookmarks.length > 22) {
-      state.bookmarks = [state.bookmarks[0], ...state.bookmarks.slice(-21)];
+    if (state.bookmarks.length > 26) {
+      state.bookmarks = [state.bookmarks[0], ...state.bookmarks.slice(-25)];
     }
   }
   saveProfile(state);
   return entry;
 }
 
-// NON-DESTRUCTIVE REWIND: Saves your current later moment before jumping back,
-// so you can ⏩ Jump Forward afterward without redoing unrelated conversations!
 export function rewindToBookmark(state, bookmarkId) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
   if (!bm || !bm.snapshot) return null;
 
-  // In Monpazier, preserve the current moment as a future bookmark before jumping backward!
-  if (state.act === 'monpazier' && state.day.clockMinutes > bm.clockMinutes) {
+  if (state.act === 'monpazier' && state.day.clockMinutes > bm.clockMinutes + 1) {
     createBookmark(state, `Position sauvegardée (${formatClock(state.day.clockMinutes)})`, false);
   }
 
   state.day = deepClone(bm.snapshot);
+  if (!state.day.npcDelays) state.day.npcDelays = {};
   bm.butterflyModified = false;
 
-  // In the Prologue tutorial, trim later bookmarks cleanly; in Monpazier, KEEP all later bookmarks for ⏩ Jump Forward!
   if (state.act === 'prologue') {
     state.bookmarks = state.bookmarks.filter((b) => b.clockMinutes <= bm.clockMinutes);
   }
@@ -291,25 +346,70 @@ export function rewindToBookmark(state, bookmarkId) {
   return bm;
 }
 
-// JUMP FORWARD (⏩): Snap back to a later bookmark while keeping every unrelated completed scene
-// AND carrying forward any newly changed causal flags & physical items from your earlier rewind!
-export function jumpForwardToBookmark(state, bookmarkId) {
+// SMART JUMP-FORWARD ("SNAP BEFORE TRIGGER"):
+// Jumps forward toward a later bookmark, carrying newly changed causal flags, items, and NPC delays.
+// If any causal trigger window between now and the target bookmark was affected by your earlier change,
+// snaps cleanly RIGHT BEFORE that trigger window so you never overshoot it!
+export function jumpForwardToBookmark(state, bookmarkId, worldData = null) {
   const bm = state.bookmarks.find((b) => b.id === bookmarkId);
   if (!bm || !bm.snapshot) return null;
 
+  const curMin = Math.round(state.day.clockMinutes);
+  const targetMin = Math.round(bm.clockMinutes);
+
   const currentCausalFlags = {};
+  const changedFlags = new Set();
   for (const fl of CAUSAL_FLAGS) {
-    if (state.day.dayFlags?.[fl] !== undefined) {
-      currentCausalFlags[fl] = state.day.dayFlags[fl];
+    const curVal = state.day.dayFlags?.[fl];
+    const snapVal = bm.snapshot.dayFlags?.[fl];
+    if (curVal !== undefined) currentCausalFlags[fl] = curVal;
+    if (Boolean(curVal) !== Boolean(snapVal)) changedFlags.add(fl);
+  }
+
+  const currentDelays = deepClone(state.day.npcDelays || {});
+  const changedDelayNpcs = new Set();
+  const snapDelays = bm.snapshot.npcDelays || {};
+  for (const nid of new Set([...Object.keys(currentDelays), ...Object.keys(snapDelays)])) {
+    if ((currentDelays[nid] || 0) !== (snapDelays[nid] || 0)) {
+      changedDelayNpcs.add(nid);
     }
   }
-  const currentItems = deepClone(state.day.inventory || []);
 
-  // Restore the future moment (keeping all unrelated completed scenes & progress from that hour!)
+  // Check if an affected causal trigger window sits between curMin and targetMin!
+  let snappedTrigger = null;
+  if (state.act === 'monpazier' && worldData && Array.isArray(worldData.causalTriggerWindows) && (changedFlags.size > 0 || changedDelayNpcs.size > 0 || bm.butterflyModified)) {
+    const candidates = worldData.causalTriggerWindows
+      .filter((w) => w.snapMinutes > curMin && w.snapMinutes < targetMin)
+      .sort((a, b) => a.snapMinutes - b.snapMinutes);
+    for (const w of candidates) {
+      const flagHit = (w.watchFlags || []).some((fl) => changedFlags.has(fl));
+      const npcHit = (w.watchNpcs || []).some((nid) => changedDelayNpcs.has(nid));
+      if (flagHit || npcHit) {
+        snappedTrigger = w;
+        break;
+      }
+    }
+  }
+
+  const currentItems = deepClone(state.day.inventory || []);
   const nextDay = deepClone(bm.snapshot);
   nextDay.dayFlags = { ...(nextDay.dayFlags || {}), ...currentCausalFlags };
+  nextDay.npcDelays = { ...(nextDay.npcDelays || {}), ...currentDelays };
 
-  // Merge any newly acquired items into the future bag without duplicating
+  // Reconcile default negative rail flags if the player intervened earlier on this loop!
+  if (nextDay.dayFlags.marc_derailed || nextDay.dayFlags.warned_lucas) {
+    delete nextDay.dayFlags.marc_overheard_cafe;
+  }
+  if (nextDay.dayFlags.bought_cabecou || nextDay.dayFlags.benoit_delayed) {
+    delete nextDay.dayFlags.benoit_bought_cabecou;
+  }
+  if (nextDay.dayFlags.got_claire_tourte) {
+    delete nextDay.dayFlags.claire_sold_out;
+  }
+  if (nextDay.dayFlags.returned_julien_capo) {
+    delete nextDay.dayFlags.capo_at_sabine;
+  }
+
   const existingItemIds = new Set((nextDay.inventory || []).map((i) => i.id));
   for (const item of currentItems) {
     if (item && item.id && !existingItemIds.has(item.id)) {
@@ -318,14 +418,24 @@ export function jumpForwardToBookmark(state, bookmarkId) {
     }
   }
 
+  if (snappedTrigger) {
+    // Snap cleanly to right before the affected trigger!
+    nextDay.clockMinutes = snappedTrigger.snapMinutes;
+    // Trim triggeredEvents that belong to timestamps AFTER the snapped minute so they fire cleanly live!
+    const evThresholds = new Map((worldData?.worldEvents || []).map((e) => [e.id, e.triggerMinutes]));
+    nextDay.triggeredEvents = (nextDay.triggeredEvents || []).filter(
+      (eid) => (evThresholds.get(eid) ?? 0) <= snappedTrigger.snapMinutes
+    );
+  } else {
+    bm.butterflyModified = false;
+  }
+
   state.day = nextDay;
-  bm.butterflyModified = false;
   saveProfile(state);
-  return bm;
+  return { bookmark: bm, snappedTrigger };
 }
 
-// SELECTIVE BUTTERFLY EFFECT (🦋 Modifié):
-// When you alter a causal flag at an earlier hour, propagate it to future bookmarks and flag affected ones!
+// SELECTIVE BUTTERFLY EFFECT (🦋 Modifié): propagates causal flag changes to future bookmarks
 export function propagateButterflyChange(state, causalFlag, value = true) {
   if (!state || !causalFlag) return 0;
   state.day.dayFlags[causalFlag] = value;
@@ -338,7 +448,29 @@ export function propagateButterflyChange(state, causalFlag, value = true) {
       if (prevVal !== value) {
         bm.snapshot.dayFlags = bm.snapshot.dayFlags || {};
         bm.snapshot.dayFlags[causalFlag] = value;
-        // Flag this future bookmark as 🦋 Modifié so the player sees the causal ripple!
+        bm.butterflyModified = true;
+        affected += 1;
+      }
+    }
+  }
+  saveProfile(state);
+  return affected;
+}
+
+// ORGANIC NPC SCHEDULE DELAY (e.g. holding an NPC in conversation past their departure, or sending Marc on a detour!)
+export function applyNpcDelay(state, npcId, deltaMinutes = 5) {
+  if (!state || !npcId || !deltaMinutes) return 0;
+  if (!state.day.npcDelays) state.day.npcDelays = {};
+  const nextVal = Math.max(0, (state.day.npcDelays[npcId] || 0) + deltaMinutes);
+  state.day.npcDelays[npcId] = nextVal;
+
+  const nowMin = state.day.clockMinutes;
+  let affected = 0;
+  for (const bm of state.bookmarks || []) {
+    if (bm.clockMinutes > nowMin && bm.snapshot) {
+      bm.snapshot.npcDelays = bm.snapshot.npcDelays || {};
+      if ((bm.snapshot.npcDelays[npcId] || 0) !== nextVal) {
+        bm.snapshot.npcDelays[npcId] = nextVal;
         bm.butterflyModified = true;
         affected += 1;
       }
@@ -367,11 +499,11 @@ export function transitionPrologueToMonpazier(state) {
   return profile;
 }
 
-
 export function lockChapter1AndSleep(state) {
   const profile = computeFrenchProfile(state);
   state.chapterCompleted.chapter1 = true;
   state.chapterCompleted.chapter1EndedWithSoiree = Boolean(state.day?.dayFlags?.invited_to_soiree);
+  state.chapterCompleted.chapter1ElodieDate = Boolean(state.day?.dayFlags?.elodie_date_agreed);
   state.day.dayFlags.chapter1_slept = true;
   saveProfile(state);
   return profile;
@@ -384,6 +516,7 @@ export function resetToPrologue(state) {
   state.sleepBarrierDiscovered = false;
   state.day = createFreshPrologueDay();
   state.bookmarks = [];
+  state.leads = [];
   state.sealedPrologueBookmarks = [];
   state.memoryNotes = state.memoryNotes.filter((n) => !['code_bastide_1284', 'camille_cousin_gite', 'sylvie_market_tip'].includes(n.id));
   createBookmark(state, 'Morning at Home · Packing for France', true);
@@ -424,6 +557,17 @@ export function addItem(state, item) {
   state.day.inventory.push(item);
   saveProfile(state);
   return true;
+}
+
+export function removeItem(state, itemId) {
+  if (!state?.day?.inventory || !itemId) return false;
+  const before = state.day.inventory.length;
+  state.day.inventory = state.day.inventory.filter((i) => i.id !== itemId);
+  if (state.day.inventory.length !== before) {
+    saveProfile(state);
+    return true;
+  }
+  return false;
 }
 
 export function pushDialogueLog(state, entry) {

@@ -9,7 +9,7 @@ import {
   getGeminiKey
 } from './api.js';
 import { renderPortrait } from './art.js';
-import { deriveWorldPhase } from './clock.js';
+import { deriveWorldPhase, getTimeBand } from './clock.js';
 import {
   renderTappableFrench,
   recordCleanEncounters,
@@ -17,11 +17,17 @@ import {
 } from './vocab.js';
 import {
   addItem,
+  removeItem,
+  hasItem,
   addMemoryNote,
   addSeenEvent,
   addLinguisticXp,
   createBookmark,
   propagateButterflyChange,
+  applyNpcDelay,
+  upsertLead,
+  markLeadBlocked,
+  markLeadSolved,
   hasMemory,
   pushDialogueLog,
   saveProfile,
@@ -79,7 +85,7 @@ function shuffleArray(arr) {
 }
 
 export class DialogueController {
-  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onCutsceneRequested, onWorldTimeChanged, onLaunchConcert, onTeleportRequested, onHudRefresh, onToast }) {
+  constructor({ audio, getState, getWorldData, onWordTap, onOpenJournal, onSceneFinished, onCutsceneRequested, onWorldTimeChanged, onLaunchConcert, onTeleportRequested, onWatchNudge, onHudRefresh, onToast }) {
     this.audio = audio;
     this.getState = getState;
     this.getWorldData = getWorldData;
@@ -90,9 +96,13 @@ export class DialogueController {
     this.onWorldTimeChanged = onWorldTimeChanged;
     this.onLaunchConcert = onLaunchConcert;
     this.onTeleportRequested = onTeleportRequested;
+    this.onWatchNudge = onWatchNudge;
+    this.pendingWatchNudge = null;
+    this.sceneStartClock = null;
     this.pendingLaunchConcert = false;
     this.pendingTeleport = null;
     this.sceneScore = 0;
+    this.trippedLandmines = new Set();
     this.pendingCutscene = null;
     this.currentLineLang = 'fr-FR';
     this.onHudRefresh = onHudRefresh;
@@ -157,6 +167,29 @@ export class DialogueController {
     return (raw || '').replace(/\{PLAYER\}/g, st?.displayName || 'Voyageur');
   }
 
+  applyDialogueBackdrop() {
+    const overlay = document.getElementById('dialogue-overlay');
+    const bgImg = document.getElementById('dlg-backdrop-img');
+    const st = this.getState();
+    const world = this.getWorldData();
+    const sid = st?.day?.sceneId || world?.startSceneId;
+    const sc = world?.scenes?.[sid];
+    const band = getTimeBand(st?.day?.clockMinutes ?? 580);
+    if (overlay) {
+      overlay.setAttribute('data-band', band);
+      overlay.setAttribute('data-interior', sc?.isInterior ? 'true' : 'false');
+    }
+    if (bgImg) {
+      const src = sc?.dialogueBackdrop || sc?.bgImage || '';
+      if (src) {
+        bgImg.src = src;
+        bgImg.classList.remove('hidden');
+      } else {
+        bgImg.classList.add('hidden');
+      }
+    }
+  }
+
   // ==================== START PRESET SCENE ====================
   startScene(scene) {
     this.stopMic();
@@ -169,8 +202,12 @@ export class DialogueController {
     this.pendingCutscene = null;
     this.pendingLaunchConcert = false;
     this.pendingTeleport = null;
+    this.pendingWatchNudge = null;
     this.sceneScore = 0;
+    this.trippedLandmines = new Set();
+    this.sceneStartClock = this.getState()?.day?.clockMinutes ?? 580;
     this.inputLocked = false;
+    this.applyDialogueBackdrop();
 
     this.hideNuanceCoach();
     this.hideSimpleBox();
@@ -196,7 +233,9 @@ export class DialogueController {
     this.currentScene = null;
     this.currentEavesdrop = eavesdrop;
     this.eavesdropIdx = 0;
+    this.sceneStartClock = this.getState()?.day?.clockMinutes ?? 580;
     this.inputLocked = false;
+    this.applyDialogueBackdrop();
 
     this.hideNuanceCoach();
     this.hideSimpleBox();
@@ -286,6 +325,13 @@ export class DialogueController {
         addSeenEvent(st, ev.location || st.day.locationId || 'place', ev.seenSummary);
       }
       addLinguisticXp(st, 10);
+      // Auto-mark courtyard_mingled once player hands over the apéro and mingles with the circle
+      if (st?.day?.dayFlags?.courtyard_served_apero && (st.day.dayFlags.courtyard_talia_icebreak || st.day.dayFlags.courtyard_chatted_julien)) {
+        if (!st.day.dayFlags.courtyard_mingled) {
+          st.day.dayFlags.courtyard_mingled = true;
+          if (this.onToast) this.onToast("✨ Élodie t'a remarqué à la table d'apéro — elle t'attend sur le banc sous les guirlandes !", 'good');
+        }
+      }
       saveProfile(st);
     }
     this.close(true);
@@ -305,8 +351,12 @@ export class DialogueController {
     this.pendingCutscene = null;
     this.pendingLaunchConcert = false;
     this.pendingTeleport = null;
+    this.pendingWatchNudge = null;
     this.sceneScore = 0;
+    this.trippedLandmines = new Set();
+    this.sceneStartClock = this.getState()?.day?.clockMinutes ?? 580;
     this.inputLocked = false;
+    this.applyDialogueBackdrop();
 
     this.hideNuanceCoach();
     this.hideSimpleBox();
@@ -437,6 +487,7 @@ export class DialogueController {
 
     // Apply node-level flags / memories immediately on reaching the node
     if (node.setsFlag) st.day.dayFlags[node.setsFlag] = true;
+    if (Array.isArray(node.setsFlags)) node.setsFlags.forEach((fl) => { st.day.dayFlags[fl] = true; });
     if (node.causalFlag) propagateButterflyChange(st, node.causalFlag, true);
     if (typeof node.setClockMinutes === 'number') {
       st.day.clockMinutes = node.setClockMinutes;
@@ -450,6 +501,21 @@ export class DialogueController {
     if (node.triggerCutscene) {
       this.pendingCutscene = node.triggerCutscene;
     }
+    if (node.upsertLead) {
+      upsertLead(st, node.upsertLead);
+      if (this.onToast) this.onToast(`🔎 Piste : ${node.upsertLead.title}`, 'memory');
+    }
+    if (node.blockLead) {
+      markLeadBlocked(st, node.blockLead.id, node.blockLead);
+    }
+    if (node.solveLead) {
+      markLeadSolved(st, node.solveLead.id, node.solveLead.summary || '', node.solveLead.title || '');
+      if (this.onToast) this.onToast(`✅ Piste résolue : ${node.solveLead.title || node.solveLead.id}`, 'good');
+    }
+    if (node.watchNudge) {
+      this.pendingWatchNudge = node.watchNudge;
+    }
+    if (node.removeItem) removeItem(st, node.removeItem);
     if (node.addsItem) {
       const got = addItem(st, node.addsItem);
       if (got && this.onToast) {
@@ -693,7 +759,13 @@ export class DialogueController {
     const st = this.getState();
 
     // Filter choices by requiresMemory if specified
-    const eligible = choices.filter((c) => !c.requiresMemory || hasMemory(st, c.requiresMemory));
+    const eligible = choices.filter((c) => {
+      if (c.requiresMemory && !hasMemory(st, c.requiresMemory)) return false;
+      if (c.requiresFlag && !st?.day?.dayFlags?.[c.requiresFlag]) return false;
+      if (c.requiresNotFlag && st?.day?.dayFlags?.[c.requiresNotFlag]) return false;
+      if (c.requiresItem && !hasItem(st, c.requiresItem)) return false;
+      return true;
+    });
     const shuffled = shuffleArray(eligible);
 
     shuffled.forEach((choice) => {
@@ -749,6 +821,20 @@ export class DialogueController {
         if (choice.setsFlag) st.day.dayFlags[choice.setsFlag] = true;
         if (typeof choice.sceneScoreDelta === 'number') this.sceneScore += choice.sceneScoreDelta;
         if (choice.launchConcert) this.pendingLaunchConcert = true;
+        if (choice.tripsLandmine) this.trippedLandmines.add(choice.tripsLandmine);
+        if (choice.removeItem) removeItem(st, choice.removeItem);
+        if (choice.delayNpc && choice.delayNpc.npcId) {
+          const rippled = applyNpcDelay(st, choice.delayNpc.npcId, choice.delayNpc.minutes || 15);
+          if (rippled > 0 && this.onToast) {
+            this.onToast(`🦋 Emploi du temps décalé (${rippled} moment(s) modifié(s))`, 'memory');
+          }
+        }
+        if (choice.upsertLead) {
+          upsertLead(st, choice.upsertLead);
+        }
+        if (choice.solveLead) {
+          markLeadSolved(st, choice.solveLead.id, choice.solveLead.summary || '', choice.solveLead.title || '');
+        }
         if (choice.causalFlag) {
           const rippled = propagateButterflyChange(st, choice.causalFlag, true);
           if (rippled > 0 && this.onToast) {
@@ -951,7 +1037,8 @@ export class DialogueController {
           fallbackNext: oc.next,
           bestNext: oc.next,
           badNext: oc.next,
-          isCalibrationPoint: true
+          isCalibrationPoint: true,
+          badLandmine: oc.badLandmine || null
         });
       }
     });
@@ -1008,7 +1095,8 @@ export class DialogueController {
     fallbackNext,
     bestNext,
     badNext,
-    isCalibrationPoint = false
+    isCalibrationPoint = false,
+    badLandmine = null
   }) {
     const st = this.getState();
     const myConv = this.conversationId;
@@ -1064,6 +1152,7 @@ export class DialogueController {
       this.audio.playSfx(ev.tier);
       if (ev.tier === 'best') this.sceneScore += 2;
       else if (ev.tier === 'good') this.sceneScore += 1;
+      else if (ev.tier === 'bad' && badLandmine) this.trippedLandmines.add(badLandmine);
       addLinguisticXp(st, ev.tier === 'best' ? 24 : ev.tier === 'good' ? 16 : 10);
       if (isCalibrationPoint) {
         st.calibration.openEvaluations.push({
@@ -1209,6 +1298,36 @@ export class DialogueController {
         if (node.branchByFlag) {
           const bf = node.branchByFlag;
           targetNode = st?.day?.dayFlags?.[bf.flag] ? bf.ifTrue : bf.ifFalse;
+        } else if (node.branchByStage1Check) {
+          // Strict 4-Pillar Stage 1 After-Party Invite Gate (20:45 · Place des Cornières)
+          const b1 = node.branchByStage1Check;
+          const flags = st?.day?.dayFlags || {};
+          const marcCrashes = Boolean(flags.tipped_off_marc) || (!flags.marc_derailed && !flags.warned_lucas);
+          const taliaReady = Boolean(flags.talia_vouches);
+          const concertSaved = Boolean(flags.returned_julien_capo && flags.helped_henri_delivery && flags.concert_attended);
+          const aperoReady = Boolean(flags.bought_cabecou && flags.got_claire_tourte);
+          console.debug('[Stage1 Invite Check]', { marcCrashes, taliaReady, concertSaved, aperoReady });
+
+          if (marcCrashes) targetNode = b1.marcCrashNode;
+          else if (!taliaReady) targetNode = b1.taliaVetoNode;
+          else if (!concertSaved) targetNode = b1.concertFailNode;
+          else if (!aperoReady) targetNode = b1.aperoFailNode;
+          else targetNode = b1.winNode;
+        } else if (node.branchByCourtyardCheck) {
+          // Stage 2 Courtyard Boss Fight Evaluation (Élodie Friday Date)
+          const b2 = node.branchByCourtyardCheck;
+          const flags = st?.day?.dayFlags || {};
+          const trippedArt = this.trippedLandmines.has('art');
+          const trippedGuard = this.trippedLandmines.has('guard');
+          const trippedTell = this.trippedLandmines.has('tell');
+          const hasPrereqs = Boolean(flags.saw_julien_encore && flags.courtyard_served_apero);
+          console.debug('[Stage2 Courtyard Boss Check]', { trippedArt, trippedGuard, trippedTell, hasPrereqs });
+
+          if (trippedArt) targetNode = b2.failArtNode;
+          else if (trippedGuard) targetNode = b2.failGuardNode;
+          else if (trippedTell) targetNode = b2.failTellNode;
+          else if (!hasPrereqs) targetNode = b2.failPrereqNode;
+          else targetNode = b2.winDateNode;
         } else if (node.branchByConvergence) {
           const bc = node.branchByConvergence;
           const flags = st?.day?.dayFlags || {};
@@ -1251,8 +1370,32 @@ export class DialogueController {
           this.onToast(`🎒 Reçu : ${scene.addsItem.icon} ${scene.addsItem.name}`, 'good');
         }
       }
-      if (scene.advancesMinutes) {
-        st.day.clockMinutes = Math.min(23 * 60 + 50, st.day.clockMinutes + scene.advancesMinutes);
+      // Standard 5-minute conversation jump in Monpazier (unless overridden by scene.advancesMinutes or setClockMinutes)
+      const jumpMins = typeof scene.advancesMinutes === 'number'
+        ? scene.advancesMinutes
+        : (st.act === 'monpazier' ? 5 : 0);
+      if (jumpMins > 0) {
+        const t0 = typeof this.sceneStartClock === 'number' ? this.sceneStartClock : st.day.clockMinutes;
+        const t1 = Math.min(23 * 60 + 50, st.day.clockMinutes + jumpMins);
+
+        // Organic Delay Rule: If the NPC you were talking to had a scheduled departure inside (t0, t1],
+        // holding them in conversation makes them miss that trigger and depart late right after the 5-min jump!
+        if (st.act === 'monpazier' && scene.npcId) {
+          const npcObj = this.getWorldData()?.npcs?.[scene.npcId];
+          if (npcObj && Array.isArray(npcObj.schedule)) {
+            const curDelay = st.day.npcDelays?.[npcObj.id] || 0;
+            const missedDeparture = npcObj.schedule.some((sl) => {
+              const departAt = sl.end + curDelay;
+              return departAt > t0 && departAt <= t1;
+            });
+            if (missedDeparture) {
+              applyNpcDelay(st, npcObj.id, jumpMins);
+              console.debug(`[OrganicDelay] Held ${npcObj.id} past departure during chat -> +${jumpMins}m delay`);
+            }
+          }
+        }
+
+        st.day.clockMinutes = t1;
         if (this.onWorldTimeChanged) this.onWorldTimeChanged();
       }
       if (scene.forceClockMinAtLeast && st.day.clockMinutes < scene.forceClockMinAtLeast) {
@@ -1275,18 +1418,21 @@ export class DialogueController {
     const cut = this.pendingCutscene;
     const doConcert = this.pendingLaunchConcert;
     const tp = this.pendingTeleport;
+    const nudge = this.pendingWatchNudge;
     this.pendingCutscene = null;
     this.pendingLaunchConcert = false;
     this.pendingTeleport = null;
+    this.pendingWatchNudge = null;
     document.getElementById('dialogue-overlay')?.classList.add('hidden');
     if (tp && this.onTeleportRequested) {
       this.onTeleportRequested(tp);
     }
     if (this.onSceneFinished) this.onSceneFinished(completed);
     if (cut && this.onCutsceneRequested) {
-      this.onCutsceneRequested(cut);
-    } else if (doConcert && this.onLaunchConcert) {
-      this.onLaunchConcert();
+      this.onCutsceneRequested(cut, nudge);
+    } else {
+      if (nudge && this.onWatchNudge) this.onWatchNudge(nudge);
+      if (doConcert && this.onLaunchConcert) this.onLaunchConcert();
     }
   }
 }

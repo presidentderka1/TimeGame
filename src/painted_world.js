@@ -23,9 +23,13 @@ function pointInPoly(x, y, poly) {
 export function getNpcScheduleInWorld(npc, clockMinutes, state = null) {
   const list = npc.schedule || [];
   const flags = state?.day?.dayFlags || {};
+  const delay = state?.day?.npcDelays?.[npc.id] || 0;
+  const effMinutes = clockMinutes - delay;
   for (const s of list) {
-    if (!isWithinWindow(clockMinutes, s.start, s.end)) continue;
+    if (!isWithinWindow(effMinutes, s.start, s.end)) continue;
     if (s.requiresFlag && !flags[s.requiresFlag]) continue;
+    if (s.requiresNotFlag && flags[s.requiresNotFlag]) continue;
+    if (Array.isArray(s.requiresAnyFlag) && !s.requiresAnyFlag.some((fl) => Boolean(flags[fl]))) continue;
     return s;
   }
   return null;
@@ -44,10 +48,10 @@ export function getActiveEavesdropsInScene(worldData, sceneId, clockMinutes, sta
 }
 
 const SHOPPER_SPRITES = [
-  './assets/sprites/shopper1.webp?v=10',
-  './assets/sprites/shopper2.webp?v=10',
-  './assets/sprites/shopper3.webp?v=10',
-  './assets/sprites/shopper4.webp?v=10'
+  './assets/sprites/shopper1.webp?v=12',
+  './assets/sprites/shopper2.webp?v=12',
+  './assets/sprites/shopper3.webp?v=12',
+  './assets/sprites/shopper4.webp?v=12'
 ];
 
 export class PaintedMonpazierEngine {
@@ -65,6 +69,7 @@ export class PaintedMonpazierEngine {
     onLockedToast,
     onPortalBookmark,
     onWorldTimeChanged,
+    onLiveClockTick,
     isNpcOptionalChat
   }) {
     this.canvas = canvas;
@@ -81,6 +86,8 @@ export class PaintedMonpazierEngine {
     this.onLockedToast = onLockedToast;
     this.onPortalBookmark = onPortalBookmark;
     this.onWorldTimeChanged = onWorldTimeChanged;
+    this.onLiveClockTick = onLiveClockTick;
+    this.liveClockAccum = 0;
     this.isNpcOptionalChat = isNpcOptionalChat;
 
     this.sceneId = worldData.startSceneId || 'place_cornieres';
@@ -90,11 +97,11 @@ export class PaintedMonpazierEngine {
     // Preload all scene paintings & transparent sprites
     Object.values(worldData.scenes).forEach((sc) => this.loadImage(sc.bgImage));
     [
-      './assets/sprites/hero_idle.webp?v=10',
-      './assets/sprites/hero_walk1.webp?v=10',
-      './assets/sprites/hero_walk2.webp?v=10',
-      './assets/sprites/hero_back_idle.webp?v=10',
-      './assets/sprites/hero_back_walk1.webp?v=10',
+      './assets/sprites/hero_idle.webp?v=12',
+      './assets/sprites/hero_walk1.webp?v=12',
+      './assets/sprites/hero_walk2.webp?v=12',
+      './assets/sprites/hero_back_idle.webp?v=12',
+      './assets/sprites/hero_back_walk1.webp?v=12',
       ...SHOPPER_SPRITES
     ].forEach((src) => this.loadImage(src));
     Object.values(worldData.npcs).forEach((npc) => {
@@ -124,7 +131,7 @@ export class PaintedMonpazierEngine {
       targetZoom: this.scene.defaultZoom || 1.48
     };
 
-    // Animated NPC runtime positions
+    // Animated NPC runtime positions with physical portal-to-portal transit state
     this.npcRuntime = {};
     Object.values(worldData.npcs).forEach((npc) => {
       const sl = npc.schedule[0];
@@ -135,16 +142,21 @@ export class PaintedMonpazierEngine {
         targetX: sl.x,
         targetY: sl.y,
         facing: sl.facing || 1,
-        phase: Math.random() * 6
+        phase: Math.random() * 6,
+        transitRoute: [],
+        localPath: [],
+        finalGoal: null,
+        leavingMap: false
       };
     });
 
-    // Build polygonal A* nav grids for every scene FIRST so strollers can pathfind cleanly
+    // Build polygonal A* nav grids & portal connectivity graph for every scene
     this.gridStep = 14;
     this.navGrids = new Map();
     Object.values(worldData.scenes).forEach((sc) => {
       this.navGrids.set(sc.id, this.buildNavGridForScene(sc));
     });
+    this.portalGraph = this.buildPortalGraph(worldData);
 
     // Living strolling Thursday-market locals (no collision with player, smooth A* walking!)
     this.strollers = [];
@@ -186,8 +198,11 @@ export class PaintedMonpazierEngine {
     if (!hs) return false;
     const st = this.getState();
     const mins = st?.day?.clockMinutes ?? 0;
-    if (hs.requiresFlag && !st?.day?.dayFlags?.[hs.requiresFlag]) return false;
-    if (hs.hideIfFlag && st?.day?.dayFlags?.[hs.hideIfFlag]) return false;
+    const flags = st?.day?.dayFlags || {};
+    if (hs.requiresFlag && !flags[hs.requiresFlag]) return false;
+    if (hs.hideIfFlag && flags[hs.hideIfFlag]) return false;
+    if (Array.isArray(hs.hideIfFlags) && hs.hideIfFlags.some((fl) => Boolean(flags[fl]))) return false;
+    if (hs.hideIfItem && (st?.day?.inventory || []).some((i) => i.id === hs.hideIfItem)) return false;
     if (typeof hs.minMinutes === 'number' && mins < hs.minMinutes) return false;
     if (typeof hs.maxMinutes === 'number' && mins > hs.maxMinutes) return false;
     return true;
@@ -211,13 +226,19 @@ export class PaintedMonpazierEngine {
         targetX: sl.x,
         targetY: sl.y,
         facing: sl.facing || 1,
-        phase: Math.random() * 6
+        phase: Math.random() * 6,
+        transitRoute: [],
+        localPath: [],
+        finalGoal: null,
+        leavingMap: false
       };
     });
     this.navGrids.clear();
     Object.values(newWorldData.scenes).forEach((sc) => {
       this.navGrids.set(sc.id, this.buildNavGridForScene(sc));
     });
+    this.portalGraph = this.buildPortalGraph(newWorldData);
+    this.liveClockAccum = 0;
     const sid = targetSceneId && newWorldData.scenes[targetSceneId] ? targetSceneId : newWorldData.startSceneId;
     this.enterScene(sid, spawnX ?? newWorldData.startPos.x, spawnY ?? newWorldData.startPos.y, true);
   }
@@ -395,8 +416,49 @@ export class PaintedMonpazierEngine {
     return null;
   }
 
+  buildPortalGraph(wData) {
+    const graph = new Map();
+    Object.values(wData.scenes || {}).forEach((sc) => {
+      const edges = (sc.portals || []).map((p) => ({
+        fromScene: sc.id,
+        targetScene: p.targetScene,
+        exitX: p.x,
+        exitY: p.y,
+        spawnX: p.spawnX ?? 640,
+        spawnY: p.spawnY ?? 540,
+        requiresFlag: p.requiresFlag || null
+      }));
+      graph.set(sc.id, edges);
+    });
+    return graph;
+  }
+
+  findSceneRoute(fromId, toId, state = null) {
+    if (!fromId || !toId || fromId === toId) return [];
+    const flags = state?.day?.dayFlags || {};
+    const visited = new Set([fromId]);
+    const queue = [[fromId, []]];
+    while (queue.length) {
+      const [curr, path] = queue.shift();
+      const edges = this.portalGraph?.get(curr) || [];
+      for (const e of edges) {
+        if (e.requiresFlag && !flags[e.requiresFlag]) continue;
+        if (visited.has(e.targetScene)) continue;
+        const nextPath = [...path, e];
+        if (e.targetScene === toId) return nextPath;
+        visited.add(e.targetScene);
+        queue.push([e.targetScene, nextPath]);
+      }
+    }
+    return [];
+  }
+
   computeAStar(startX, startY, goalX, goalY) {
-    const grid = this.navGrids.get(this.sceneId);
+    return this.computeAStarInScene(this.sceneId, startX, startY, goalX, goalY);
+  }
+
+  computeAStarInScene(sceneId, startX, startY, goalX, goalY) {
+    const grid = this.navGrids.get(sceneId);
     if (!grid) return [];
     const { cols, rows, step, cells } = grid;
     const start = this.findNearestWalkableCell(grid, Math.floor(startX / step), Math.floor(startY / step));
@@ -545,18 +607,143 @@ export class PaintedMonpazierEngine {
       const rt = this.npcRuntime[npc.id];
       if (!rt) return;
       const slot = getNpcScheduleInWorld(npc, mins, st);
+
       if (!slot) {
-        rt.sceneId = null;
+        if (snapImmediately || !rt.sceneId) {
+          rt.sceneId = null;
+          rt.transitRoute = [];
+          rt.localPath = [];
+          rt.finalGoal = null;
+          rt.leavingMap = false;
+        } else if (!rt.leavingMap) {
+          // Physically walk out the nearest archway/portal before going off-screen (e.g. Élodie heading to workshop!)
+          const sc = this.worldData.scenes[rt.sceneId];
+          const exitP = sc?.portals?.[0];
+          if (exitP) {
+            rt.leavingMap = true;
+            rt.transitRoute = [];
+            rt.finalGoal = null;
+            rt.localPath = this.computeAStarInScene(rt.sceneId, rt.x, rt.y, exitP.x, exitP.y);
+            if (!rt.localPath.length) rt.localPath = [{ x: exitP.x, y: exitP.y }];
+          } else {
+            rt.sceneId = null;
+          }
+        }
         return;
       }
-      const changedScene = rt.sceneId !== slot.sceneId;
-      rt.sceneId = slot.sceneId;
-      rt.targetX = slot.x;
-      rt.targetY = slot.y;
-      rt.facing = slot.facing || 1;
-      if (snapImmediately || changedScene) {
+
+      rt.leavingMap = false;
+      if (snapImmediately || !rt.sceneId) {
+        rt.sceneId = slot.sceneId;
         rt.x = slot.x;
         rt.y = slot.y;
+        rt.targetX = slot.x;
+        rt.targetY = slot.y;
+        rt.facing = slot.facing || 1;
+        rt.transitRoute = [];
+        rt.localPath = [];
+        rt.finalGoal = null;
+        return;
+      }
+
+      // Live schedule change: physically walk portal-to-portal via A* instead of teleporting!
+      if (rt.sceneId !== slot.sceneId) {
+        if (rt.finalGoal && rt.finalGoal.sceneId === slot.sceneId) return; // already walking there!
+        const route = this.findSceneRoute(rt.sceneId, slot.sceneId, st);
+        if (route.length > 0) {
+          rt.transitRoute = route;
+          rt.finalGoal = { sceneId: slot.sceneId, x: slot.x, y: slot.y, facing: slot.facing || 1 };
+          const hop = route[0];
+          rt.localPath = this.computeAStarInScene(rt.sceneId, rt.x, rt.y, hop.exitX, hop.exitY);
+          if (!rt.localPath.length) rt.localPath = [{ x: hop.exitX, y: hop.exitY }];
+        } else {
+          // No direct open portal path: snap safely
+          rt.sceneId = slot.sceneId;
+          rt.x = slot.x;
+          rt.y = slot.y;
+          rt.targetX = slot.x;
+          rt.targetY = slot.y;
+          rt.facing = slot.facing || 1;
+          rt.transitRoute = [];
+          rt.localPath = [];
+          rt.finalGoal = null;
+        }
+      } else if (!rt.transitRoute.length) {
+        const moved = Math.hypot(slot.x - rt.targetX, slot.y - rt.targetY) > 8;
+        if (moved) {
+          rt.targetX = slot.x;
+          rt.targetY = slot.y;
+          rt.facing = slot.facing || 1;
+          rt.localPath = this.computeAStarInScene(rt.sceneId, rt.x, rt.y, slot.x, slot.y);
+        }
+      }
+    });
+  }
+
+  updateNpcTransit(dt) {
+    Object.values(this.worldData.npcs).forEach((npc) => {
+      const rt = this.npcRuntime[npc.id];
+      if (!rt || !rt.sceneId) return;
+      const sc = this.worldData.scenes[rt.sceneId];
+      if (!sc) return;
+
+      if (rt.localPath && rt.localPath.length) {
+        const next = rt.localPath[0];
+        const ndx = next.x - rt.x;
+        const ndy = next.y - rt.y;
+        const nd = Math.hypot(ndx, ndy);
+        const midH = ((sc.heightMin || 70) + (sc.heightMax || 120)) * 0.5;
+        const locMult = typeof sc.moveSpeedMultiplier === 'number' ? sc.moveSpeedMultiplier : 1.0;
+        const step = 84 * locMult * Math.max(0.75, Math.min(1.2, (midH / 92))) * dt;
+        if (nd <= step + 2.0) {
+          rt.x = next.x;
+          rt.y = next.y;
+          rt.localPath.shift();
+        } else {
+          rt.x += (ndx / nd) * step;
+          rt.y += (ndy / nd) * step;
+        }
+        rt.phase += dt * 8.4;
+        if (Math.abs(ndx) > 0.6) rt.facing = ndx > 0 ? 1 : -1;
+
+        if (!rt.localPath.length) {
+          if (rt.leavingMap) {
+            rt.sceneId = null;
+            rt.leavingMap = false;
+            return;
+          }
+          if (rt.transitRoute && rt.transitRoute.length) {
+            const hop = rt.transitRoute.shift();
+            rt.sceneId = hop.targetScene;
+            rt.x = hop.spawnX;
+            rt.y = hop.spawnY;
+            if (rt.transitRoute.length) {
+              const nextHop = rt.transitRoute[0];
+              rt.localPath = this.computeAStarInScene(rt.sceneId, rt.x, rt.y, nextHop.exitX, nextHop.exitY);
+              if (!rt.localPath.length) rt.localPath = [{ x: nextHop.exitX, y: nextHop.exitY }];
+            } else if (rt.finalGoal && rt.finalGoal.sceneId === rt.sceneId) {
+              rt.targetX = rt.finalGoal.x;
+              rt.targetY = rt.finalGoal.y;
+              rt.facing = rt.finalGoal.facing || 1;
+              rt.localPath = this.computeAStarInScene(rt.sceneId, rt.x, rt.y, rt.finalGoal.x, rt.finalGoal.y);
+              rt.finalGoal = null;
+            }
+          }
+        }
+      } else {
+        // Gentle idle glide if slight offset remains
+        const ndx = rt.targetX - rt.x;
+        const ndy = rt.targetY - rt.y;
+        const nd = Math.hypot(ndx, ndy);
+        if (nd > 2) {
+          const ns = Math.min(nd, 72 * dt);
+          rt.x += (ndx / nd) * ns;
+          rt.y += (ndy / nd) * ns;
+          rt.phase += dt * 7;
+          if (Math.abs(ndx) > 0.8) rt.facing = ndx > 0 ? 1 : -1;
+        } else {
+          rt.phase += dt * 1.4;
+        }
       }
     });
   }
@@ -855,25 +1042,23 @@ export class PaintedMonpazierEngine {
       st.day.heroY = Math.round(this.hero.y);
     }
 
-    // Smoothly glide present named NPCs on schedule changes
-    for (const { rt } of this.getPresentNpcs()) {
-      const ndx = rt.targetX - rt.x;
-      const ndy = rt.targetY - rt.y;
-      const nd = Math.hypot(ndx, ndy);
-      if (nd > 2) {
-        const ns = Math.min(nd, 72 * dt);
-        rt.x += (ndx / nd) * ns;
-        rt.y += (ndy / nd) * ns;
-        rt.phase += dt * 7;
-        if (Math.abs(ndx) > 0.8) rt.facing = ndx > 0 ? 1 : -1;
-      } else {
-        rt.phase += dt * 1.4;
-      }
-    }
-
-    // Update living strolling market crowd (pauses while dialogue/menus are open!)
+    // Update physical portal-to-portal NPC transit, strolling locals, & gentle live clock (ALL pause 100% in dialogue/menus!)
     if (!blocked) {
+      this.updateNpcTransit(dt);
       this.updateStrollers(dt, band);
+
+      // Gentle live Monpazier exploration clock: +1 game minute every 5 real seconds while strolling
+      if (st?.act === 'monpazier' && st?.day) {
+        this.liveClockAccum += dt;
+        if (this.liveClockAccum >= 5.0) {
+          this.liveClockAccum -= 5.0;
+          if (st.day.clockMinutes < 23 * 60 + 50) {
+            st.day.clockMinutes += 1;
+            this.syncSchedules(false);
+            if (this.onLiveClockTick) this.onLiveClockTick();
+          }
+        }
+      }
     }
 
     // Click ripple & sunlit motes
@@ -1068,7 +1253,7 @@ export class PaintedMonpazierEngine {
         y: rt.y,
         facing: rt.facing,
         facingBack: false,
-        isMoving: Math.hypot(rt.targetX - rt.x, rt.targetY - rt.y) > 2,
+        isMoving: Boolean((rt.localPath && rt.localPath.length) || Math.hypot(rt.targetX - rt.x, rt.targetY - rt.y) > 2),
         phase: rt.phase
       });
     }
@@ -1163,18 +1348,18 @@ export class PaintedMonpazierEngine {
       if (actor.facingBack) {
         const useBackWalk = actor.isMoving && (Math.floor(actor.phase / 1.5) % 2 === 0);
         spriteEntry = this.spriteImgs.get(useBackWalk
-          ? './assets/sprites/hero_back_walk1.webp?v=10'
-          : './assets/sprites/hero_back_idle.webp?v=10');
+          ? './assets/sprites/hero_back_walk1.webp?v=12'
+          : './assets/sprites/hero_back_idle.webp?v=12');
       } else if (actor.isMoving) {
         const frame = Math.floor(actor.phase / 1.35) % 3;
         const keys = [
-          './assets/sprites/hero_walk1.webp?v=10',
-          './assets/sprites/hero_idle.webp?v=10',
-          './assets/sprites/hero_walk2.webp?v=10'
+          './assets/sprites/hero_walk1.webp?v=12',
+          './assets/sprites/hero_idle.webp?v=12',
+          './assets/sprites/hero_walk2.webp?v=12'
         ];
         spriteEntry = this.spriteImgs.get(keys[frame]);
       } else {
-        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=10');
+        spriteEntry = this.spriteImgs.get('./assets/sprites/hero_idle.webp?v=12');
       }
     } else if (actor.kind === 'npc' && actor.npc?.spriteSet) {
       const useWalk = actor.isMoving && actor.npc.spriteSet.walk && (Math.floor(actor.phase / 1.5) % 2 === 0);

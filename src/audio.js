@@ -277,6 +277,72 @@ export class AudioManager {
     });
   }
 
+
+  playSmittenSfx() {
+    this.unlock();
+    this.stopCutsceneSfx();
+    if (!this.ctx) return;
+    this.duckBgm(true);
+    const now = this.ctx.currentTime;
+
+    // Gentle soft double heartbeat pulse
+    [0.08, 0.34, 1.12, 1.38].forEach((offset, idx) => {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'sine';
+      o.frequency.setValueAtTime(idx % 2 === 0 ? 78 : 64, now + offset);
+      g.gain.setValueAtTime(0.0001, now + offset);
+      g.gain.linearRampToValueAtTime(0.11, now + offset + 0.03);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + offset + 0.24);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(now + offset);
+      o.stop(now + offset + 0.26);
+      this.cutsceneNodes.push(o, g);
+    });
+
+    // Warm sunlit acoustic Fmaj9 arpeggio shimmer
+    [349.23, 440.0, 523.25, 659.25, 783.99].forEach((freq, idx) => {
+      const t = now + 0.45 + idx * 0.22;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(0.055, t + 0.06);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + 2.45);
+      this.cutsceneNodes.push(o, g);
+    });
+  }
+
+  playConcertChordSfx() {
+    this.unlock();
+    this.stopCutsceneSfx();
+    if (!this.ctx) return;
+    this.duckBgm(true);
+    const now = this.ctx.currentTime;
+    // Resonant candlelit cello drone + warm acoustic guitar arpeggio
+    [146.83, 220.0, 293.66, 369.99, 440.0, 554.37].forEach((freq, idx) => {
+      const t = now + idx * 0.18;
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = idx < 2 ? 'sine' : 'triangle';
+      o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(idx < 2 ? 0.065 : 0.045, t + 0.15);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 3.2);
+      o.connect(g);
+      g.connect(this.ctx.destination);
+      o.start(t);
+      o.stop(t + 3.3);
+      this.cutsceneNodes.push(o, g);
+    });
+  }
+
   stopCutsceneSfx() {
     this.cutsceneNodes.forEach((n) => {
       try { if (n.stop) n.stop(); } catch (_) {}

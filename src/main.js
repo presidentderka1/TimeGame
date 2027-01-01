@@ -14,6 +14,7 @@ import {
   addItem,
   hasItem,
   addMemoryNote,
+  upsertLead,
   transitionPrologueToMonpazier,
   lockChapter1AndSleep,
   resetToPrologue,
@@ -45,9 +46,9 @@ import { renderTappableFrench, resolveTokenDefinition, flagWord } from './vocab.
 import { DialogueController } from './dialogue.js';
 import { PaintedMonpazierEngine, getNpcScheduleInWorld } from './painted_world.js';
 import { renderMapModal } from './map.js';
-import { renderTimelineModal, playRewindAnimation } from './timeline.js';
+import { renderTimelineModal, renderLeadsBoardInto, playRewindAnimation } from './timeline.js';
 import { applyUiLanguage, t } from './i18n.js';
-import { CutscenePlayer, PROLOGUE_CUTSCENES } from './cutscenes.js';
+import { CutscenePlayer, PROLOGUE_CUTSCENES, CHAPTER1_CUTSCENES } from './cutscenes.js';
 
 let datasets = {
   prologue: { world: null, scenes: null },
@@ -74,7 +75,8 @@ const dialogue = new DialogueController({
     if (worldEngine) worldEngine.syncSchedules(false);
     audio.startAmbient(getTimeBand(state.day.clockMinutes));
   },
-  onCutsceneRequested: (cutId) => handleCutsceneTrigger(cutId),
+  onCutsceneRequested: (cutId, afterNudge) => handleCutsceneTrigger(cutId, afterNudge),
+  onWatchNudge: (nudge) => showWatchNudge(nudge),
   onWorldTimeChanged: () => evaluateWorldEvents({ silent: false }),
   onLaunchConcert: () => launchConcertExperience(),
   onTeleportRequested: (tp) => {
@@ -101,6 +103,22 @@ function escapeHtml(str) {
   return String(str || '')
     .replace(/&/g, '&amp;').replace(/</g, '&lt;')
     .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+
+function showWatchNudge(nudge) {
+  if (!nudge) return;
+  const card = document.getElementById('watch-nudge-card');
+  const txt = document.getElementById('watch-nudge-text');
+  if (!card || !txt) return;
+  const msg = typeof nudge === 'string' ? nudge : (nudge.text || '');
+  txt.textContent = msg;
+  card.classList.remove('hidden');
+  audio.playSfx('memory');
+}
+
+function hideWatchNudge() {
+  document.getElementById('watch-nudge-card')?.classList.add('hidden');
 }
 
 function showToast(message, kind = 'default') {
@@ -142,10 +160,10 @@ async function boot() {
   });
 
   const [pwRes, psRes, mwRes, msRes] = await Promise.all([
-    fetch('./data/prologue/world.json?v=10'),
-    fetch('./data/prologue/scenes.json?v=10'),
-    fetch('./data/monpazier/world.json?v=10'),
-    fetch('./data/monpazier/scenes.json?v=10')
+    fetch('./data/prologue/world.json?v=12'),
+    fetch('./data/prologue/scenes.json?v=12'),
+    fetch('./data/monpazier/world.json?v=12'),
+    fetch('./data/monpazier/scenes.json?v=12')
   ]);
   if (!pwRes.ok || !psRes.ok || !mwRes.ok || !msRes.ok) {
     throw new Error('Could not load Prologue or Monpazier world data.');
@@ -215,6 +233,7 @@ function resolveNpcScene(npcId) {
   if (Array.isArray(npc.scenesByFlag)) {
     for (const rule of npc.scenesByFlag) {
       if (rule.requiresFlag && !state?.day?.dayFlags?.[rule.requiresFlag]) continue;
+      if (rule.requiresNotFlag && state?.day?.dayFlags?.[rule.requiresNotFlag]) continue;
       if (rule.inScene && (state?.day?.sceneId || '') !== rule.inScene) continue;
       if (rule.requiresCompletedScene && !state?.day?.completedScenes?.[rule.requiresCompletedScene]) continue;
       if (rule.requiresItem && !hasItem(state, rule.requiresItem)) continue;
@@ -290,9 +309,21 @@ function enterGameWithCurrentSlot() {
       onWorldTimeChanged: () => {
         evaluateWorldEvents({ silent: false });
       },
-      onSceneChanged: () => {
+      onLiveClockTick: () => {
+        evaluateWorldEvents({ silent: false });
+        refreshHud();
+      },
+      onSceneChanged: (sc) => {
         refreshHud();
         preloadPresentCastLines();
+        // Trigger Cutscene #5 (Courtyard Arrival) the first time you step into the fairy-lit courtyard!
+        if (state?.act === 'monpazier' && sc?.id === 'soiree_maison' && !state.day.dayFlags?.saw_courtyard_arrival) {
+          if (state.day.clockMinutes < 1275) state.day.clockMinutes = 1275;
+          state.day.dayFlags.saw_courtyard_arrival = true;
+          createBookmark(state, '21:15 · Arrivée dans la cour privée', true);
+          saveProfile(state);
+          handleCutsceneTrigger('courtyard_arrival');
+        }
       },
       onProximityChanged: (prompt) => updateProximityButton(prompt)
     });
@@ -441,12 +472,13 @@ function ensurePreNoonCafeBookmark() {
   return target;
 }
 
-function openChronoModal({ guidedTargetId = null } = {}) {
+function openChronoModal({ guidedTargetId = null, initialTab = 'timeline-bookmarks' } = {}) {
   if (!state?.watchUnlocked) return;
-  // Switch back to Bookmarks tab cleanly when opening
+  hideWatchNudge();
   const modal = document.getElementById('modal-timeline');
-  modal?.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === 'timeline-bookmarks'));
-  modal?.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== 'tab-timeline-bookmarks'));
+  const activeTab = guidedTargetId ? 'timeline-bookmarks' : initialTab;
+  modal?.querySelectorAll('.tab-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-tab') === activeTab));
+  modal?.querySelectorAll('.tab-pane').forEach((p) => p.classList.toggle('hidden', p.id !== `tab-${activeTab}`));
 
   renderTimelineModal({
     worldData,
@@ -455,9 +487,13 @@ function openChronoModal({ guidedTargetId = null } = {}) {
     onJumpForward: (bm) => {
       closeModal('modal-timeline');
       const fromMins = state.day.clockMinutes;
+      const res = jumpForwardToBookmark(state, bm.id, worldData);
+      if (!res) return;
+      const snap = res.snappedTrigger;
+      const destMins = snap ? snap.snapMinutes : bm.clockMinutes;
+      const destLabel = snap ? snap.label : bm.label;
       audio.playTimeRewindTransitionSfx();
-      playRewindAnimation(fromMins, bm.clockMinutes, bm.label, () => {
-        jumpForwardToBookmark(state, bm.id);
+      playRewindAnimation(fromMins, destMins, destLabel, () => {
         evaluateWorldEvents({ silent: true });
         if (worldEngine) {
           const sid = worldData.scenes[state.day.sceneId] ? state.day.sceneId : worldData.startSceneId;
@@ -465,7 +501,11 @@ function openChronoModal({ guidedTargetId = null } = {}) {
         }
         audio.startAmbient(getTimeBand(state.day.clockMinutes));
         refreshHud();
-        showToast(`⏩ Saut en avant vers ${bm.timeLabel} — tes discussions déjà réussies sont conservées !`, 'good');
+        if (snap) {
+          showToast(`🦋 Saut arrêté juste avant « ${snap.label} » pour ne pas rater le déclencheur !`, 'memory');
+        } else {
+          showToast(`⏩ Saut en avant vers ${bm.timeLabel} — tes discussions déjà réussies sont conservées !`, 'good');
+        }
       }, state.uiLang);
     },
     onRewind: (bm) => {
@@ -519,6 +559,19 @@ function evaluateWorldEvents({ silent = false } = {}) {
 
     state.day.triggeredEvents.push(ev.id);
     firedAny = true;
+
+    // Silent background clockwork rail effects (never show early failure pop-ups!)
+    if (ev.silentEffect) {
+      const se = ev.silentEffect;
+      const flags = state.day.dayFlags || {};
+      const blockedByFlag = Array.isArray(se.unlessFlags) && se.unlessFlags.some((fl) => Boolean(flags[fl]));
+      const blockedByItem = se.unlessItem && hasItem(state, se.unlessItem);
+      if (!blockedByFlag && !blockedByItem && se.setsFlag) {
+        state.day.dayFlags[se.setsFlag] = true;
+        console.debug(`[ClockworkRail] Silent default '${se.setsFlag}' applied at ${formatClock(curMin)}`);
+      }
+    }
+
     if (ev.bell) playBell = true;
     if (ev.toast) lastToast = ev.toast;
     if (ev.bookmarkLabel && !silent) {
@@ -547,7 +600,7 @@ function launchConcertExperience() {
   dialogue.startScene(scenesData.concert_saint_dominique);
 }
 
-function handleCutsceneTrigger(cutId) {
+function handleCutsceneTrigger(cutId, afterNudge = null) {
   if (cutId === 'rewind_watch_reveal') {
     cutscenes.play({
       panels: PROLOGUE_CUTSCENES.rewind_watch_reveal,
@@ -557,7 +610,6 @@ function handleCutsceneTrigger(cutId) {
         saveProfile(state);
         audio.playSfx('memory');
         refreshHud();
-        // Guided first-time Watch demonstration: immediately open the Watch highlighting the pre-noon Coffee Shop bookmark!
         openChronoModal({ guidedTargetId: guidedBm?.id || null });
       }
     });
@@ -565,6 +617,26 @@ function handleCutsceneTrigger(cutId) {
     cutscenes.play({
       panels: PROLOGUE_CUTSCENES.airplane_to_france,
       onDone: () => completeFlightAndEnterMonpazier()
+    });
+  } else if (CHAPTER1_CUTSCENES[cutId]) {
+    cutscenes.play({
+      panels: CHAPTER1_CUTSCENES[cutId],
+      onDone: () => {
+        if (cutId === 'smitten_elodie' && state) {
+          upsertLead(state, {
+            id: 'lead_win_elodie',
+            title: 'Retrouver Élodie ce soir (Concert 19h30 & Après-soirée)',
+            status: 'active',
+            summary: "Tu as eu un vrai coup de foudre sous les arcades ! Elle est à son atelier jusqu'au concert de 19h30 — gagne la confiance de son cercle d'ici là.",
+            timeWindow: '19h30 · Église St-Dominique'
+          });
+          showToast('🔎 Nouvelle piste ajoutée dans ⏳ Chrono → Pistes !', 'memory');
+        }
+        if (afterNudge) {
+          showWatchNudge(afterNudge);
+        }
+        refreshHud();
+      }
     });
   }
 }
@@ -662,6 +734,14 @@ function handleHotspot(hs) {
       audio.playSfx('memory');
       showToast(`🧠 Indice noté : ${hs.addsMemory.title}`, 'memory');
     }
+  }
+  if (hs.upsertLead) {
+    upsertLead(state, hs.upsertLead);
+  }
+  if (hs.triggerCutscene && !state.day.dayFlags?.[`cut_${hs.triggerCutscene}`]) {
+    state.day.dayFlags[`cut_${hs.triggerCutscene}`] = true;
+    saveProfile(state);
+    handleCutsceneTrigger(hs.triggerCutscene);
   }
   if (hs.advancesMinutes) {
     advanceClockMinutes(hs.advancesMinutes);
@@ -825,13 +905,16 @@ function openGiteReportModal() {
   const profile = computeFrenchProfile(state);
   const canSleep = (state.day.clockMinutes >= 1245) || Boolean(state.day.dayFlags?.ch1_evening_complete);
   const gotSoiree = Boolean(state.day.dayFlags?.invited_to_soiree);
+  const gotDate = Boolean(state.day.dayFlags?.elodie_date_agreed);
 
   titleEl.textContent = canSleep ? '🏠 Ton Gîte · Fin du Jeudi à Monpazier' : '🏠 Ton Gîte à Monpazier · Bilan du jeudi';
   const sleepHint = !canSleep
     ? `<p class="modal-intro">La journée ne fait que commencer ! Profite du marché, des ruelles et du concert de 19h30 à l'Église Saint-Dominique avant de venir dormir ce soir.</p>`
+    : gotDate
+    ? `<div class="memory-card"><div class="memory-card-title">💛 Rendez-vous confirmé demain matin avec Élodie !</div><div class="memory-card-body">Café sous les arcades puis route vers le Château de Biron demain matin. <strong>Attention :</strong> dormir clôt définitivement le Chapitre 1 et scelle ce jeudi derrière la barrière du sommeil.</div></div>`
     : gotSoiree
-    ? `<div class="memory-card"><div class="memory-card-title">✨ Une soirée inoubliable sous les guirlandes</div><div class="memory-card-body">Tu as navigué toute la journée à Monpazier et terminé la soirée en petit comité. <strong>Attention :</strong> dormir clôt définitivement le Chapitre 1 et scelle ce jeudi derrière la barrière du sommeil.</div></div>`
-    : `<div class="memory-card"><div class="memory-card-title">⏳ Dormir maintenant ou rembobiner ?</div><div class="memory-card-body">Tu peux dormir pour clôturer le Chapitre 1 tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono</strong> pour rembobiner plus tôt dans la journée et découvrir si la soirée pouvait encore mieux tourner !</div></div>`;
+    ? `<div class="memory-card"><div class="memory-card-title">✨ Tu es entré dans la cour — mais Élodie n'a pas encore dit oui pour demain</div><div class="memory-card-body">Tu peux dormir et clôturer jeudi tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono → 🔎 Pistes</strong> pour rembobiner jusqu'à ton arrivée dans la cour (21h15) et décrocher ton rendez-vous de vendredi !</div></div>`
+    : `<div class="memory-card"><div class="memory-card-title">⏳ Dormir maintenant ou rembobiner ?</div><div class="memory-card-body">Tu peux dormir pour clôturer le Chapitre 1 tel quel, <strong>ou</strong> ouvrir <strong>⏳ Chrono → 🔎 Pistes</strong> pour voir ce qui t'a empêché d'être invité et rembobiner !</div></div>`;
 
   bodyEl.innerHTML = `
     <div class="profile-report">
@@ -864,8 +947,8 @@ function openGiteReportModal() {
           <div style="font-size:0.76rem;color:#6be0a4;font-weight:700;text-transform:uppercase;">Chapitre 1 verrouillé par le sommeil ✓</div>
           <div class="report-level">${escapeHtml(finalProfile.cefr)}</div>
           <p style="margin:6px 0 0;font-size:0.9rem;line-height:1.5;">
-            ${gotSoiree
-              ? "Tu t'endors sous les toits de Monpazier avec le sourire et un rendez-vous demain matin sous les arcades. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !"
+            ${gotDate
+              ? "Tu t'endors sous les toits de Monpazier avec le sourire et un vrai rendez-vous demain matin avec Élodie vers le Château de Biron. Jeudi est désormais gravé dans le marbre… À suivre dans le Chapitre 2 !"
               : "Tu t'endors paisiblement dans ton gîte de Monpazier. Jeudi est désormais verrouillé derrière ton sommeil — tu peux encore rejouer depuis un nouveau profil ou attendre le Chapitre 2 !"}
           </p>
         </div>
@@ -924,6 +1007,8 @@ async function openVocabModal({ surface, key, sentenceFr, turnGlossary }) {
 function openJournalModal() {
   if (!state) return;
   const histEl = document.getElementById('journal-history-list');
+  const leadsEl = document.getElementById('journal-leads-list');
+  if (leadsEl) renderLeadsBoardInto(leadsEl, state, state.uiLang === 'en' ? 'en' : 'fr');
   const vocabEl = document.getElementById('journal-vocab-list');
   const profEl = document.getElementById('journal-profile-content');
 
@@ -1080,6 +1165,8 @@ function closeModal(id) { document.getElementById(id)?.classList.add('hidden'); 
 // ==================== GLOBAL UI BINDING ====================
 function bindGlobalUi() {
   document.getElementById('btn-error-dismiss')?.addEventListener('click', () => document.getElementById('error-banner')?.classList.add('hidden'));
+  document.getElementById('btn-watch-nudge-open')?.addEventListener('click', () => openChronoModal({ initialTab: 'timeline-leads' }));
+  document.getElementById('btn-watch-nudge-dismiss')?.addEventListener('click', () => hideWatchNudge());
   document.getElementById('btn-error-open-log')?.addEventListener('click', () => { refreshErrorLogUi(); openModal('modal-settings'); });
 
   document.getElementById('btn-start-game')?.addEventListener('click', () => enterGameWithCurrentSlot());

@@ -1386,7 +1386,7 @@ button:disabled {
 .painted-title-bg {
   background:
     linear-gradient(160deg, rgba(18, 15, 28, 0.72) 0%, rgba(16, 13, 24, 0.84) 100%),
-    url('./assets/scenes/place_aerial.webp?v=10') center / cover no-repeat;
+    url('./assets/scenes/place_aerial.webp?v=12') center / cover no-repeat;
 }
 
 /* Expressive Mood Rim Glow on Real Oil Portraits */
@@ -1841,4 +1841,228 @@ button:disabled {
 .time-skip-opt:hover {
   border-color: var(--gold);
   background: rgba(235, 192, 108, 0.12);
+}
+
+
+/* =========================================================
+   PHASE B (v9.0): EYE-LEVEL PAINTED DIALOGUE BACKDROPS,
+   CUTSCENE VFX, WATCH NUDGE & 🔎 PISTES LEADS BOARD
+   ========================================================= */
+
+.dialogue-overlay {
+  overflow: hidden;
+}
+
+.dlg-backdrop-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.dlg-backdrop-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.03);
+  filter: saturate(1.04) brightness(0.84);
+  transition: opacity 0.35s ease, filter 0.45s ease;
+}
+
+.dlg-backdrop-wash {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    180deg,
+    rgba(16, 13, 24, 0.20) 0%,
+    rgba(16, 13, 24, 0.34) 48%,
+    rgba(12, 10, 20, 0.88) 100%
+  );
+  transition: background 0.45s ease;
+}
+
+/* Dynamic Time-of-Day Lighting Washes on Eye-Level Dialogue Backdrops */
+.dialogue-overlay[data-band="morning"] .dlg-backdrop-img {
+  filter: brightness(0.92) saturate(1.06);
+}
+.dialogue-overlay[data-band="afternoon"] .dlg-backdrop-img {
+  filter: brightness(0.90) saturate(1.08) contrast(1.02);
+}
+.dialogue-overlay[data-band="sunset"] .dlg-backdrop-img {
+  filter: sepia(0.22) saturate(1.20) brightness(0.78);
+}
+.dialogue-overlay[data-band="sunset"] .dlg-backdrop-wash {
+  background: linear-gradient(
+    180deg,
+    rgba(176, 86, 36, 0.22) 0%,
+    rgba(116, 52, 34, 0.34) 50%,
+    rgba(16, 11, 24, 0.90) 100%
+  );
+}
+.dialogue-overlay[data-band="night"] .dlg-backdrop-img {
+  filter: brightness(0.56) contrast(1.08) saturate(0.90) hue-rotate(-8deg);
+}
+.dialogue-overlay[data-band="night"] .dlg-backdrop-wash {
+  background: linear-gradient(
+    180deg,
+    rgba(12, 18, 48, 0.48) 0%,
+    rgba(14, 16, 40, 0.56) 52%,
+    rgba(10, 9, 18, 0.93) 100%
+  );
+}
+
+.dialogue-side-stage {
+  position: relative;
+  z-index: 2;
+}
+
+/* Cutscene Special Atmospheric VFX Modes */
+.cutscene-overlay.fx-romantic-bloom .cutscene-img {
+  filter: brightness(1.06) saturate(1.14) contrast(1.02);
+}
+.cutscene-overlay.fx-romantic-bloom .cutscene-vignette {
+  background:
+    radial-gradient(circle at 52% 40%, rgba(255, 222, 152, 0.22) 0%, rgba(255, 198, 128, 0.06) 44%, rgba(16, 10, 22, 0.88) 100%);
+  animation: romanticPulse 4.5s ease-in-out infinite;
+}
+@keyframes romanticPulse {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 1.0; }
+}
+
+.cutscene-overlay.fx-watch-shimmer .cutscene-vignette {
+  background:
+    radial-gradient(circle at 38% 58%, rgba(124, 203, 245, 0.24) 0%, rgba(235, 192, 108, 0.14) 36%, rgba(10, 10, 24, 0.90) 100%);
+}
+
+.cutscene-overlay.fx-concert-glow .cutscene-vignette {
+  background:
+    radial-gradient(circle at 55% 44%, rgba(255, 204, 118, 0.20) 0%, rgba(20, 14, 28, 0.24) 48%, rgba(10, 8, 18, 0.90) 100%);
+}
+
+/* Floating Post-Consequence Watch Nudge Banner */
+.watch-nudge-card {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 22;
+  width: min(640px, 92vw);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, rgba(24, 34, 62, 0.96), rgba(34, 22, 48, 0.96));
+  border: 1.5px solid var(--gold);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.56), 0 0 24px rgba(124, 203, 245, 0.26);
+  backdrop-filter: blur(10px);
+  animation: toastIn 0.28s ease-out;
+}
+.watch-nudge-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(235, 192, 108, 0.18);
+  border: 1px solid var(--border-gold);
+  display: grid;
+  place-items: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+.watch-nudge-copy { flex: 1; min-width: 0; }
+.watch-nudge-kicker {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  color: var(--accent-sky);
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+.watch-nudge-text {
+  font-size: 0.86rem;
+  line-height: 1.42;
+  color: var(--text-main);
+}
+.watch-nudge-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+/* 🔎 Pistes (Leads) Board Cards */
+.leads-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.leads-group-header {
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-top: 6px;
+  padding-bottom: 3px;
+  border-bottom: 1px solid var(--border-soft);
+}
+.leads-status-blocked { color: var(--bad-rose); }
+.leads-status-active  { color: var(--gold-bright); }
+.leads-status-solved  { color: var(--good-green); }
+
+.lead-card {
+  padding: 11px 14px;
+  border-radius: 13px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--border-soft);
+  border-left: 4px solid var(--gold);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.lead-card-blocked {
+  border-left-color: var(--bad-rose);
+  background: rgba(118, 28, 48, 0.24);
+}
+.lead-card-active {
+  border-left-color: var(--gold);
+  background: rgba(235, 192, 108, 0.08);
+}
+.lead-card-solved {
+  border-left-color: var(--good-green);
+  background: rgba(34, 96, 68, 0.18);
+  opacity: 0.86;
+}
+.lead-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 0.92rem;
+  color: var(--text-main);
+}
+.lead-window-pill {
+  font-size: 0.74rem;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.09);
+  color: var(--gold-bright);
+  font-weight: 600;
+}
+.lead-card-body {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+  line-height: 1.44;
+}
+.lead-diagnostic {
+  font-size: 0.84rem;
+  color: #ffd0da;
+  line-height: 1.42;
+}
+.lead-rewind-hint {
+  font-size: 0.81rem;
+  color: #bfe7ff;
+  font-weight: 600;
 }

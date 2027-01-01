@@ -24,12 +24,12 @@ export function renderMapModal({ worldData, state, onJumpToScene }) {
       mapStage.innerHTML = `
         <div class="prologue-map-card">
           <div class="prologue-map-node ${homeHere ? 'is-here' : ''}" data-scene-id="home">
-            <img src="./assets/scenes/prologue_home.webp?v=10" alt="Home" />
+            <img src="./assets/scenes/prologue_home.webp?v=12" alt="Home" />
             <div class="prologue-map-label">${homeHere ? '📍 ' : ''}Home · Living Room</div>
           </div>
           <div class="prologue-map-connector">🚶 15 min walk ↔</div>
           <div class="prologue-map-node ${cafeHere ? 'is-here' : ''}" data-scene-id="cafe">
-            <img src="./assets/scenes/prologue_cafe.webp?v=10" alt="The Corner Roast" />
+            <img src="./assets/scenes/prologue_cafe.webp?v=12" alt="The Corner Roast" />
             <div class="prologue-map-label">${cafeHere ? '📍 ' : ''}The Corner Roast · Coffee Shop</div>
           </div>
         </div>
@@ -65,11 +65,11 @@ export function renderMapModal({ worldData, state, onJumpToScene }) {
           <button type="button" class="btn-mini map-mode-btn" data-map-mode="aerial">🦅 Vue aérienne de Monpazier</button>
         </div>
         <div id="map-watercolor-wrap" class="bastide-map-wrap">
-          <img src="./assets/scenes/monpazier_map.webp?v=10" alt="Plan de Monpazier" class="bastide-map-img" />
+          <img src="./assets/scenes/monpazier_map.webp?v=12" alt="Plan de Monpazier" class="bastide-map-img" />
           ${pinsHtml}
         </div>
         <div id="map-aerial-wrap" class="bastide-map-wrap hidden">
-          <img src="./assets/scenes/place_aerial.webp?v=10" alt="Vue aérienne de Monpazier" class="bastide-map-img bastide-aerial-img" />
+          <img src="./assets/scenes/place_aerial.webp?v=12" alt="Vue aérienne de Monpazier" class="bastide-map-img bastide-aerial-img" />
           <div class="aerial-caption">Monpazier · Place des Cornières, Halle au sud et Église Saint-Dominique au nord-est</div>
         </div>
       `;
