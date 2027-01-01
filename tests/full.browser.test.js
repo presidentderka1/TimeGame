@@ -1,0 +1,58 @@
+// ⚠️ SPOILERS. Plays Full Build v2 in Chrome: opening, prologue loop, landing, first hours of Thursday.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright';
+const ROOT = fileURLToPath(new URL('..', import.meta.url)); const SHOTS = process.env.SHOTS;
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
+const h = (a, b = 0) => a * 60 + b;
+async function start(query = 'debug=1&fast=1') {
+  const server = http.createServer(async (q, r) => { try { const p = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)); const b = await readFile(join(ROOT, p)); r.writeHead(200, { 'content-type': TYPES[extname(p)] || 'text/plain' }).end(b); } catch { r.writeHead(404).end(); } });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r)); const base = `http://127.0.0.1:${server.address().port}`;
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : { channel: process.env.CHROME_CHANNEL || 'chrome' });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } }); const errors = []; page.on('pageerror', (e) => errors.push(e.message)); page.on('console', (m) => m.type() === 'error' && !/net::|Failed to load/.test(m.text()) && errors.push(m.text()));
+  await page.route((u) => u.origin !== base, (r) => r.abort());
+  const open = async () => { await page.goto(`${base}/full.html?${query}`); await page.waitForFunction(() => !document.getElementById('v-new').disabled); }; await open();
+  const ev = (f, a) => page.evaluate(f, a); const shot = async (n) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${n}.png` }); };
+  const idle = async () => { for (let i = 0; i < 900; i++) { const s = await ev(() => { const c = __full; if (!document.getElementById('cutscene-overlay').classList.contains('hidden')) { document.getElementById('cutscene-next-btn').click(); return true; } return c.cinema.active || Boolean(c.ff?.busy) || !document.getElementById('rewind-fx').classList.contains('hidden'); }); if (!s) return; await page.waitForTimeout(40); } throw new Error('never idle'); };
+  const g = { page, errors, ev, idle, open, shot, close: async () => { await browser.close(); server.close(); }, time: () => ev(() => __full.time), f: (x) => ev((n) => __full.village.f[n], x),
+    until: async (t, stop = null) => { for (let i = 0; i < 4000; i++) { await idle(); const s = await ev(([m, sc]) => { const c = __full; const vis = (x) => !document.getElementById(x).classList.contains('hidden'); if (vis('v-card')) { if (sc && document.getElementById('v-card-title').textContent.includes(sc)) return true; document.querySelector('#v-card-actions button').click(); return false; } if (vis('v-cue')) { const s = document.getElementById('v-cue-skip'); (s.offsetParent ? s : document.querySelector('#v-cue-choices button:not(:disabled)'))?.click(); return false; } if (c.time >= m - 0.01) return true; if (!c.ff && !c.gate) c.wait(m); return false; }, [t, stop]); if (s) return; await page.waitForTimeout(15); } throw new Error(`stuck before ${t} at ${await g.time()}`); },
+    go: async (sc) => { await idle(); if (await ev((s) => __full.view.sceneId === s, sc)) return; await page.click('#v-btn-map'); await page.click(`.v-dest[data-scene=${sc}]`); await idle(); assert.equal(await ev(() => __full.view.sceneId), sc); },
+    talk: async (npc, says) => { await idle(); assert.ok(await ev((n) => __full.view.npcRuntime[n].sceneId === __full.view.sceneId, npc), `${npc} absent at ${await g.time()}`); await ev((n) => __full.view.onTalkNpc(__full.world.npcs[n]), npc); await g.say(says); },
+    say: async (says) => { for (const s of says) { const b = page.locator('#dlg-response-area .choice-btn:not(:disabled)', { hasText: s }).first(); for (let i = 0; i < 12 && !(await b.count()); i++) { const c = page.locator('#dlg-response-area .btn-primary').first(); if (await c.count()) await c.click({ timeout: 500 }).catch(() => {}); await page.waitForTimeout(60); } await b.click({ timeout: 3000 }); await page.waitForTimeout(90); } },
+    bye: async () => { await page.click('#btn-dlg-close'); await idle(); },
+    card: async (i = -1) => { await page.waitForSelector('#v-card:not(.hidden)', { timeout: 8000 }); const b = page.locator('#v-card-actions button, .f-levels button'); await (i < 0 ? b.last() : b.nth(i)).click(); await page.waitForTimeout(30); } };
+  return g;
+}
+const run = (name, query, fn) => test(name, { timeout: 240000 }, async () => { const g = await start(query); try { await fn(g); assert.deepEqual(g.errors, []); } catch (e) { await g.page.screenshot({ path: '/tmp/full-fail.png' }); console.error(g.errors); throw e; } finally { await g.close(); } });
+
+run('the prologue loop, the landing and the first morning', 'debug=1&fast=1', async (g) => {
+  await g.page.fill('#v-name', 'Alex'); await g.page.click('#v-new'); await g.idle(); assert.equal(await g.ev(() => document.documentElement.lang), 'en');
+  await g.until(h(9, 42)); assert.ok(await g.ev(() => __full.k.heard.p_keys?.whole), 'heard Hannah and Sylvie'); await g.shot('home');
+  await g.talk('sylvie', ['She wants me to speak only']); await g.shot('check'); await g.say(["We have to leave, or I'll miss", 'Thank her for the ride']); await g.shot('ways'); await g.say(["Merci de m'emmener"]); await g.page.waitForTimeout(100); await g.bye();
+  assert.ok(await g.ev(() => __full.k.facts.includes('gift_tip')));
+  await g.go('cafe'); await g.until(h(10, 30)); await g.talk('camille', ["It's being held for me", 'People there stay quiet']); await g.page.waitForTimeout(150); await g.shot('camille'); await g.say(["J'ai surtout envie"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
+  assert.ok((await g.time()) >= h(12, 6)); await g.until(h(12, 20), 'Ten past'); await g.shot('tenpast'); await g.card(); await g.shot('watch');
+  await g.page.click('#v-dial-go'); await g.page.waitForTimeout(2300); await g.idle(); assert.ok((await g.time()) < h(11, 2));
+  await g.talk('camille', ['Give her the code', 'Camille, écris vite']); await g.say(["Disons que j'ai de l'intuition"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
+  assert.equal(await g.ev(() => __full.view.sceneId), 'home'); assert.ok((await g.time()) >= h(19, 30)); assert.ok(await g.f('room_saved'));
+  await g.ev(() => __full.bedtime()); await g.card(); await g.page.waitForSelector('.f-levels'); await g.shot('level'); await g.page.locator('.f-levels button').first().click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 });
+  assert.equal(await g.ev(() => document.documentElement.lang), 'fr'); assert.equal(await g.page.innerText('#v-btn-book span'), 'Carnet'); await g.card();
+  assert.deepEqual(await g.ev(() => __full.k.facts), ['adapter', 'gift']);
+  await g.talk('elodie', ["Il n'y a pas de mal"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle(); assert.ok(await g.f('met')); await g.shot('place');
+  await g.talk('claire', ['Acheter une tourte', 'Je vais prendre', "C'est pour offrir"]); await g.page.waitForTimeout(150); await g.bye(); assert.equal(await g.f('cadeau'), 'tourte');
+  await g.until(h(10, 9)); await g.page.click('#v-btn-book'); await g.page.click('[data-vtab=french]'); await g.shot('french'); await g.page.click('[data-vtab=facts]'); await g.shot('facts'); await g.page.click('[data-close=v-modal-book]');
+  await g.ev(() => __full.save()); const now = await g.ev(() => [Math.floor(__full.time), __full.view.sceneId]); await g.open(); await g.page.click('#v-continue'); await g.idle(); assert.deepEqual(await g.ev(() => [Math.floor(__full.time), __full.view.sceneId]), now);
+});
+run('story mode: after going back, your earlier self carries on', 'debug=1&fast=1', async (g) => {
+  await g.page.click('#f-mode-story'); await g.page.selectOption('#v-romance', 'men'); await g.page.selectOption('#v-gender', 'female'); await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels'); await g.page.locator('.f-levels button').nth(3).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 }); await g.card();
+  await g.until(h(9, 43)); await g.talk('elodie', ["Il n'y a pas de mal"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
+  await g.until(h(10, 8)); await g.ev(() => __full.learn('promise')); await g.talk('benoit', ["Vous n'avez pas oublié Henri"]); await g.page.waitForTimeout(150); await g.bye(); assert.ok(await g.f('benoit_remind'));
+  await g.until(h(10, 20)); await g.ev(() => __full.rewind(585 - 4)); await g.page.waitForTimeout(2300); await g.idle(); assert.ok(!(await g.f('met')) && !(await g.f('benoit_remind')));
+  await g.until(h(10, 16)); assert.ok(await g.f('met'), 'met again'); assert.ok(await g.f('benoit_remind'), 'reminded again'); assert.equal(await g.ev(() => __full.k.echo.length), 0);
+  const label = await g.ev(() => __full.world.npcs.elodie.name); assert.equal(label, 'Bastien');
+  await g.go('cafe_cornieres'); await g.until(h(11, 26)); await g.until(h(20, 56)); assert.ok(await g.ev(() => __full.k.facts.length > 3)); await g.go('rue_justice'); await g.ev(() => __full.hotspot({ id: 'gite' })); await g.page.waitForTimeout(80); const end = await g.page.innerText('#v-card-body'); assert.doesNotMatch(end, /[<>{}|]/); await g.shot('night');
+});

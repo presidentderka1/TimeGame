@@ -1,6 +1,7 @@
 // Every French line once more, easier, and what it means. Used when the village slows down for you.
 // ⚠️ SPOILERS. Key: the original line. Value: [simpler French ('' = already simple), English].
 export const LINES = {
+"Tiens ? Une pince en métal et une partition… Quelqu’un a oublié ça sur le banc.": ["Oh ! Une pince en métal, et de la musique… C'est à qui ?", "Oh? A metal clip and some sheet music… Somebody left this on the bench."],
 "Et là, ma cousine me dit… Quoi ? Pourquoi tu me regardes comme ça ?": ["Et ma cousine dit… Quoi ? Pourquoi tu me regardes ?", "And then my cousin says… What? Why are you looking at me like that?"],
 "Hannah, {il|elle} a fini sa valise ?": [
 "{Il|Elle} a fini sa valise, Hannah ?",

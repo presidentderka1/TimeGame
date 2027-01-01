@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Contretemps · Full Build Version 2</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=18" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
+  <link rel="stylesheet" href="./src/village/village.css?v=1" />
+  <link rel="stylesheet" href="./src/full/full.css?v=1" />
+  <script type="importmap">
+  {
+    "imports": {
+      "./src/api.js": "./src/api.js?v=18",
+      "./src/art.js": "./src/art.js?v=18",
+      "./src/audio.js": "./src/audio.js?v=18",
+      "./src/clock.js": "./src/clock.js?v=18",
+      "./src/dialogue.js": "./src/dialogue.js?v=19",
+      "./src/main.js": "./src/main.js?v=18",
+      "./src/map.js": "./src/map.js?v=18",
+      "./src/state.js": "./src/state.js?v=18",
+      "./src/timeline.js": "./src/timeline.js?v=18",
+      "./src/vocab.js": "./src/vocab.js?v=18",
+      "./src/painted_world.js": "./src/painted_world.js?v=18",
+      "./src/i18n.js": "./src/i18n.js?v=18",
+      "./src/cutscenes.js": "./src/cutscenes.js?v=18",
+      "./src/localize.js": "./src/localize.js?v=18",
+      "./src/history.js": "./src/history.js?v=18",
+      "./src/village/view.js": "./src/village/view.js?v=1",
+      "./src/full/sim.js": "./src/full/sim.js?v=1",
+      "./src/full/tuesday.js": "./src/full/tuesday.js?v=1",
+      "./src/full/thursday.js": "./src/full/thursday.js?v=1",
+      "./src/full/talk.js": "./src/full/talk.js?v=1",
+      "./src/full/simple.js": "./src/full/simple.js?v=1",
+      "./src/full/ways.js": "./src/full/ways.js?v=1",
+      "./src/full/notes.js": "./src/full/notes.js?v=1",
+      "./src/full/level.js": "./src/full/level.js?v=1",
+      "./src/full/ui.js": "./src/full/ui.js?v=1",
+      "./src/full/cinema.js": "./src/full/cinema.js?v=1",
+      "./src/full/dialogue.js": "./src/full/dialogue.js?v=1",
+      "./src/full/game.js": "./src/full/game.js?v=1"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="error-banner" class="error-banner hidden" role="alert"><span id="error-banner-text"></span></div>
+  <div id="rewind-fx" class="rewind-fx-overlay hidden" aria-hidden="true">
+    <div id="rewind-fx-flash" class="rewind-fx-flash"></div>
+    <div class="rewind-ripple-wave wave-1"></div>
+    <div class="rewind-ripple-wave wave-2"></div>
+    <div class="rewind-ripple-wave wave-3"></div>
+    <div class="rewind-fx-inner">
+      <div class="rewind-watch-dial-wrap">
+        <svg class="rewind-watch-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <radialGradient id="rwFace" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stop-color="#2c2445"/>
+              <stop offset="100%" stop-color="#120e1e"/>
+            </radialGradient>
+            <linearGradient id="rwBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fae0a2"/>
+              <stop offset="50%" stop-color="#d49e46"/>
+              <stop offset="100%" stop-color="#8c5f1f"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="72" fill="none" stroke="#7ccbf5" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 7" class="rw-outer-orbit"/>
+          <circle cx="80" cy="80" r="62" fill="url(#rwFace)" stroke="url(#rwBrass)" stroke-width="7"/>
+          <circle cx="80" cy="80" r="53" fill="none" stroke="#fae0a2" stroke-opacity="0.3" stroke-width="1.2"/>
+          <!-- Hour tick marks -->
+          <g stroke="#fae0a2" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+            <line x1="80" y1="30" x2="80" y2="37"/>
+            <line x1="80" y1="123" x2="80" y2="130"/>
+            <line x1="30" y1="80" x2="37" y2="80"/>
+            <line x1="123" y1="80" x2="130" y2="80"/>
+          </g>
+          <!-- Counter-clockwise spinning hour & minute hands -->
+          <g class="rw-hand-hour">
+            <line x1="80" y1="80" x2="80" y2="52" stroke="#ee8964" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+          <g class="rw-hand-min">
+            <line x1="80" y1="80" x2="80" y2="36" stroke="#fae0a2" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+          <circle cx="80" cy="80" r="5" fill="#fae0a2"/>
+        </svg>
+      </div>
+      <div id="rewind-fx-time" class="rewind-fx-time">12:10</div>
+      <div id="rewind-fx-label" class="rewind-fx-label">Rewinding…</div>
+      <div id="rewind-fx-sub" class="rewind-fx-sub">🧠 Your Memory Notebook stays intact</div>
+    </div>
+  </div>
+  <section id="cutscene-overlay" class="cutscene-overlay hidden" aria-modal="true" role="dialog">
+    <div class="cutscene-frame">
+      <img id="cutscene-img" class="cutscene-img" src="" alt="Cutscene" />
+      <div class="cutscene-vignette"></div>
+      <button id="cutscene-skip-btn" class="btn-mini cutscene-skip-btn">Skip ⏭</button>
+      <div class="cutscene-caption-card">
+        <div id="cutscene-kicker" class="cutscene-kicker"></div>
+        <p id="cutscene-caption" class="cutscene-caption"></p>
+        <div class="cutscene-actions">
+          <button id="cutscene-next-btn" class="btn-primary">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+  <section id="v-title" class="title-screen">
+    <div class="title-bg-art painted-title-bg"></div>
+    <div class="title-card">
+      <div class="title-eyebrow">FULL BUILD · VERSION 2</div>
+      <h1 class="title-heading">Contretemps</h1>
+      <p class="title-sub">One day in a French village. As many times as it takes.</p>
+      <div class="v-who">
+        <label>Your name<input id="v-name" class="text-input" maxlength="24" placeholder="Alex" /></label>
+        <label>You are<select id="v-gender" class="select-input"><option value="male">a man</option><option value="female">a woman</option></select></label>
+        <label>You'll meet<select id="v-romance" class="select-input"><option value="women">Élodie</option><option value="men">Bastien</option></select></label>
+      </div>
+      <div class="f-modes" role="radiogroup" aria-label="How to play">
+        <button id="f-mode-learn" role="radio" class="f-mode"><strong>💬 Learn French</strong><span>Choose how to say things, take notes, and redo your day yourself after going back. Repeating is how it sticks.</span></button>
+        <button id="f-mode-story" role="radio" class="f-mode"><strong>📖 Follow the story</strong><span>Fewer exercises. When you go back in time, what you already did happens again by itself, unless you change something.</span></button>
+      </div>
+      <div class="title-actions">
+        <button id="v-continue" class="btn-primary btn-lg hidden">▶ Continue</button>
+        <button id="v-new" class="btn-primary btn-lg" disabled>New game</button>
+        <button id="f-skip" class="btn-secondary" disabled>Start in France</button>
+        <button id="v-title-set" class="btn-secondary">⚙️ Voices &amp; keys</button>
+        <a href="./index.html" class="btn-secondary" style="text-decoration:none">← Other versions</a>
+      </div>
+      <p id="v-boot" class="boot-status">⏳ …</p>
+    </div>
+  </section>
+
+  <section id="cine" class="cine hidden" aria-modal="true" role="dialog">
+    <div id="cine-world"><img id="cine-bg" alt="" /><div id="cine-actors"></div><div id="cine-props"></div></div>
+    <div class="cine-bars"></div>
+    <div id="cine-clock"></div><div id="cine-chips"></div><div id="cine-dial" class="hidden"></div><div id="cine-title" class="hidden"></div>
+    <div id="cine-line" class="hidden"><b id="cine-who"></b><p id="cine-text"></p><small id="cine-en"></small><button id="cine-next" class="btn-mini">Continue ▶</button></div>
+    <button id="cine-act" class="hidden"></button>
+    <button id="cine-skip" class="btn-mini">Skip ⏭</button>
+  </section>
+
+  <div id="v-shell" class="game-shell hidden">
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="v-watch" class="hud-watch-btn" data-tt="book"><span class="watch-icon">⏳</span><span id="v-clock" class="watch-time">09:40</span><span class="watch-badge" data-t="clockBadge">Tuesday</span></button>
+        <div class="hud-loc-group"><div id="v-place" class="hud-location-name"></div></div>
+      </div>
+      <div class="hud-right">
+        <button id="v-btn-book" class="hud-btn hud-btn-gold">📓 <span data-t="book">Notebook</span></button>
+        <button id="v-btn-map" class="hud-btn">🗺️ <span data-t="map">Map</span></button>
+        <button id="v-btn-help" class="hud-btn" data-tt="help">?</button>
+        <button id="v-btn-set" class="hud-btn" data-tt="settings">⚙️</button>
+      </div>
+    </header>
+    <main id="scene-stage" class="scene-stage walkable-stage">
+      <canvas id="world-canvas" class="world-canvas"></canvas>
+      <div id="f-goal" class="hidden"></div>
+      <div id="v-toasts" class="v-toasts" aria-live="polite"></div>
+      <button id="v-ff" class="v-ff hidden"></button>
+      <section id="v-listen" class="v-listen hidden" aria-live="polite">
+        <header><span>👂</span><strong id="v-listen-title"></strong><button id="f-easy" class="btn-mini" data-t="simpler">Simpler</button><button id="f-en" class="btn-mini" title="English">EN</button><button id="v-subs" class="btn-mini">👁</button><button id="v-replay" class="btn-mini" data-tt="replay">🔊</button><button id="v-pause" class="btn-mini" data-tt="pause">⏸</button></header>
+        <div id="v-lines"></div>
+        <div id="v-cue" class="v-cue hidden">
+          <strong id="v-cue-title"></strong>
+          <div id="v-cue-form"><div class="v-cue-row"><button id="v-cue-mic" class="btn-mic" data-tt="say">🎤</button><input id="v-cue-input" class="text-input" data-tp="sayBefore" autocomplete="off" /><button id="v-cue-send" class="btn-primary" data-t="say">Say it</button><button id="v-cue-skip" class="btn-ghost-sm" data-t="letThem">Let them talk</button></div></div>
+          <div id="v-cue-choices" class="v-cue-choices"></div>
+        </div>
+      </section>
+      <button id="btn-proximity-interact" class="proximity-pill hidden"></button>
+      <div class="canvas-dock-left"><div class="zoom-group"><button id="btn-zoom-out" class="btn-canvas-mini">−</button><button id="btn-zoom-in" class="btn-canvas-mini">+</button></div></div>
+      <div class="canvas-dock-right"><button id="v-speed" class="btn-canvas-mini" data-t="hold">⏩ Hold</button></div>
+    </main>
+  </div>
+
+  <section id="dialogue-overlay" class="dialogue-overlay hidden" aria-modal="true" role="dialog">
+      <div id="dlg-backdrop-layer" class="dlg-backdrop-layer" aria-hidden="true">
+        <img id="dlg-backdrop-img" class="dlg-backdrop-img hidden" src="" alt="" />
+        <div id="dlg-backdrop-wash" class="dlg-backdrop-wash"></div>
+      </div>
+      <div class="dialogue-side-stage">
+        <!-- Left Expressive Portrait (Primary Speaker) -->
+        <div id="dlg-portrait-primary-wrap" class="dlg-portrait-column">
+          <div id="dlg-portrait-primary" class="dlg-portrait-card"></div>
+          <div id="dlg-portrait-primary-caption" class="dlg-portrait-caption">Benoît · Chaleureux</div>
+        </div>
+
+        <!-- Center Dialogue Card -->
+        <div class="dlg-card">
+          <div class="dlg-header">
+            <div class="dlg-speaker-meta">
+              <strong id="dlg-speaker-name" class="dlg-speaker-name">Benoît</strong>
+              <span id="dlg-speaker-role" class="dlg-speaker-role">Marchand de champignons</span>
+              <span id="dlg-mood-badge" class="dlg-mood-badge">Chaleureux</span>
+              <span id="dlg-mode-badge" class="dlg-mode-badge hidden">👂 Écoute discrète</span>
+            </div>
+            <div class="dlg-controls">
+              <button id="btn-dlg-replay" class="btn-icon" data-tt="replay">🔊</button>
+              <button id="btn-dlg-slow" class="btn-icon" title="Écouter lentement (0.8x)">🐢</button>
+              <button id="btn-dlg-reveal" class="btn-icon" title="Afficher / Masquer le texte">👁️</button>
+              <button id="btn-dlg-simplify" class="btn-icon-label" data-t="simpler">Simpler</button>
+              <button id="f-dlg-en" class="btn-icon-label" title="English">EN</button>
+              
+              <button id="btn-dlg-close" class="btn-icon btn-icon-close" title="Fermer">✕</button>
+            </div>
+          </div>
+
+          <!-- Persistent English Nuance Coach (Pinned until next reply) -->
+          <div id="dlg-nuance-coach" class="dlg-nuance-coach hidden">
+            <div class="coach-header">
+              <span id="coach-badge" class="coach-badge">Nuance Coach</span>
+              <span id="coach-reformulation" class="coach-reformulation"></span>
+            </div>
+            <p id="coach-body" class="coach-body"></p>
+          </div>
+
+          <!-- Simplified French Lifebuoy Box -->
+          <div id="dlg-simple-box" class="dlg-simple-box hidden">
+            <span class="simple-tag"><span data-t="simpleTag">Simpler French</span></span>
+            <div id="dlg-simple-text" class="simple-text"></div>
+          </div>
+
+          <!-- Audio-First Speech Bubble -->
+          <div id="dlg-text-box" class="dlg-text-box" tabindex="0">
+            <div id="dlg-hidden-prompt" class="dlg-hidden-prompt">
+              <span id="f-partial"></span><span data-t="listenFirst">🎧 Listen first…</span> <span class="dlg-hidden-sub" data-t="listenSub"></span>
+            </div>
+            <div id="dlg-french-text" class="dlg-french-text hidden"></div>
+          </div>
+
+          <!-- Adaptive Response Area -->
+          <div id="dlg-response-area" class="dlg-response-area"></div>
+
+          <!-- Continuous fr-FR Mic & Free Input -->
+          <div id="dlg-free-input-wrap" class="dlg-free-input-wrap hidden">
+            <div class="free-input-prompt" id="dlg-free-prompt">Réponds en français (à l'oral ou au clavier) :</div>
+            <div class="accent-bar" id="dlg-accent-bar">
+              <button type="button" class="accent-chip" data-char="é">é</button>
+              <button type="button" class="accent-chip" data-char="è">è</button>
+              <button type="button" class="accent-chip" data-char="ê">ê</button>
+              <button type="button" class="accent-chip" data-char="à">à</button>
+              <button type="button" class="accent-chip" data-char="ç">ç</button>
+              <button type="button" class="accent-chip" data-char="ù">ù</button>
+              <button type="button" class="accent-chip" data-char="œ">œ</button>
+              <button type="button" class="accent-chip" data-char="'">'</button>
+            </div>
+            <div class="free-input-row">
+              <button type="button" id="btn-mic-toggle" class="btn-mic" title="Parler en français (fr-FR)">🎤</button>
+              <textarea id="dlg-free-input" class="dlg-free-input" rows="2" data-tp="placeholder"></textarea>
+              <button type="button" id="btn-free-send" class="btn-primary btn-send">📨</button>
+            </div>
+            <div id="dlg-mic-status" class="dlg-mic-status"></div>
+          </div>
+        </div>
+
+        <!-- Right Expressive Portrait (2nd Speaker during Eavesdrops) -->
+        <div id="dlg-portrait-secondary-wrap" class="dlg-portrait-column hidden">
+          <div id="dlg-portrait-secondary" class="dlg-portrait-card"></div>
+          <div id="dlg-portrait-secondary-caption" class="dlg-portrait-caption">Mathilde · Neutre</div>
+        </div>
+      </div>
+    </section>
+
+  <div id="v-modal-book" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-panel v-book">
+    <div class="modal-head"><h2>📓 <span data-t="book">Notebook</span></h2><button class="btn-icon" data-close="v-modal-book">✕</button></div>
+    <div class="modal-tabs"><button class="tab-btn active" data-vtab="agenda" data-t="tabDay">🕰️</button><button class="tab-btn" data-vtab="facts" data-t="tabFacts">🧠</button><button class="tab-btn" data-vtab="scenes" data-t="tabScenes">👂</button><button class="tab-btn" data-vtab="french" data-t="tabFrench">💬</button></div>
+    <div class="modal-body">
+      <div id="v-tab-agenda">
+        <div class="v-dial"><button class="btn-mini" data-nudge="-5">−5</button><button class="btn-mini" data-nudge="-1">−1</button><strong id="v-dial-label"></strong><button class="btn-mini" data-nudge="1">+1</button><button class="btn-mini" data-nudge="5">+5</button><input id="v-dial" type="range" step="1" aria-label="Heure" /><button id="v-dial-go" class="btn-primary"></button></div>
+        <p id="v-cell" class="v-cell" data-t="cellHelp"></p>
+        <div class="v-agenda-wrap"><div id="v-agenda"></div></div>
+        <div id="v-legend" class="v-legend"></div>
+      </div>
+      <div id="v-tab-facts" class="hidden"><div class="v-hint"><button id="v-hint" class="btn-secondary" data-t="nudge">💡</button><p id="v-hint-text" class="hidden"></p></div><div id="v-facts"></div></div>
+      <div id="v-tab-scenes" class="hidden"><div id="v-scenes"></div></div>
+      <div id="v-tab-french" class="hidden"><div id="f-french"></div></div>
+    </div></div></div>
+
+  <div id="v-modal-map" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-panel modal-lg">
+    <div class="modal-head"><h2 id="v-map-title">🗺️</h2><button class="btn-icon" data-close="v-modal-map">✕</button></div>
+    <div class="modal-body"><p class="modal-intro" data-t="travelNote"></p><div class="v-map-wrap"><div id="v-map" class="v-map"></div><div id="v-map-list" class="v-map-list"></div></div></div></div></div>
+
+  <div id="v-modal-set" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-panel modal-sm">
+    <div class="modal-head"><h2>⚙️ <span data-t="settings">Settings</span></h2><button class="btn-icon" data-close="v-modal-set">✕</button></div>
+    <div class="modal-body v-set">
+      <label><span data-t="setVoice">Voix</span><select id="v-set-engine" class="select-input"><option value="cloud">Google Cloud</option><option value="gemini-fast">Gemini</option><option value="device" data-t="setDevice"></option></select></label>
+      <label><span><input id="v-set-mute" type="checkbox" /> <span data-t="setMute"></span></span></label>
+      <label><span data-t="setRate">Vitesse</span><input id="v-set-rate" type="range" min="0.75" max="1.2" step="0.05" /></label>
+      <label><span data-t="setBgm">Ambiance</span><input id="v-set-bgm" type="range" min="0" max="100" step="5" /></label>
+      <label><span data-t="setGemini">Clé Gemini</span><input id="v-set-gemini" type="password" class="text-input" autocomplete="off" /></label>
+      <label><span data-t="setTts">Clé Cloud TTS</span><input id="v-set-tts" type="password" class="text-input" autocomplete="off" /></label>
+      <div class="modal-actions-end"><button id="v-set-save" class="btn-primary" data-t="save">Save</button></div>
+    </div></div></div>
+
+  <div id="v-card" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="v-card-title"><div class="modal-panel modal-md">
+    <div class="modal-head"><h2 id="v-card-title"></h2></div><div id="v-card-body" class="modal-body v-card-body"></div><div id="v-card-actions" class="modal-actions-end v-card-actions"></div></div></div>
+
+  <div id="modal-vocab" class="modal-backdrop vocab-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-sm vocab-panel">
+      <div class="modal-head">
+        <div class="vocab-title-group">
+          <h2 id="vocab-word-title">Mot</h2>
+          <span id="vocab-pos" class="vocab-pos">nom</span>
+        </div>
+        <div class="vocab-head-actions">
+          <button id="btn-vocab-speak" class="btn-icon" title="Prononcer en français">🔊</button>
+          <button class="btn-icon modal-close" data-close="modal-vocab">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="vocab-lemma" class="vocab-lemma"></div>
+        <div id="vocab-meaning" class="vocab-meaning">Recherche…</div>
+        <p id="vocab-note" class="vocab-note"></p>
+        <div id="vocab-mastery-box" class="vocab-mastery-box"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module">import('./src/full/game.js');</script>
+</body>
+</html>
