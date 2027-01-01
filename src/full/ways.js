@@ -2,6 +2,14 @@
 // id: [what you want to do, [correct but stiff, why], [understandable but off, why], why the natural one works]
 // Every option must be something a sensible person could say here. No jokes, no nonsense.
 export const WAYS = {
+  ta_tip: ['Lui parler de sa photo', ["Je connais un bon endroit pour votre photo.", 'Clear, but « votre » is too formal: she says « tu » to you.'], null, '« J’ai peut-être une idée » offers help without showing off.'],
+  ta_manque: ['Parler de ses photos', ["Quel est le sujet de ton travail photographique ?", 'Correct, and it sounds like an exhibition catalogue.'], null, 'A simple « qu’est-ce que… ? » keeps it friendly.'],
+  el_gp: ['Lui parler de son métier', ["Quelle formation avez-vous suivie ?", 'Perfect for a job interview.'], null, 'Putting « où » at the end is how people ask in everyday French.'],
+  cl_verres: ['Proposer ton aide', ["Avez-vous besoin de mon aide ?", 'Correct, but formal: she says « tu » to you.'], null, '« Je peux t’aider ? » : a statement with a rising voice is enough.'],
+  cl_apres: ['Parler de son après-midi', ["Quel est ton programme pour cet après-midi ?", 'Correct, a little like a secretary with a diary.'], null, '« Tu fais quoi ? » is the everyday form of « que fais-tu ? ».'],
+  ma_courses: ['Proposer un service', ["Avez-vous besoin de fromage ?", 'Correct, but odd out of the blue. Say where you are going first.'], null, '« Je vous rapporte quelque chose ? » is what neighbours say.'],
+  na_courses: ['Passer la commande de Mathilde', ["C'est Mathilde qui m'envoie.", 'Perfectly fine, a bit more direct.'], null, '« De la part de » = on behalf of. You will use it on the phone, too.'],
+  he_discours: ['Parler de son discours', ["Est-ce que c'est le texte de votre discours ?", 'Correct. But he can see that you can see it.'], null, 'A short question that invites him to complain, which he is dying to do.'],
   sy_merci: ['Thank her for the ride', ["Je te remercie pour le transport de demain.", 'Correct, but « le transport » sounds like a company truck.'], null, '« Merci de » + infinitive is how you thank someone for doing something.'],
   sy_marche: ['Ask about Monpazier', ["Est-ce que tu as déjà visité le village de Monpazier ?", 'Perfect French, a bit long for your own aunt.'], null, 'With family, a rising tone is enough to ask a question.'],
   send_code: ['Give her the code', ["Il faut que tu envoies le code BASTIDE-1284 à ta cousine.", 'Correct and clear, but slower. In a hurry, French uses the imperative.'], ["Envoie le code à ta cousine, maintenant.", 'It works, but « maintenant » at the end sounds like an order to an employee.'], '« Écris vite » is urgent without being rude: a short imperative with « vite ».'],
@@ -47,3 +55,4 @@ export const WAYS = {
   marc_sorry: ['Parler de ce soir', ["As-tu des projets pour la soirée ?", 'Correct, rather formal for two people on a bench.'], null, 'Simple and friendly. Careful: it sounds like the start of an invitation.'],
   el_viens: ['Lui proposer de fêter ça', ["Voulez-vous célébrer cet événement avec moi ?", 'Correct, and it sounds like a wedding.'], ["Venez boire un verre avec moi.", 'The bare imperative is very direct for a first evening.'], 'The conditional « on pourrait » suggests, and « on » already puts you together.']
 };
+WAYS.ta_non = WAYS.ta_party;

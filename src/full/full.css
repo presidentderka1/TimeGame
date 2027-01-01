@@ -30,3 +30,4 @@
 @media (max-width: 640px) { .f-modes { grid-template-columns: 1fr; } #cine-text { font-size: 1.02rem; } #f-goal { bottom: 120px; } }
 @media (prefers-reduced-motion: reduce) { #cine-act, .flip, #cine-dial.stuck { animation: none; } }
 .f-levels .btn-primary small { color: #3a2608; }
+.f-missed { border: 1px solid rgba(124, 203, 245, .45); grid-column: 1 / -1; }

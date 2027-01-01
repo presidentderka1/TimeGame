@@ -17,7 +17,16 @@ export const NOTES = {
   e_dejeuner: { ok: "Sans son colis, {E} ne sortira pas ce soir.", no: ["{E} a reçu ses feuilles d'or.", "{E} n'aime pas Claire."] },
   e_librairie: { when: (v) => v.items.colis !== 'elodie', ok: "{E} a peur d'abîmer le cadre.", no: ["{E} a abîmé le cadre.", "{E} veut vendre le cadre."] },
   e_rugby: { ok: "Marc adore parler d'un vieux match de rugby.", no: ["Marc va jouer un match ce soir.", "Benoît a joué la demi-finale de 1998."] },
-  e_photo: { ok: "Claire regrette d'avoir menti à Marc.", no: ["Claire est fâchée contre Marc.", "Talia trouve Marc méchant."] },
+  e_aveu: { ok: "Claire regrette d'avoir menti à Marc.", no: ["Claire est fâchée contre Marc.", "Nadia trouve Marc méchant."] },
+  e_commeres: { ok: "Il y a dix minutes de soleil par jour dans le fournil de Claire.", no: ["Claire travaille dix minutes par jour au soleil.", "Le fournil de Claire ferme dans dix minutes."] },
+  e_livre: { ok: "Nadia a taché le livre de Sabine.", no: ["Sabine a perdu le livre de Nadia.", "Nadia n'a pas aimé le livre."] },
+  e_visite: { ok: "Mathilde invente peut-être une partie de l'histoire.", no: ["Mathilde a vu un éléphant en 1912.", "Mathilde n'aime pas les touristes."] },
+  e_discours: { ok: "Le discours de Henri est beaucoup trop long.", no: ["Henri a perdu son discours.", "La femme de Henri va faire le discours."] },
+  e_bois: { ok: "Benoît ne veut pas dire où il trouve ses cèpes.", no: ["Benoît s'est perdu dans la forêt.", "Benoît n'a rien trouvé aujourd'hui."] },
+  e_pause: { ok: "Le grand-père de {E} travaillait le bois.", no: ["Le grand-père de {E} était peintre.", "Le grand-père de {E} a fabriqué ce cadre."] },
+  e_toast: { when: (v) => !v.f.marc_friend, ok: "Lucas ne veut pas dire la vérité à Marc.", no: ["Lucas va au mariage de son cousin ce soir.", "Marc va se marier."] },
+  e_veste: { ok: "Julien emprunte la veste de Lucas.", no: ["Lucas a perdu sa veste.", "Julien ne veut pas de la veste de Lucas."] },
+  e_cles: { ok: "Les clés de Sabine étaient chez elle.", no: ["Mathilde a pris les clés de Sabine.", "Sabine garde les clés de Mathilde."] },
   e_message: { ok: "Marc se sent seul.", no: ["Marc est fâché contre sa sœur.", "Marc organise une soirée."] },
   e_fuite: { ok: "Marc a entendu parler de la soirée.", no: ["Talia ne veut pas venir à la soirée.", "Lucas invite Marc à la soirée."] }
 };

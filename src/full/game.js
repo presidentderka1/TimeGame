@@ -12,8 +12,8 @@ import { getGeminiKey, setGeminiKey, getCloudTtsKey, setCloudTtsKey, getVoiceEng
 import { VillageView } from '../village/view.js';
 import { Village, TICK, r1 } from './sim.js';
 import * as tue from './tuesday.js';
-import { THURSDAY, FACTS, ATELIER, invited } from './thursday.js';
-import { talk as thuTalk, hint as thuHint, epilogue } from './talk.js';
+import { THURSDAY, FACTS, ATELIER, MISTAKES, invited, diagnose } from './thursday.js';
+import { talk as thuTalk, hint as thuHint, epilogue, MISSED } from './talk.js';
 import { LINES, SAYS } from './simple.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
@@ -58,7 +58,7 @@ const cinema = new Cinema({ audio, audioOff, fast: () => game.fast });
 let dialogue = null;
 
 // ---------- What survives a rewind ----------
-const freshKnowledge = () => ({ facts: [], heard: {}, seen: {}, said: [], rewinds: 0, nudged: false, done: false, subs: 'auto', lv: 1.8, lvN: 0, pin: null, mode: 'learn', checks: {}, noted: {}, best: {}, tips: {}, echo: [], costs: {} });
+const freshKnowledge = () => ({ facts: [], heard: {}, seen: {}, said: [], rewinds: 0, nudged: false, done: false, subs: 'auto', lv: 1.8, lvN: 0, pin: null, mode: 'learn', checks: {}, noted: {}, best: {}, tips: {}, echo: [], costs: {}, missed: {} });
 const knows = { has: (id) => game.k.facts.includes(id) };
 function learn(id) {
   if (!id || knows.has(id) || !cfg().facts[id]) return;
@@ -85,15 +85,15 @@ function toast(title, sub = '') {
   $('v-toasts').append(el); while ($('v-toasts').childElementCount > 3) $('v-toasts').firstElementChild.remove();
   setTimeout(() => el.classList.add('out'), 4200); setTimeout(() => el.remove(), 4800);
 }
-function paragraph(p) {
+function paragraph(p, raw = p) {
   const e = document.createElement('p'); if (ui.lang === 'en') { e.textContent = p; return e; }
-  french(e, p); const en = cardEn(p) || cardEn(String(p).replaceAll(txt('{E}'), '{E}'));
+  french(e, p); const en = cardEn(raw) || cardEn(String(p).replaceAll(txt('{E}'), '{E}'));
   if (en) { const s = document.createElement('small'); s.textContent = txt(en); s.className = band() === 1 ? '' : 'hidden'; s.dataset.en = '1'; e.append(s); }
   return e;
 }
 function card(title, body, buttons = [[t('close'), null]]) {
   $('v-card-title').textContent = title; const b = $('v-card-body'); b.innerHTML = '';
-  (Array.isArray(body) ? body : [body]).forEach((p) => b.append(p instanceof Node ? p : paragraph(p)));
+  (Array.isArray(body) ? body : [body]).forEach((p) => b.append(p instanceof Node ? p : paragraph(txt(p), p)));
   const row = $('v-card-actions'); row.innerHTML = '';
   if (b.querySelector('small.hidden[data-en]')) { const x = document.createElement('button'); x.className = 'btn-ghost-sm'; x.textContent = 'EN'; x.onclick = () => { b.querySelectorAll('[data-en]').forEach((s) => s.classList.remove('hidden')); x.remove(); }; row.append(x); }
   buttons.forEach(([label, fn], i) => { const x = document.createElement('button'); x.className = i === buttons.length - 1 ? 'btn-primary' : 'btn-secondary'; x.textContent = label; x.onclick = () => { show('v-card', false); fn?.(); }; row.append(x); });
@@ -156,10 +156,15 @@ function tuesdayMinute(v, m) {
 }
 function thursdayMinute(v, m) {
   if (m === 1170) concert();
-  if (m === 1274 && !v.f.party_on && !game.k.nudged) { game.k.nudged = true; card('⏳ Ta montre', "La place se vide. Chacun rentre chez soi, et la soirée n'aura pas lieu. Mais tant que tu n'as pas dormi, ce jeudi n'est pas fini. Ouvre ton carnet : tu peux revenir à n'importe quelle minute de la journée.", [["J'y pense", null], ['Ouvrir le carnet', () => openNotebook()]]); }
+  if (m === 1282 && !(v.f.party_on && invited(v)) && !v.f.missed) { v.f.missed = true; const codes = missed(diagnose(v)); card(t('missedTitle'), [...codes.map(question), 'Tant que tu n’as pas dormi, rien n’est perdu : tu peux revenir à n’importe quelle minute de la journée.'], [["J'y pense", null], ['⌚ Ouvrir le carnet', () => openNotebook()]]); }
+  if (v.f.refus && !v.f.missed) { v.f.missed = true; missed(['perso']); toast(txt(question('perso')), t('missedTitle')); }
+  if (game.walk && m >= 1254 && !game.talking) { const n = v.npcs[game.walk]; const w = v.where(n); if (w.scene === game.view.sceneId && !n.enc) { const id = game.walk; game.walk = null; game.ff = null; show('v-ff', false); toast(t('joins', npc(id).name)); setTimeout(() => { if (!blocked()) startTalk(id); }, 0); } else if (!w.scene || m > 1266) game.walk = null; }
   if (m >= 1262 && v.f.party_on && invited(v) && !v.f.told) { v.f.told = true; toast('La porte en bois, rue de la Justice, est ouverte.', "On t'attend"); }
   game.st.day.dayFlags.invited_to_soiree = Boolean(invited(v));
 }
+// « Ce qui m'a échappé » : at most two questions a night, more precise each time the same thing goes wrong
+function missed(codes) { const c = codes.slice(0, 2); c.forEach((x) => { game.k.missed[x] = (game.k.missed[x] || 0) + 1; }); return c; }
+const question = (code) => MISSED[code][Math.min(game.k.missed[code], 3) - 1];
 // One line of guidance. Always there in the prologue, only for the first steps in France.
 function goal() {
   const v = game.village, k = game.k; let g = '';
@@ -185,10 +190,10 @@ function wait(to, { rate = null, busy = false, done = null } = {}) {
 
 // ---------- Story mode: your earlier self carries on, until something no longer fits ----------
 function groups(log) {
-  const out = []; let cur = null;
+  const out = []; let cur = null; const wrong = game.act === 'thursday' ? MISTAKES : /^$/;
   for (const a of log) {
     if (a.a === 'open') cur = { t: a.t, npc: a.npc, scene: a.scene, topics: [], cost: 1 };
-    else if (a.a === 'topic' && cur) cur.topics.push(a.id); else if (a.a === 'close' && cur) { cur.cost = a.cost; if (cur.topics.length) out.push(cur); cur = null; } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
+    else if (a.a === 'topic' && cur) cur.topics.push(a.id); else if (a.a === 'close' && cur) { cur.cost = a.cost; if (cur.topics.length && !cur.topics.some((x) => wrong.test(x))) out.push(cur); cur = null; } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
   }
   return out;
 }
@@ -212,7 +217,9 @@ function overhear(e) {
   const v = game.village; if (e.scene !== game.view.sceneId || game.ff?.busy) return false;
   const line = e.kind === 'say' ? { who: e.who, text: e.text, learn: e.learn } : v.enc[e.id].lines[e.n];
   const at = v.where(v.npcs[line.who]);
-  if (at.scene !== e.scene || !game.view.earshot(at.x, at.y)) { if (game.listening === e.id) closeListen(); return false; }
+  const near = e.id && day().encounters.find((x) => x.id === e.id)?.near; // in the pews you only hear your neighbours
+  const close = near ? Math.hypot(game.view.hero.x - at.x, game.view.hero.y - at.y) <= near : game.view.earshot(at.x, at.y);
+  if (at.scene !== e.scene || !close) { if (game.listening === e.id) closeListen(); return false; }
   const id = e.kind === 'say' ? `say_${e.who}_${line.text.length}` : e.id; const n = e.n ?? 0;
   const h = (game.k.heard[id] ||= { n: {}, title: e.kind === 'say' ? npc(line.who).name : day().encounters.find((x) => x.id === id).title, t: Math.round(v.t), scene: e.scene, lines: {} });
   const before = h.n[n] || 0;
@@ -347,16 +354,21 @@ const CUT = {
   courtyard: ['courtyard_arrival', [['RUE DE LA JUSTICE', 'La porte en bois grince un peu. Derrière : des guirlandes, un feu, et quelques amis qui parlent à voix basse.']]],
   finale: ['courtyard_finale', [['JEUDI SOIR', "Les bougies s'éteignent une à une. Ta montre est dans ta poche, et pour une fois, tu n'as aucune envie d'y toucher."]]]
 };
-function playCut(name) {
+function playCut(name, before = []) {
   const [old, text] = CUT[name]; const panels = (getChapter1Cutscene(old, game.st) || []).slice(0, text.length).map((p, i) => ({ ...p, kicker: text[i][0], caption: caption(text[i][1]), buttonLabel: 'Continuer →' }));
-  $('cutscene-skip-btn').textContent = t('skip'); cutscenes.play({ panels, onDone: () => { if (name === 'encore') afterConcert(); } });
+  $('cutscene-skip-btn').textContent = t('skip'); cutscenes.play({ panels: [...before, ...panels], onDone: () => { if (name === 'encore') afterConcert(); } });
 }
 function concert() {
   if (game.view.sceneId !== 'eglise_interieur') return; stopListening(); game.ff = null; show('v-ff', false);
-  if (game.village.f.encore) { playCut('encore'); return; }
-  cutscenes.play({ panels: [{ image: painted('eglise_interieur'), motion: 'kb-zoom-in', fx: 'concert_glow', sfx: 'concert_chord', kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE', caption: caption("La guitare, le violoncelle, une voix. C'est beau, et c'est court. Quand le public réclame une autre chanson, Julien secoue la tête et range sa guitare. Deux rangs devant toi, {E} regarde l'heure."), buttonLabel: 'Continuer →' }], onDone: () => { learn('no_encore'); afterConcert(); } });
+  const speech = { image: painted('eglise_interieur'), motion: 'kb-pan-right', kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE', caption: caption(game.village.f.discours === 'court' ? "Henri monte sur l'estrade. « Merci d'être là. » Et il s'assied. Toute l'église applaudit." : "Henri monte sur l'estrade et déplie six pages. Au premier rang, quelqu'un s'endort à la troisième."), buttonLabel: 'Continuer →' };
+  if (game.village.f.encore) { playCut('encore', [speech]); return; }
+  cutscenes.play({ panels: [speech, { image: painted('eglise_interieur'), motion: 'kb-zoom-in', fx: 'concert_glow', sfx: 'concert_chord', kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE', caption: caption("La guitare, le violoncelle, une voix. C'est beau, et c'est court. Quand le public réclame une autre chanson, Julien secoue la tête et range sa guitare. Deux rangs devant toi, {E} regarde l'heure."), buttonLabel: 'Continuer →' }], onDone: () => { learn('no_encore'); afterConcert(); } });
 }
-function afterConcert() { game.view.enterScene('place_cornieres', 610, 600, true); wait(20 * 60 + 46, { busy: true, rate: 30 }); }
+function afterConcert() {
+  game.view.enterScene('place_cornieres', 610, 600, true);
+  const go = (who) => () => { game.walk = who; wait(20 * 60 + 46, { busy: true, rate: 30 }); };
+  card(t('walkTitle'), 'Tout le monde sort doucement. On parle dans le noir, et c’est facile de marcher à côté de quelqu’un. Avec qui ?', [[txt(t('alone')), go(null)], ...['mathilde', 'elodie', 'julien', 'talia'].map((id) => [npc(id).name, go(id)])]);
+}
 
 // ---------- Moving around ----------
 game.usePortal = (p) => {
@@ -379,7 +391,9 @@ function openMap() {
 }
 function hotspot(hs) {
   const v = game.village; audio.playSfx('tap');
-  if (hs.id === 'capo') { v.act({ a: 'take', item: 'capo', scene: 'carreyrou' }); learn('capo_bench'); card('🎸 Sur le banc', txt('Une petite pince en laiton, posée sur une partition. En haut, au crayon : « Rappel — pour {E} ».')); }
+  if (hs.id === 'capo' && !['capo_lost', 'song', 'capo_bench', 'capo_sabine'].some(knows.has)) { learn('metal'); card('🔩 Sur le banc', 'Un petit morceau de métal, posé sur une feuille. Quelqu’un a dû l’oublier. Tu ne sais pas à qui il est, alors tu le laisses là.'); }
+  else if (hs.id === 'colis' && !['parcel_wait', 'parcel_found'].some(knows.has)) { learn('paquet'); card('📦 Entre les câbles', 'Un petit paquet, coincé entre deux câbles. Il n’est pas à toi, et personne ne t’en a parlé. Tu le laisses là.'); }
+  else if (hs.id === 'capo') { v.act({ a: 'take', item: 'capo', scene: 'carreyrou' }); learn('capo_bench'); card('🎸 Sur le banc', txt('Une petite pince en laiton, posée sur une partition. En haut, au crayon : « Rappel — pour {E} ».')); }
   else if (hs.id === 'colis') { v.act({ a: 'take', item: 'colis', scene: game.view.sceneId }); learn('parcel_found'); card('📬 Un petit colis', txt("Il est coincé entre deux câbles. L'étiquette est un peu déchirée, mais on lit encore : « {E} — Atelier, rue Notre-Dame ».")); }
   else if (hs.id === 'atelier') knock(); else if (hs.id === 'gite') openSleep(); else if (hs.id === 'siege') { if (game.time < 1170) wait(1170, { rate: 14 }); }
   else if (hs.id === 'banc') openWait(); else if (hs.id === 'mirror') wardrobe(); else if (hs.id === 'bed') bedtime();
@@ -429,6 +443,8 @@ function setDial(m) {
 function renderFacts() {
   const el = $('v-facts'); el.innerHTML = ''; const facts = game.k.facts.filter((id) => cfg().facts[id]);
   if (!facts.length) { el.innerHTML = '<p class="modal-intro"></p>'; el.firstChild.textContent = t('noFacts'); }
+  const gaps = game.act === 'thursday' ? Object.keys(game.k.missed || {}).filter((c) => game.k.missed[c] && MISSED[c]) : [];
+  if (gaps.length) { const c = document.createElement('article'); c.className = 'v-fact f-missed'; const b = document.createElement('strong'); b.textContent = t('missedTitle'); c.append(b); gaps.forEach((g) => c.append(paragraph(txt(question(g)), question(g)))); el.append(c); }
   facts.reverse().forEach((id) => { const f = cfg().facts[id]; const c = document.createElement('article'); c.className = 'v-fact'; const b = document.createElement('strong'); b.textContent = `${f[0]} ${txt(f[1])}`; const p = document.createElement('p'); if (ui.lang === 'fr') french(p, txt(f[2])); else p.textContent = txt(f[2]); c.append(b, p);
     if (ui.lang === 'fr' && FACTS_EN[id]) { const s = document.createElement('small'); if (band() === 1) s.textContent = txt(FACTS_EN[id]); else { s.textContent = 'EN'; s.style.cursor = 'pointer'; s.onclick = () => { s.textContent = txt(FACTS_EN[id]); }; } c.append(s); } el.append(c); });
 }
@@ -495,7 +511,7 @@ function chooseLevel() {
   });
 }
 function startThursday() {
-  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
+  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], missed: {}, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
   show('v-shell'); load([], day().start); enterView(cfg().start); save();
   card('Jeudi, 9h40 — Monpazier', [`${game.st.displayName}, tu es {arrivé|arrivée}. Le marché, les arcades, le soleil.`].map(txt).concat('Le village vit sa journée, avec ou sans toi. Écoute, parle, regarde. Et souviens-toi : tant que tu ne dors pas, tu peux revenir à n’importe quelle minute.'), [['How to play (English)', howTo], ['Entrer dans la journée', null]]);
 }
@@ -521,7 +537,7 @@ const HOTSPOTS = {
   home: [{ id: 'suitcase', icon: '🧳', label: 'Your suitcase', prompt: 'Check your suitcase', x: 508, y: 565, text: "Passport, linen shirt, notebook, walking shoes. Everything except the adapter: Hannah is charging her tablet with it, on the kitchen counter." }, { id: 'map_fr', icon: '🗺️', label: 'Map of France', prompt: 'Look at the map of France', x: 855, y: 395, text: "A brass pin marks Monpazier, in the Dordogne: a market town laid out in 1284, about five hundred people. You fly tomorrow and get there on Thursday morning. Market day." }, { id: 'mirror', icon: '🪞', label: 'Mirror', prompt: 'Change clothes', x: 625, y: 545 }, { id: 'bed', icon: '🌙', label: 'Sleep', prompt: 'Turn in for the night', x: 585, y: 648, show: () => game.time > 1100 }],
   cafe: [{ id: 'pastry', icon: '🥐', label: 'Pastry case', prompt: 'Look at the pastries', x: 625, y: 455, text: 'Almond croissants and something labelled “pain au chocolat”. Aunt Sylvie says that where you’re going, people have strong feelings about that name.' }, { id: 'banc', icon: '⏳', label: 'A free stool', prompt: 'Sit down and wait', x: 720, y: 610 }],
   place_cornieres: [{ id: 'banc', icon: '⏳', label: 'Banc sous les arcades', prompt: "S'asseoir et attendre", x: 556, y: 488 }, { id: 'ardoise', icon: '🍄', label: 'Les cèpes', prompt: 'Lire l’ardoise', x: 640, y: 612, text: '« Cèpes du matin, ramassés par Benoît. Ne pas demander où. »' }],
-  carreyrou: [{ id: 'capo', icon: '🎸', label: 'Le banc', prompt: 'Regarder ce qui brille sur le banc', x: 548, y: 558, show: (v) => v.items.capo === 'banc' && v.where(v.npcs.julien).scene !== 'carreyrou' }],
+  carreyrou: [{ id: 'capo', icon: '🎸', label: 'Le banc', prompt: 'Regarder le banc', x: 548, y: 558, show: (v) => v.items.capo === 'banc' && v.where(v.npcs.julien).scene !== 'carreyrou' }],
   rue_notre_dame: [{ id: 'atelier', icon: '🚪', label: 'Un atelier', prompt: "Frapper à la porte de l'atelier", x: ATELIER[1], y: ATELIER[2] }, { id: 'vitrine', icon: '📚', label: 'La vitrine de Sabine', prompt: 'Lire le petit mot', x: 562, y: 560, learn: 'char', text: '« Ouvert quand je suis là. Objets trouvés : demandez, on a de tout. — PS : {E}, ton René Char est arrivé ! »' }],
   porte_notre_dame: [{ id: 'colis', icon: '📦', label: 'Le fourgon', prompt: 'Regarder les caisses', x: 918, y: 690, show: (v) => v.items.colis === 'porte' }],
   eglise_interieur: [{ id: 'colis', icon: '📦', label: 'Les caisses', prompt: 'Regarder les caisses de plus près', x: 800, y: 495, show: (v) => v.items.colis === 'eglise' }, { id: 'siege', icon: '🪑', label: 'Une place', prompt: "S'installer pour le concert", x: 664, y: 575, show: (v) => v.t >= 1135 && v.t < 1170 }],

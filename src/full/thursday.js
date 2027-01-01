@@ -22,6 +22,14 @@ export const FACTS = {
   back: ['🩹', 'Le dos de Henri', "Henri a tout porté seul et s'est fait mal au dos. L'installation a pris un retard énorme."],
   leak: ['👂', 'Marc a tout entendu', "À 11h10 au café, Lucas parle de la soirée à Talia. À la table d'à côté, Marc n'en perd pas une miette."],
   adapter: ['🔌', "L'adaptateur, resté chez Hannah", "Il est sur le comptoir de la cuisine, à six mille kilomètres. Tu as dormi depuis : mardi est fermé, ta montre n'y va plus. Il faut en trouver un ici."],
+  metal: ['🔩', 'Un bout de métal', "Un petit bout de métal traîne sur un banc du Carreyrou, vers onze heures. Il est sûrement à quelqu'un."],
+  paquet: ['📦', 'Un petit paquet', "Un petit paquet est coincé entre les câbles du concert. Il n'a pas l'air d'aller avec le reste."],
+  photo_what: ['📷', 'La photo qui manque', "Talia cherche une dernière photo : quelqu'un d'ici, au travail, dans une belle lumière."],
+  photo_where: ['🥖', 'Le pain de demain', "L'après-midi, Claire pétrit le pain de demain. Elle a dit où. Tu t'en souviens ?"],
+  photo_when: ['☀️', 'Dix minutes de soleil', "Mathilde l'a dit : le soleil n'entre au fournil que dix minutes par jour. À quelle heure, déjà ? Réécoute-la, si tu as un doute."],
+  grandpere: ['🪵', 'Le grand-père de {E}', "C'est son grand-père qui a appris à {E} à regarder le bois."],
+  vouch: ['🤝', 'Il faut que quelqu’un réponde de toi', "La cour est petite, et Claire a promis d'être prudente. Pour les nouveaux, c'est Talia qui décide."],
+  stranger: ['🧍', '« Je ne sais pas qui tu es »', "Talia ne fera pas entrer {un inconnu|une inconnue} dans la cour. Il faudrait qu'elle ait une raison de te faire confiance."],
   drawer: ['🗄️', 'Le tiroir de Sabine', "Au village, tout ce qui se perd finit dans le tiroir de Sabine, à la librairie, rue Notre-Dame."],
   gift: ['🎁', 'Jamais les mains vides', "Tante Sylvie l'a dit : quand on est invité chez quelqu'un, on apporte quelque chose. Un fromage, du pain, des cèpes…"],
   crash: ['📣', 'Marc rameute ses copains', "Marc a appelé Didier : ce soir, ils débarquent à plusieurs dans la cour."],
@@ -46,7 +54,21 @@ export const FACTS = {
 const near = (v, id, scene) => v.at(id, scene) && v.npcs[id].busyUntil <= v.t && !v.npcs[id].held;
 export const encoreOk = (v) => Boolean(v.f.van_help) && v.items.capo === 'julien';
 export const partyOk = (v) => encoreOk(v) && (!v.f.leak || v.f.marc_friend);
-export const invited = (v) => v.f.party_on && (v.f.julien_ami || v.f.claire_ami || v.f.talia_ami || v.f.elodie_ami);
+export const invited = (v) => v.f.party_on && v.f.vouched; // somebody has to answer for you, and it is Talia
+// Something you may mention because somebody could have told you today, in this version of the day
+export const couldKnow = (v) => ['el_gp', 'sa_worry'].some((id) => v.log.some((a) => a.a === 'topic' && a.id === id && a.t <= v.t)) || (v.enc.e_pause && v.enc.e_pause.line >= 3);
+// What went wrong, in the order in which it makes sense to fix it
+export const diagnose = (v) => [!v.f.van_help && 'van', v.items.capo !== 'julien' && 'capo', v.f.leak && !v.f.marc_friend && 'crash', !(v.items.colis === 'elodie' && v.f.parcel_at < h(17)) && 'colis', !v.f.photo && 'photo'].filter(Boolean);
+const tipOk = (v) => v.f.tip_h === 15 && v.f.tip_place === 'fournil';
+// Talia goes exactly where you told her, exactly when you told her
+const TIP_AT = { 13: h(12, 54), 15: h(14, 50), 16: h(15, 54), 17: h(16, 56) };
+const TIP_TO = { fournil: [RSJ, 690, 540], stand: [PC, 625, 500], eglise: [EGL, 578, 520] };
+const TIP_NO = { fournil: { 13: 'Treize heures, et personne. La porte est fermée.', 16: "Plus de soleil. C'est trop tard.", 17: 'Cinq heures. Plus personne, et plus de soleil.' }, stand: "L'étal est vide. Il n'y a rien à photographier, ici.", eglise: "Il fait trop sombre, ici. Ce n'est pas la bonne lumière." };
+const tipSteps = Object.keys(TIP_AT).flatMap((H) => Object.keys(TIP_TO).map((P) => {
+  const when = (v) => v.f.tip_h === Number(H) && v.f.tip_place === P; const right = H === '15' && P === 'fournil';
+  return right ? { at: TIP_AT[H], to: TIP_TO[P], act: 'Attend la lumière', meet: 'e_photo', until: h(15, 25), if: when }
+    : { at: TIP_AT[H], to: TIP_TO[P], act: 'Attend, son appareil à la main', if: when, on: (v) => { v.f.photo_rate = true; v.mutter('talia', TIP_NO[P][H] || TIP_NO[P]); } };
+}));
 const staysUp = (v) => v.items.colis === 'elodie' && v.f.parcel_at < h(17);
 
 // ================= AGENDAS =================
@@ -56,6 +78,8 @@ const agendas = {
     { at: h(10, 24), off: ATELIER, act: "À l'atelier" },
     { at: h(12, 20), to: [RND, 548, 532, -1], act: 'Passe à la librairie de Sabine', meet: 'e_librairie', until: h(12, 40) },
     { at: h(12, 41), off: ATELIER, act: "À l'atelier" },
+    { at: h(16, 12), to: [RND, 548, 532, -1], act: 'Prend cinq minutes devant la librairie', meet: 'e_pause', until: h(16, 35) },
+    { at: h(16, 24), off: ATELIER, act: "À l'atelier" },
     { at: h(19, 2), to: [EGL, 605, 502], act: "S'installe pour le concert" },
     { at: h(20, 45), to: [PC, 575, 528], act: 'Souffle un peu sous les lanternes', meet: 'e_adieu', until: h(21, 4) },
     { at: h(21, 0), off: ATELIER, act: '<Rentrée|Rentré>', if: (v) => !staysUp(v) },
@@ -67,13 +91,15 @@ const agendas = {
     { at: h(9), to: [PC, 528, 502], act: 'Photographie le marché' },
     { at: h(11, 1), to: [CAF, 850, 525, -1], act: 'Trie ses photos en terrasse' },
     { at: h(13, 45), to: [RND, 655, 585, -1], act: 'Cherche le bon angle sur l’église' },
-    { at: h(14, 52), to: [RSJ, 690, 540], act: 'Photographie Claire devant son fournil' },
+    ...tipSteps,
+    { at: h(14, 52), to: [PAR, 735, 640], act: 'Photographie des pigeons, sans y croire', if: (v) => v.f.tip_h !== 15 },
     { at: h(16, 40), to: [CAF, 850, 525, -1], act: 'Regarde ses photos de la journée' },
+    { at: h(17, 14), to: [CAF, 850, 525, -1], act: 'Regarde ses photos de la journée', if: (v) => v.f.tip_h === 17 },
     { at: h(19), to: [EGL, 578, 502], act: 'Attend le concert' },
     { at: h(20, 45), to: [PC, 540, 540], act: 'Retrouve {E} sur la place' },
     { at: h(21, 5), off: HOME_S, act: 'Rentrée au gîte', if: (v) => !v.f.party_on },
     { at: h(21, 4), to: [SOI, 946, 422], act: 'Photographie les guirlandes', if: (v) => v.f.party_on }
-  ],
+  ].sort((a, b) => a.at - b.at),
   julien: [
     { at: h(9), to: [CAF, 885, 645, -1], act: 'Boit son café en écrivant des accords' },
     { at: h(10, 38), to: [CAR, 575, 562], act: 'Accorde sa guitare sur le banc', on: (v) => { v.f.julien_bench = true; } },
@@ -84,6 +110,8 @@ const agendas = {
     } },
     { at: h(11, 44), to: [CAF, 760, 640, -1], act: 'Demande au café', if: (v) => v.items.capo !== 'julien', meet: 'e_capo_cafe', until: h(12, 5) },
     { at: h(12, 8), to: [EGL, 640, 496], act: 'Répète, sans grand enthousiasme' },
+    { at: h(17, 58), to: [CAF, 760, 640], act: 'Cherche une veste', walk: 'Arrive en courant', meet: 'e_veste', until: h(18, 40) },
+    { at: h(18, 14), to: [EGL, 640, 496], act: 'Accorde sa guitare, encore' },
     { at: h(20, 45), to: [PC, 625, 532, -1], act: 'Range sa guitare' },
     { at: h(21, 6), off: HOME_N, act: 'Rentré chez lui', if: (v) => !v.f.party_on },
     { at: h(21, 4), to: [SOI, 492, 614], act: 'Joue doucement près du feu', if: (v) => v.f.party_on }
@@ -96,6 +124,10 @@ const agendas = {
     { at: h(11, 16), to: [CAF, 515, 535], act: 'Prépare le service de midi' },
     { at: h(11, 46), to: [CAF, 815, 648], act: 'Dresse les tables', if: (v) => v.items.capo !== 'julien' },
     { at: h(12, 4), to: [CAF, 515, 535], act: 'Court entre les tables du midi' },
+    { at: h(17, 12), to: [CAF, 838, 640], act: 'Répète quelque chose à voix basse', meet: 'e_toast', until: h(17, 40) },
+    { at: h(17, 24), to: [CAF, 515, 535], act: 'Essuie des verres' },
+    { at: h(18, 0), to: [CAF, 815, 648], act: 'Installe la terrasse', meet: 'e_veste', until: h(18, 40) },
+    { at: h(18, 16), to: [CAF, 515, 535], act: 'Sert les derniers cafés' },
     { at: h(20, 50), to: [PC, 588, 548], act: 'Fait une pause sur la place' },
     { at: h(21, 6), to: [CAF, 515, 535], act: 'Ferme le café', if: (v) => !v.f.party_on },
     { at: h(21, 4), to: [SOI, 684, 448, -1], act: 'Ouvre une bouteille de Pécharmant', if: (v) => v.f.party_on }
@@ -120,7 +152,11 @@ const agendas = {
     { at: h(11, 48), to: [PND, 850, 665, -1], act: 'Souffle un peu', slow: 1.6, if: (v) => !v.f.van_help },
     { at: h(12, 2), to: [EGL, 740, 495, -1], act: 'Se tient le dos', walk: 'Porte la dernière caisse', slow: 3, if: (v) => !v.f.van_help, on: (v) => { v.f.henri_dos = true; v.mutter('henri', "Aïe, mon dos ! Une heure pour deux caisses… On ne sera jamais prêts.", 'back'); } },
     { at: h(14, 20), to: [EGL, 700, 495, -1], act: 'Règle le son avec Julien' },
+    { at: h(15, 4), to: [PAR, 608, 590, -1], act: 'Répète son discours', meet: 'e_discours', until: h(15, 40) },
+    { at: h(16, 50), to: [EGL, 700, 495, -1], act: 'Compte les chaises' },
+    { at: h(18, 58), to: [EGL, 790, 520, -1], act: 'Relit son discours', meet: 'e_pew_d', until: h(19, 26) },
     { at: h(20, 46), to: [CAF, 835, 525, -1], act: 'Se repose enfin' },
+    { at: h(21, 6), to: [PC, 540, 540, -1], act: 'Fait un dernier tour', meet: 'e_retour', until: h(21, 28) },
     { at: h(22, 30), off: HOME_N, act: 'Rentré' }
   ],
   benoit: [
@@ -130,6 +166,8 @@ const agendas = {
     { at: h(11, 53), to: [PC, 662, 640], act: 'Remballe ses paniers', meet: 'e_chevre', until: h(12, 6) },
     { at: h(13, 0), to: [CAF, 860, 645], act: 'Boit un verre de Pécharmant', meet: 'e_rugby', until: h(13, 25) },
     { at: h(14, 30), off: HOME_N, act: 'Dans les bois' },
+    { at: h(15, 30), to: [PND, 795, 678], act: 'Revient des bois, un panier au bras', meet: 'e_bois', until: h(16, 5) },
+    { at: h(15, 54), off: HOME_N, act: 'Chez lui' },
     { at: h(19), to: [PAR, 465, 612], act: "Discute devant l'église" },
     { at: h(19, 22), to: [EGL, 690, 600], act: 'Écoute le concert, debout au fond' },
     { at: h(20, 46), to: [PC, 712, 468], act: 'Marche à côté de Nadia', if: (v) => v.f.couple },
@@ -145,9 +183,12 @@ const agendas = {
     { at: h(11, 30), to: [RND, 548, 540, -1], act: 'Passe voir Sabine', meet: 'e_trouvaille', until: h(11, 45) },
     { at: h(11, 46), to: [RSJ, 665, 540, -1], act: 'Achète son fromage', meet: 'e_commeres', until: h(12, 20) },
     { at: h(12, 30), off: HOME_RSJ, act: 'Cuisine chez elle' },
-    { at: h(15, 50), to: [RND, 585, 560], act: 'Fait sa promenade' },
+    { at: h(14, 54), to: [PC, 712, 655, -1], act: 'Raconte le village à des touristes', meet: 'e_visite', until: h(15, 20) },
+    { at: h(15, 32), to: [PND, 850, 665, -1], act: 'Fait sa promenade', meet: 'e_bois', until: h(16, 5) },
+    { at: h(15, 56), to: [RND, 585, 560], act: 'Regarde les vitrines' },
     { at: h(17), off: HOME_RSJ, act: 'Chez elle' },
-    { at: h(19), to: [EGL, 690, 640], act: 'Écoute le concert' },
+    { at: h(18, 12), to: [RND, 548, 540, -1], act: 'Passe chercher Sabine', meet: 'e_cles', until: h(18, 50) },
+    { at: h(18, 52), to: [EGL, 690, 640], act: 'Écoute le concert' },
     { at: h(20, 46), to: [PC, 505, 520], act: 'Commente la soirée' },
     { at: h(21, 30), off: HOME_RSJ, act: 'Rentrée' }
   ],
@@ -173,7 +214,8 @@ const agendas = {
   ],
   nadia: [
     { at: h(9), to: [RSJ, 608, 545], act: 'Tient sa fromagerie' },
-    { at: h(13, 5), to: [RJ, 525, 620], act: 'Lit au soleil' },
+    { at: h(13, 14), to: [CAF, 795, 630, -1], act: 'Rapporte un livre à Sabine', meet: 'e_livre', until: h(13, 50) },
+    { at: h(13, 32), to: [RJ, 525, 620], act: 'Lit au soleil' },
     { at: h(16), to: [RSJ, 608, 545], act: 'Retourne ses fromages' },
     { at: h(18, 56), to: [EGL, 535, 502], act: 'Attend le concert' },
     { at: h(20, 46), to: [PC, 745, 462, -1], act: 'Regarde les lanternes' },
@@ -283,13 +325,24 @@ const encounters = [
   { id: 'e_commeres', title: 'Mathilde & Nadia', scene: RSJ, who: ['mathilde', 'nadia'], from: h(11, 50), to: h(12, 25), lines: (v) => [
     L('mathilde', v.f.couple ? "Je viens de croiser Benoît. Il sifflait ! Je ne l'avais jamais entendu siffler." : "J'ai croisé Benoît. Il avait encore son petit fromage à la main.", { g: [['croiser', 'to run into'], ...(v.f.couple ? [['siffler', 'to whistle']] : [])] }),
     L('nadia', v.f.couple ? "Il m'a enfin parlé, Mathilde." : "Tous les jeudis, à onze heures quarante-cinq. C'est curieux, non ?", { learn: v.f.couple ? null : 'benoit_nadia', g: [['enfin', 'at last']] }),
-    L('mathilde', v.f.couple ? "Eh bien ! Il était temps. Tout le village le savait, sauf vous." : "Curieux ? Ma petite Nadia… il n'y a que vous pour ne rien voir !", { g: v.f.couple ? [['il était temps', 'about time!'], ['sauf', 'except']] : [["il n'y a que vous pour", 'only you could…']] })
+    L('mathilde', v.f.couple ? "Eh bien ! Il était temps. Tout le village le savait, sauf vous." : "Curieux ? Ma petite Nadia… il n'y a que vous pour ne rien voir !", { g: v.f.couple ? [['il était temps', 'about time!'], ['sauf', 'except']] : [["il n'y a que vous pour", 'only you could…']] }),
+    L('mathilde', "Allez, je rentre. Mais à quinze heures, je ressors : le soleil entre dans le fournil de Claire. Dix minutes, et puis c'est fini.", { learn: 'photo_when', g: [['je ressors', "I'm going out again"], ['et puis c’est fini', "and then it's over"]], cue: ['à quinze heures', 'à treize heures', 'à cinq heures'] }),
+    L('nadia', "Dix minutes ? Et Claire ne m'a jamais rien dit !", {})
+  ] },
+  { id: 'e_livre', title: 'Nadia & Sabine : la page quarante', scene: CAF, who: ['nadia', 'sabine'], from: h(13, 18), to: h(13, 50), lines: [
+    L('nadia', "Sabine, je vous rapporte votre livre. Il y a… une petite tache.", { g: [['rapporte', "I'm bringing back"], ['une tache', 'a stain', 'Not « une tâche », with an accent: that is a task.']] }),
+    L('sabine', "Une petite tache ? Nadia, la page quarante sent le chèvre !", { g: [['sent le chèvre', 'smells of goat cheese']] }),
+    L('nadia', "Je suis désolée. Je lisais en travaillant.", { g: [['en travaillant', 'while working', 'en + -ant: two things at the same time']] }),
+    L('sabine', "Gardez-le. Un livre qui sent le fromage, c'est un livre qui a vécu.", { g: [['qui a vécu', 'that has lived', 'vivre, past participle vécu']] }),
+    L('nadia', "Merci ! Bon, moi, je vais au soleil. Claire, elle, va pétrir tout l'après-midi devant sa fenêtre, rue Saint-Jacques. La pauvre !", { learn: 'photo_where', g: [['pétrir', 'to knead'], ['tout l’après-midi', 'all afternoon']], cue: ['rue Saint-Jacques', 'rue Notre-Dame', 'rue de la Justice'] })
   ] },
   { id: 'e_dejeuner', title: 'Claire & Talia à table', scene: CAF, who: ['claire', 'talia'], from: h(12, 6), to: h(12, 30), lines: [
     L('claire', "{E} ne mange pas avec nous ?", {}),
     L('talia', "<Elle|Il> reste à l'atelier. Son colis n'est toujours pas arrivé, <elle|il> est <stressée|stressé>.", { learn: 'parcel_wait', g: [["n'est toujours pas arrivé", "still hasn't arrived"]] }),
     L('claire', "Et c'est quoi, dans ce colis ?", {}),
-    L('talia', "Des feuilles d'or, pour finir le cadre. Sans ça, <elle|il> ne sortira pas ce soir, je <la|le> connais.", { learn: 'parcel_wait', g: [["des feuilles d'or", 'gold leaf'], ['ne sortira pas', "won't go out"]], cue: ["des feuilles d'or", "des feuilles d'ordre", 'des feuilles dehors'] })
+    L('talia', "Des feuilles d'or, pour finir le cadre. Sans ça, <elle|il> ne sortira pas ce soir, je <la|le> connais.", { learn: 'parcel_wait', g: [["des feuilles d'or", 'gold leaf'], ['ne sortira pas', "won't go out"]], cue: ["des feuilles d'or", "des feuilles d'ordre", 'des feuilles dehors'] }),
+    L('talia', "Et toi, Claire, je peux te photographier au travail ? Il me manque une dernière photo, dans une belle lumière.", { learn: 'photo_what', g: [['il me manque', "I'm missing", 'Literally "it is missing to me"'], ['au travail', 'at work']] }),
+    L('claire', "Moi ? Viens quand tu veux, mais il n'y a rien à voir !", { g: [["il n'y a rien à voir", "there's nothing to see"]] })
   ] },
   { id: 'e_librairie', title: '{E} & Sabine', scene: RND, who: ['elodie', 'sabine'], from: h(12, 23), to: h(12, 40), lines: (v) => [
     L('sabine', "{E} ! Votre René Char vous attend. Il est mis de côté.", { learn: 'char', g: [['mis de côté', 'put aside']] }),
@@ -322,11 +375,45 @@ const encounters = [
     L('julien', "Et les câbles des retours ? Ils sont où ?", { g: [['les retours', 'stage monitors']] }),
     L('henri', "Encore à la porte. On fera court, Julien. Pas de rappel.", { learn: 'no_encore', g: [['on fera court', "we'll keep it short"]], cue: ['on fera court', 'on fera cours', 'on fera la cour'] })
   ] },
-  { id: 'e_photo', title: 'Talia & Claire devant le fournil', scene: RSJ, who: ['talia', 'claire'], from: h(14, 55), to: h(15, 40), lines: [
+  { id: 'e_photo', title: 'Talia & Claire devant le fournil', scene: RSJ, who: ['talia', 'claire'], from: h(14, 55), to: h(15, 30), if: tipOk, lines: [
     L('talia', "Ne bouge plus ! La farine dans la lumière, c'est magnifique.", { g: [['ne bouge plus', "don't move!"], ['la farine', 'flour']] }),
     L('claire', "Et moi, j'ai de la pâte plein les doigts. Ça pègue !", { g: [['plein les doigts', 'all over my fingers'], ['ça pègue', "it's sticky (south-west)", 'péguer = coller, from Occitan. You will not hear it in Paris.']] }),
+    L('talia', "Justement ! C'est ça, ma photo. Ça fait une semaine que je la cherche.", { g: [['justement', 'exactly!'], ['ça fait une semaine que', "I've been … for a week", 'ça fait + time + que + present: still going on now']] }),
+    L('claire', "Mais qui t'a dit de venir à cette heure-ci ?", { g: [['à cette heure-ci', 'at this time of day']] }),
+    L('talia', "Quelqu'un qui écoute mieux que nous.", { g: [['mieux que nous', 'better than we do']] })
+  ], after: (v) => { v.f.photo = true; } },
+  { id: 'e_visite', title: 'Mathilde raconte le village', scene: PC, who: ['mathilde'], from: h(15), to: h(15, 20), lines: [
+    L('mathilde', "Approchez, approchez ! Monpazier a été construit en 1284, par les Anglais.", { g: [['approchez', 'come closer'], ['a été construit', 'was built', 'Passive voice. And it is true: for the English king Edward I.']] }),
+    L('mathilde', "Sous cette halle, on mesurait le blé. Mon arrière-grand-père y a même mesuré un éléphant.", { g: [['on mesurait le blé', 'people used to measure wheat', 'imparfait: a habit in the past'], ['mon arrière-grand-père', 'my great-grandfather']] }),
+    L('mathilde', "Un éléphant, oui, monsieur. Il y avait un cirque. C'était en 1912. Ou en 1913.", { g: [['un cirque', 'a circus']] }),
+    L('mathilde', "Et dans la rue Saint-Jacques, à quinze heures, le soleil entre par la petite fenêtre du fournil. Dix minutes, pas une de plus.", { learn: 'photo_when', g: [['le fournil', 'the bakehouse'], ['pas une de plus', 'not one more']], cue: ['à quinze heures', 'à cinq heures', 'à treize heures'] }),
+    L('mathilde', "Ça, c'est vrai. L'éléphant, bon… Ma mère exagérait peut-être.", { g: [['exagérait', 'used to exaggerate']] })
+  ] },
+  { id: 'e_discours', title: 'Henri répète son discours', scene: PAR, who: ['henri'], from: h(15, 8), to: h(15, 40), lines: [
+    L('henri', "« Mesdames et messieurs, c'est avec une immense joie… » Non. Trop long.", { g: [["c'est avec une immense joie", 'it is with great joy', 'The standard opening of every French speech']] }),
+    L('henri', "« Cette église, construite il y a plus de sept cents ans… » Non plus.", { g: [['il y a plus de sept cents ans', 'more than seven hundred years ago', 'il y a + time = ago'], ['non plus', "that won't do either"]] }),
+    L('henri', "Douze minutes ! Ma femme a raison : c'est dix de trop.", { g: [["c'est dix de trop", "that's ten too many"]], cue: ["c'est dix de trop", "c'est six de trop", "c'est dix trop tôt"] })
+  ] },
+  { id: 'e_bois', title: 'Benoît revient des bois', scene: PND, who: ['mathilde', 'benoit'], from: h(15, 32), to: h(16, 5), lines: [
+    L('mathilde', "Tiens, Benoît ! Vous revenez des bois ? Vous étiez de quel côté ?", { g: [['de quel côté', 'on which side / whereabouts']] }),
+    L('benoit', "Oh… par là-bas. Vers les arbres.", { g: [['par là-bas', 'over that way']] }),
+    L('mathilde', "Des arbres, dans une forêt. Merci, c'est très précis.", { g: [['précis', 'accurate']] }),
+    L('benoit', "À gauche. Ou à droite. Je marche sans regarder, moi.", { g: [['sans regarder', 'without looking', 'sans + infinitive']] }),
+    L('mathilde', "Et ce panier plein, il s'est rempli tout seul ?", { g: [["s'est rempli tout seul", 'filled itself', 'tout seul = all by itself']], cue: ['tout seul', 'tout à l’heure', 'tout de suite'] })
+  ] },
+  { id: 'e_aveu', title: 'Claire & Nadia', scene: RSJ, who: ['claire', 'nadia'], from: h(16, 3), to: h(16, 38), lines: [
+    L('nadia', "Ça ne va pas, Claire ? Tu n'as pas dit un mot.", { g: [['un mot', 'a word']] }),
     L('claire', "Tu sais, ce matin, j'ai menti à Marc. Je m'en veux un peu.", { g: [["je m'en veux", 'I feel bad about it', "s'en vouloir = to be annoyed with oneself"]], cue: ["je m'en veux", "je t'en veux", "je m'en vais"] }),
-    L('talia', "Il est gentil, au fond. Bruyant, mais gentil.", { g: [['au fond', 'deep down'], ['bruyant', 'noisy']] })
+    L('nadia', "Il est gentil, au fond. Bruyant, mais gentil.", { g: [['au fond', 'deep down'], ['bruyant', 'noisy']] }),
+    L('claire', "Je sais. C'est bien ça, le problème.", { g: [["c'est bien ça", "that's exactly it"]] })
+  ] },
+  { id: 'e_pause', title: '{E} & Sabine : cinq minutes', scene: RND, who: ['elodie', 'sabine'], from: h(16, 14), to: h(16, 35), lines: [
+    L('sabine', "Cinq minutes, {E}. Buvez votre thé. Le cadre ne va pas s'envoler.", { g: [["s'envoler", 'to fly away']] }),
+    L('elodie', "Il sent la cire, ce cadre. Comme l'atelier de mon grand-père.", { g: [['la cire', 'wax']] }),
+    L('sabine', "Votre grand-père ? Il était peintre, non ?", { g: [['peintre', 'painter']] }),
+    L('elodie', "Menuisier. C'est lui qui m'a appris à regarder le bois avant de le toucher.", { learn: 'grandpere', g: [['menuisier', 'carpenter'], ["m'a appris à", 'taught me to'], ['avant de le toucher', 'before touching it', 'avant de + infinitive']], cue: ['regarder le bois', 'garder le bois', 'boire du bois'] }),
+    L('sabine', "Il serait fier de vous.", { g: [['il serait fier', 'he would be proud', 'conditionnel']] }),
+    L('elodie', "Peut-être. J'aimerais bien.", { g: [["j'aimerais bien", "I'd like that"]] })
   ] },
   { id: 'e_message', title: 'Marc, seul sur son banc', scene: RJ, who: ['marc'], from: h(16, 20), to: h(16, 40), lines: (v) => [
     L('marc', "Salut frangine, c'est moi. Tu ne réponds pas, c'est pas grave.", { g: [['frangine', 'sis (slang for sister)']] }),
@@ -339,6 +426,54 @@ const encounters = [
     L('marc', "Ah. Oui, je… je suis au courant, en fait.", { g: [['être au courant', 'to know about it']] }),
     L('claire', "Viens. Mais seul, et doucement. Ma grand-mère dort juste au-dessus.", { g: [['au-dessus', 'upstairs / above']], fx: (v) => { v.f.marc_friend = true; } }),
     L('marc', "Seul. Doucement. Promis ! … J'apporte du vin ?", { g: [["j'apporte", "I'll bring (a thing)", 'apporter for things, amener for people']] })
+  ] },
+  { id: 'e_toast', title: 'Lucas répète quelque chose', scene: CAF, who: ['lucas', 'marc'], from: h(17, 14), to: h(17, 40), lines: (v) => v.f.marc_friend ? [
+    L('lucas', "« Chers amis, ce soir… » Marc, écoute. C'est bien, ça ?", { g: [['chers amis', 'dear friends']] }),
+    L('marc', "Trop long ! Regarde Julien, lève ton verre, et c'est tout.", { g: [['lève ton verre', 'raise your glass']] }),
+    L('lucas', "Et si je pleure ?", {}),
+    L('marc', "Alors je parlerai à ta place. Doucement.", { g: [['à ta place', 'for you / in your place']] })
+  ] : [
+    L('marc', "Tu parles tout seul, Lucas ? C'est quoi, ce papier ?", { g: [['tu parles tout seul', "you're talking to yourself"]] }),
+    L('lucas', "Ça ? Euh… un discours. Pour le mariage de mon cousin.", { g: [['un discours', 'a speech']] }),
+    L('marc', "Ton cousin ? Il est marié depuis dix ans !", { g: [['depuis dix ans', 'for ten years', 'depuis + present tense: it is still true']], cue: ['depuis dix ans', 'dans dix ans', 'il y a dix ans'] }),
+    L('lucas', "… Oui. C'est pour fêter ça.", { g: [['fêter', 'to celebrate']] })
+  ] },
+  { id: 'e_veste', title: 'Julien cherche une veste', scene: CAF, who: ['julien', 'lucas'], from: h(18), to: h(18, 40), lines: [
+    L('julien', "Lucas, tu n'aurais pas une veste ? La mienne a une tache. Sur le devant, bien sûr.", { g: [['la mienne', 'mine'], ['sur le devant', 'on the front']] }),
+    L('lucas', "Prends la mienne. Elle est un peu grande.", {}),
+    L('julien', "Un peu ?! On pourrait jouer à deux, là-dedans !", { g: [['à deux', 'two of us together'], ['là-dedans', 'in there']] }),
+    L('lucas', "Remonte les manches. Un guitariste, on ne le regarde pas, on l'écoute.", { g: [['remonte les manches', 'roll up the sleeves']], cue: ['les manches', 'les mains', 'les marches'] }),
+    L('julien', "Merci. Regarde mes mains : elles tremblent.", { g: [['tremblent', 'are shaking']] })
+  ] },
+  { id: 'e_cles', title: 'Les clés de Sabine', scene: RND, who: ['mathilde', 'sabine'], from: h(18, 14), to: h(18, 50), lines: [
+    L('sabine', "Mathilde, c'est terrible. J'ai perdu mes clés.", {}),
+    L('mathilde', "Vous ? Mais tout le monde vient chercher ses clés chez vous !", { learn: 'drawer', g: [['vient chercher', 'comes to collect']] }),
+    L('sabine', "Justement. Qui garde les clés de celle qui garde les clés ?", { g: [['celle qui', 'the one who (f.)']] }),
+    L('mathilde', "Vous avez regardé dans votre tiroir ?", { g: [['tiroir', 'drawer']], cue: ['dans votre tiroir', 'dans votre miroir', 'dans votre trou noir'] }),
+    L('sabine', "… Ah. Elles sont là.", {})
+  ] },
+  // ---- In the pews, before the concert: you only hear the side you sit on ----
+  { id: 'e_pew_g', title: 'À gauche : Talia & {E}', scene: EGL, near: 110, who: ['talia', 'elodie'], from: h(19, 3), to: h(19, 26), lines: (v) => v.f.photo ? [
+    L('talia', "Tu vois {l'Américain|l'Américaine}, là-bas ? Ma plus belle photo, c'est grâce à {lui|elle}.", { g: [['grâce à', 'thanks to']] }),
+    L('elodie', "{Il|Elle} t'a aidée ?", {}),
+    L('talia', "{Il|Elle} a écouté les gens toute la journée. Ça, c'est rare.", {})
+  ] : v.f.photo_rate ? [
+    L('talia', "{L'Américain|L'Américaine} m'a mal renseignée. J'ai raté ma photo.", { learn: 'photo_what', g: [["m'a mal renseignée", 'gave me the wrong information'], ["j'ai raté", 'I missed']] }),
+    L('elodie', "{Il|Elle} s'est {trompé|trompée}, c'est tout.", { g: [["s'est trompé", 'made a mistake'], ["s'est trompée", 'made a mistake']] }),
+    L('talia', "Oui. {Il|Elle} a entendu, mais {il|elle} n'a pas écouté.", {})
+  ] : [
+    L('talia', "{Cet Américain|Cette Américaine}, là-bas… tu sais quelque chose {de lui|d'elle}, toi ?", {}),
+    L('elodie', v.f.met ? "Pas vraiment. On a parlé cinq minutes, ce matin." : "Rien du tout. On ne s'est même pas parlé.", { g: [['même pas', 'not even']] }),
+    L('talia', "Alors pas de surprise, ce soir. La cour est petite, et c'est moi qui réponds des invités.", { learn: 'vouch', g: [['je réponds de', 'I vouch for', 'répondre de quelqu’un = to vouch for someone'], ['réponds des invités', 'vouch for the guests']] })
+  ] },
+  { id: 'e_pew_d', title: 'À droite : Henri & Sabine', scene: EGL, near: 110, who: ['henri', 'sabine'], from: h(19, 3), to: h(19, 26), lines: (v) => v.f.discours === 'court' ? [
+    L('sabine', "Vous avez votre discours, Henri ?", {}),
+    L('henri', "Une phrase ! Une seule. On m'a bien conseillé.", { g: [["on m'a bien conseillé", 'I got good advice']] }),
+    L('sabine', "C'est votre plus beau texte.", {})
+  ] : [
+    L('sabine', "Vous avez votre discours, Henri ?", {}),
+    L('henri', "Six pages. J'ai seulement enlevé les blagues.", { g: [['enlevé', 'taken out'], ['les blagues', 'the jokes']] }),
+    L('sabine', "Il fallait garder les blagues et enlever le reste.", { g: [['il fallait', 'you should have'], ['le reste', 'the rest']] })
   ] },
   // ---- After the concert ----
   { id: 'e_adieu', title: '{E} & Talia après le concert', scene: PC, who: ['elodie', 'talia'], from: h(20, 47), to: h(21, 4), lines: (v) => staysUp(v) ? [
@@ -369,9 +504,42 @@ const encounters = [
       L('lucas', "Doucement, la grand-mère ! Allez, je prends le vin.", {})
     ];
   } },
+  // ---- Two villagers talk over the day. They always start with the first thing that went wrong. ----
+  { id: 'e_retour', title: 'Mathilde & Henri, sur la place', scene: PC, who: ['mathilde', 'henri'], from: h(21, 8), to: h(21, 28), lines: (v) => ({
+    van: [
+      L('henri', "J'ai tout porté seul, ce matin. Benoît avait promis de venir.", { learn: 'promise', g: [['avait promis', 'had promised']] }),
+      L('mathilde', "Benoît ? Mais à onze heures, il était avec moi ! On parlait de cèpes…", { learn: 'recipe' }),
+      L('henri', "Alors, c'est vous !", {})
+    ],
+    capo: [
+      L('mathilde', "Julien n'a pas joué sa dernière chanson.", { learn: 'no_encore' }),
+      L('henri', "Il a perdu une petite pince en métal, ce matin. Sans elle, rien.", { learn: 'capo_lost', g: [['une pince', 'a clip']] }),
+      L('mathilde', "En métal ? … Mais j'ai trouvé ça, moi ! Sur un banc, dans le Carreyrou.", { learn: 'capo_bench' })
+    ],
+    crash: [
+      L('mathilde', "Et toute cette bande, sur la place ! Qui les a prévenus ?", { g: [['prévenus', 'told / warned'], ['cette bande', 'that gang']] }),
+      L('henri', "Marc, évidemment.", {}),
+      L('mathilde', "Et qui a prévenu Marc ? Vers onze heures, il était au café. Et au café, il écoute tout.", { learn: 'leak' })
+    ],
+    colis: [
+      L('mathilde', "{E} est <rentrée|rentré> bien tôt. Toujours cette histoire de colis ?", { learn: 'left_early' }),
+      L('henri', "Un colis ? Tiens… Il y avait un petit paquet dans mon fourgon, ce matin. Il n'était pas pour moi.", { learn: 'paquet' }),
+      L('mathilde', "Henri ! Et vous n'avez rien dit ?", {})
+    ],
+    photo: [
+      L('henri', "{L'Américain|L'Américaine} n'est pas avec les autres ?", {}),
+      L('mathilde', "Talia ne {le|la} connaît pas. Elle a cherché une photo toute la journée, et personne ne l'a aidée.", { learn: 'photo_what' }),
+      L('henri', "Une photo de quoi ?", {})
+    ]
+  }[diagnose(v)[0]] || [
+    L('mathilde', "Quelle journée, Henri !", {}),
+    L('henri', "Tout a marché. Je ne comprends pas comment.", { g: [['tout a marché', 'everything worked', 'marcher = to walk, but also to work']] }),
+    L('mathilde', "Quelqu'un a bien écouté, c'est tout.", {})
+  ]) },
   // ---- In the courtyard ----
   { id: 'e_sante', title: 'Dans la cour', scene: SOI, who: ['claire', 'lucas'], from: h(21, 6), to: h(22), lines: (v) => [
     L('lucas', "Allez, santé ! À Julien, et à son rappel !", { g: [['santé', 'cheers!']] }),
+    ...(v.f.verres === 'deux' ? [L('claire', "Deux verres pour tout le monde ! On m'a apporté deux verres !", {}), L('lucas', "C'est ce qu'on m'a dit ! Bon… on partage.", { g: [['on partage', "we'll share"]] })] : v.f.verres === 'tard' ? [L('claire', "Doucement, avec ces verres : ils viennent d'arriver, et ils sont encore mouillés !", { g: [['mouillés', 'wet']] })] : v.f.verres === 'ok' ? [L('claire', "Douze verres, et à l'heure ! Merci au messager.", { g: [["à l'heure", 'on time'], ['messager', 'messenger']] })] : []),
     L('claire', v.f.marc_friend ? "Et à Marc, qui n'a pas crié une seule fois !" : v.f.couple ? "Et à Nadia et Benoît, qui ont mis trois ans !" : "Et à ma grand-mère, qui nous a laissé un tourin sur le feu !", { g: [['une seule fois', 'a single time'], ['un tourin', 'garlic and onion soup', 'The soup of the Périgord, served very late, when the party refuses to end.']] })
   ] },
   { id: 'e_banc', title: '{E} & Talia sous les guirlandes', scene: SOI, who: ['elodie', 'talia'], from: h(21, 10), to: h(21, 31), lines: [
@@ -405,6 +573,12 @@ const effects = {
   buy_cabecou: (v) => { v.f.cadeau = 'cabecou'; },
   buy_tourte: (v) => { v.f.cadeau = 'tourte'; },
   buy_cepes: (v) => { v.f.cadeau = 'cepes'; },
+  tip_fournil: (v) => { v.f.tip_place = 'fournil'; }, tip_stand: (v) => { v.f.tip_place = 'stand'; }, tip_eglise: (v) => { v.f.tip_place = 'eglise'; },
+  tip_13: (v) => { v.f.tip_h = 13; }, tip_15: (v) => { v.f.tip_h = 15; }, tip_16: (v) => { v.f.tip_h = 16; }, tip_17: (v) => { v.f.tip_h = 17; },
+  verres_ok: (v) => { v.f.verres = 'ok'; }, verres_deux: (v) => { v.f.verres = 'deux'; }, verres_tard: (v) => { v.f.verres = 'tard'; },
+  courses_ok: (v) => { v.f.courses = 'ok'; }, courses_inv: (v) => { v.f.courses = 'non'; }, courses_deux: (v) => { v.f.courses = 'non'; },
+  disc_merci: (v) => { v.f.discours = 'court'; }, disc_histoire: (v) => { v.f.discours = 'court'; }, disc_tout: (v) => { v.f.discours = 'long'; },
+  vouch: (v) => { v.f.vouched = true; }, touche: (v) => { v.f.touche = true; }, refus: (v) => { v.f.refus = true; },
   cl_cadeau: (v) => { v.f.cadeau_donne = v.f.cadeau; },
   ju_range: (v) => { v.f.julien_range = true; if (v.items.capo === 'banc') v.items.capo = 'julien'; },
   marc_sorry: (v) => { v.f.marc_parle = true; },
@@ -419,6 +593,9 @@ const effects = {
   cold: (v) => { v.f.froid_soir = (v.f.froid_soir || 0) + 1; },
   date: (v) => { v.f.date = true; }
 };
+
+// Answers that come from hearing something wrong: in story mode, your earlier self does not repeat them
+export const MISTAKES = /^(tip_(stand|eglise|13|16|17)|verres_(deux|tard)|courses_(inv|deux))$/;
 
 export const THURSDAY = {
   id: 'thursday', start: h(9, 40), end: h(23, 30),
