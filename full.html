@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=18" />
   <link rel="stylesheet" href="./src/village/village.css?v=1" />
-  <link rel="stylesheet" href="./src/full/full.css?v=6" />
+  <link rel="stylesheet" href="./src/full/full.css?v=7" />
   <script type="importmap">
   {
     "imports": {
@@ -30,6 +30,7 @@
       "./src/village/view.js": "./src/village/view.js?v=3",
       "./src/full/cafe.js": "./src/full/cafe.js?v=1",
       "./src/full/chat.js": "./src/full/chat.js?v=1",
+      "./src/full/keys.js": "./src/full/keys.js?v=1",
       "./src/full/shops.js": "./src/full/shops.js?v=4",
       "./src/full/sim.js": "./src/full/sim.js?v=3",
       "./src/full/tuesday.js": "./src/full/tuesday.js?v=3",
@@ -119,8 +120,8 @@
         <label>You'll meet<select id="v-romance" class="select-input"><option value="women">Élodie</option><option value="men">Bastien</option></select></label>
       </div>
       <div class="f-modes" role="radiogroup" aria-label="How to play">
-        <button id="f-mode-learn" role="radio" class="f-mode"><strong>💬 Learn French</strong><span>Choose how to say things, take notes, and redo your day yourself after going back. Repeating is how it sticks.</span></button>
-        <button id="f-mode-story" role="radio" class="f-mode"><strong>📖 Follow the story</strong><span>Fewer exercises. When you go back in time, what you already did happens again by itself, unless you change something.</span></button>
+        <button id="f-mode-learn" role="radio" class="f-mode"><strong>💬 Learn French</strong><span>Choose how to say things, take notes, and say lines before the villagers do.</span></button>
+        <button id="f-mode-story" role="radio" class="f-mode"><strong>📖 Follow the story</strong><span>Fewer exercises, same mystery. You can switch at any time in the notebook.</span></button>
       </div>
       <div class="title-actions">
         <button id="v-continue" class="btn-primary btn-lg hidden">▶ Continue</button>
@@ -158,6 +159,7 @@
     </header>
     <main id="scene-stage" class="scene-stage walkable-stage">
       <canvas id="world-canvas" class="world-canvas"></canvas>
+      <div id="f-again" class="hidden"><button id="f-resume"></button><button id="f-plan"></button></div>
       <div id="f-goal" class="hidden"></div>
       <div id="v-toasts" class="v-toasts" aria-live="polite"></div>
       <button id="v-ff" class="v-ff hidden"></button>

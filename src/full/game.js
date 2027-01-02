@@ -17,6 +17,7 @@ import { talk as thuTalk, hint as thuHint, epilogue, MISSED } from './talk.js';
 import { LINES, SAYS } from './simple.js';
 import { PRODUCTS, SHOPS, CLOSING, PAIRING, purse, inStock, basket } from './shops.js';
 import { DRINKS, ORDER, ASK, serve, tip } from './cafe.js';
+import { shortcuts } from './keys.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
 import { evidence, band as bandOf, RATE } from './level.js';
@@ -130,7 +131,7 @@ game.frame = (dt) => {
   hud();
 };
 function onTick() {
-  const v = game.village; let stop = false;
+  const v = game.village; let stop = false; echo();
   for (; game.seen < v.events.length; game.seen++) {
     const e = v.events[game.seen];
     if (e.kind === 'line' || e.kind === 'say') stop = overhear(e) || stop;
@@ -142,7 +143,6 @@ function onTick() {
 }
 function everyMinute() {
   const v = game.village; const m = Math.round(v.t);
-  echo(m);
   game.trace[m] = [game.view.sceneId, Math.round(game.view.hero.x), Math.round(game.view.hero.y)];
   if (!game.ff?.busy) for (const n of Object.values(v.npcs)) { const w = v.where(n); if (w.scene === game.view.sceneId) (game.k.seen[n.id] ||= {})[Math.floor((m - 570) / 15)] = w.scene; }
   for (const e of v.day.encounters) if (game.k.heard[e.id]?.whole && !v.enc[e.id] && Math.floor(e.to) + 1 === m) butterfly({ kind: 'miss', id: e.id });
@@ -180,7 +180,7 @@ function goal() {
     else g = v.f.chatted ? '' : 'Camille has the table by the window. Go and say hello.';
   } else if (!v.f.met && v.t < 600 && !k.rewinds) g = "Approche-toi des gens : si tu es assez près, tu entends tout. Quelqu'un regarde les cèpes, au milieu du marché…";
   if (!g && game.act === 'thursday' && k.lead && v.t < k.lead.until) g = `☕ Lucas : « ${txt(k.lead.fr)} »`;
-  $('f-goal').textContent = g; show('f-goal', Boolean(g));
+  againBar(); $('f-goal').textContent = g; show('f-goal', Boolean(g));
 }
 function butterfly(e) {
   const h = game.k.heard[e.id]; if (!h?.whole || e.kind === 'end' || h.flutter === game.k.rewinds) return;
@@ -192,26 +192,55 @@ function wait(to, { rate = null, busy = false, done = null } = {}) {
   $('v-ff').textContent = busy ? t('passing') : t('waiting'); show('v-ff');
 }
 
-// ---------- Story mode: your earlier self carries on, until something no longer fits ----------
+// ---------- After going back, your earlier self carries on. You only do again what you want to do differently. ----------
+const carriesOn = () => (game.act === 'thursday' ? !game.k.redo : !learning());
+const isMistake = (x) => game.act === 'thursday' && MISTAKES.test(x);
 function groups(log) {
-  const out = []; let cur = null; const wrong = game.act === 'thursday' ? MISTAKES : /^$/;
+  const out = []; let cur = null;
   for (const a of log) {
     if (a.a === 'open') cur = { t: a.t, npc: a.npc, scene: a.scene, topics: [], cost: 1 };
-    else if (a.a === 'topic' && cur) cur.topics.push(a.id); else if (a.a === 'close' && cur) { cur.cost = a.cost; cur.topics = cur.topics.filter((x) => !x.startsWith('buy_') || PAIRING.includes(x.slice(4))); if (cur.topics.length && !cur.topics.some((x) => wrong.test(x))) out.push(cur); cur = null; } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
+    else if (a.a === 'topic' && /^(shop_|lu_cafe$)/.test(a.id)) continue; // only looking
+    else if (a.a === 'topic' && cur) { cur.topics.push(a.id); if (a.say) cur.say = cur.say ? (a.id.startsWith('buy_') ? `${cur.say}, ${a.say}` : cur.say) : a.say; }
+    else if (a.a === 'close' && cur) {
+      cur.cost = a.cost; if (!learning()) cur.topics = cur.topics.filter((x) => !x.startsWith('buy_') || PAIRING.includes(x.slice(4)));
+      if (cur.topics.length && !cur.topics.some(isMistake) && !(cur.scene === 'soiree_maison' && cur.npc === 'elodie')) out.push(cur); cur = null; // the bench is always yours to play
+    } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
   }
   return out;
 }
-function echo(m) {
-  const k = game.k; if (learning() || !k.echo.length || game.talking) return; const v = game.village;
+const TAKEN = { capo: 'Prendre la pince sur le banc', colis: 'Prendre le petit colis' };
+const echoName = (g) => (g.item ? TAKEN[g.item] || g.item : `${npc(g.npc).name}${g.say ? ` : « ${txt(g.say)} »` : ''}`);
+function echo() {
+  const k = game.k; if (!k.echo.length || game.talking) return; const v = game.village; const waiting = [];
   while (k.echo.length && k.echo[0].t <= v.t + 1e-6) {
-    const g = k.echo.shift(); if (g.t < v.t - 3 || g.t >= 1170) continue;
-    if (g.item) { const hs = game.world.scenes[g.scene]?.hotspots.find((x) => x.id === g.item); if (hs?.show?.(v)) { v.act({ a: 'take', item: g.item, scene: g.scene }); toast(hs.label, t('asBefore')); } continue; }
-    const n = v.npcs[g.npc]; const w = v.where(n); if (!n || n.held || (w.scene || n.door?.[0]) !== g.scene) continue;
-    const offered = () => cfg().talk(v, knows, g.npc, game.k).topics; const buys = g.topics[0].startsWith('buy_'); if (buys ? !g.topics.some((x) => inStock(v, x.slice(4))) : !offered().some((x) => x.id === g.topics[0])) continue;
-    v.act({ a: 'open', npc: g.npc, scene: g.scene }); let first = '';
-    for (const id of g.topics) { if (buys) { if (!inStock(v, id.slice(4))) continue; first ||= PRODUCTS[id.slice(4)].name; } const x = offered().find((y) => y.id === id); if (x && !first) first = x.say; if (x || day().effects[id]) v.act({ a: 'topic', npc: g.npc, id }); }
-    v.act({ a: 'close', npc: g.npc, cost: g.cost }); toast(`${npc(g.npc).name} : « ${txt(first)} »`, t('asBefore'));
+    const g = k.echo.shift(); if (g.off) continue; const r = again(g);
+    if (r === 'done') { toast(echoName(g), t('asBefore')); continue; }
+    if (r === 'wait' && v.t - g.t < 20) waiting.push(g); else if (r === 'wait') toast(echoName(g), t('notAgain'));
   }
+  if (waiting.length) k.echo.unshift(...waiting);
+}
+// 'done', 'wait' (not possible at this minute) or 'skip' (you have already done it yourself)
+function again(g) {
+  const v = game.village;
+  if (g.item) { if (v.log.some((a) => a.a === 'take' && a.item === g.item)) return 'skip'; const hs = game.world.scenes[g.scene]?.hotspots.find((x) => x.id === g.item); if (!hs?.show?.(v)) return 'wait'; v.act({ a: 'take', item: g.item, scene: g.scene }); return 'done'; }
+  const n = v.npcs[g.npc]; if (!n) return 'skip'; const said = (id) => v.log.some((a) => a.a === 'topic' && a.id === id);
+  const buys = g.topics[0].startsWith('buy_'); if (g.topics.every(said)) return 'skip';
+  const w = v.where(n); if (n.held || (w.scene || n.door?.[0]) !== g.scene) return 'wait';
+  const offered = () => cfg().talk(v, knows, g.npc, game.k).topics; if (buys ? !g.topics.some((x) => inStock(v, x.slice(4))) : !offered().some((x) => x.id === g.topics[0])) return 'wait';
+  v.act({ a: 'open', npc: g.npc, scene: g.scene });
+  for (const id of g.topics) { if (buys && !inStock(v, id.slice(4))) continue; const x = offered().find((y) => y.id === id); if (x || day().effects[id]) v.act({ a: 'topic', npc: g.npc, id, say: x?.say || (buys ? PRODUCTS[id.slice(4)].name : undefined) }); }
+  v.act({ a: 'close', npc: g.npc, cost: g.cost }); return 'done';
+}
+// The two buttons at the top left after going back
+function againBar() {
+  const k = game.k; if (k.resume && game.time >= k.resume.t - 0.5) k.resume = null; const left = k.echo.filter((g) => !g.off).length; const on = Boolean(k.resume || k.echo.length) && !game.ff;
+  show('f-again', on); if (!on) return; show('f-resume', Boolean(k.resume)); if (k.resume) $('f-resume').textContent = t('resume', fmt(k.resume.t)); show('f-plan', k.echo.length > 0); $('f-plan').textContent = t('plan', left);
+}
+function resumeDay() { const r = game.k.resume; if (!r || blocked() || game.ff?.busy) return; stopListening(); wait(r.t, { done: () => { game.k.resume = null; const ok = r.here[0] !== 'soiree_maison' || invited(game.village); game.view.enterScene(...(ok ? r.here : ['place_cornieres', 610, 600]), true); goal(); save(); } }); show('f-again', false); }
+function openPlan() {
+  const box = document.createElement('div'); box.className = 'f-shop'; const p = document.createElement('p'); p.textContent = t('planBody'); box.append(p);
+  for (const g of game.k.echo) { const b = document.createElement('button'); b.className = 'f-item'; b.innerHTML = '<strong></strong><em></em>'; const draw = () => { b.setAttribute('aria-pressed', !g.off); b.classList.toggle('f-off', Boolean(g.off)); b.children[0].textContent = echoName(g); b.children[1].textContent = fmt(Math.floor(g.t)); }; draw(); b.onclick = () => { g.off = !g.off; draw(); save(); goal(); }; box.append(b); }
+  card(t('planTitle'), box);
 }
 
 // ---------- Listening ----------
@@ -331,7 +360,7 @@ function startTalk(id) {
   };
   const run = (x, name) => {
     const way = x.choice.picked; if (way?.tier === 'best') game.k.best[x.id] = (game.k.best[x.id] || 0) + 1;
-    v.act({ a: 'topic', npc: id, id: x.id }); if (x.fx && x.fx !== x.id) v.act({ a: 'topic', npc: id, id: x.fx });
+    v.act({ a: 'topic', npc: id, id: x.id, say: x.say }); if (x.fx && x.fx !== x.id) v.act({ a: 'topic', npc: id, id: x.fx });
     game.seen = v.events.length; game.cost += x.until ? Math.max(3, x.until - game.time) : x.cost || 1; if (x.cost >= 12) game.k.costs[x.id] = true;
     learn(x.learn); if (x.cutscene) game.after = x.cutscene; if (x.move) game.moveTo = x.move; if (x.home) game.then = goHome; if (x.shop) game.then = () => openShop(x.shop); if (x.cafe) game.then = openCafe; if (x.watch) game.then = () => openNotebook('agenda', 11 * 60);
     const say = voiced(x.reply); (game.meanings ||= {})[say.text] = say.en; const node = { mood: x.mood || 'warm', text: say.text, glossary: gloss(x.g), help: say };
@@ -392,7 +421,7 @@ function openShop(id) {
   };
   const order = CLOSING.map((c) => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   const pay = (c) => {
-    const sum = total(); v.act({ a: 'open', npc: id, scene: v.where(v.npcs[id]).scene }); for (const x of mine) v.act({ a: 'topic', npc: id, id: `buy_${x}` }); v.act({ a: 'close', npc: id, cost: 1 }); game.seen = v.events.length;
+    const sum = total(); v.act({ a: 'open', npc: id, scene: v.where(v.npcs[id]).scene }); for (const x of mine) v.act({ a: 'topic', npc: id, id: `buy_${x}`, say: PRODUCTS[x].name }); v.act({ a: 'close', npc: id, cost: 1 }); game.seen = v.events.length;
     audio.playSfx(c?.tier || 'best'); say(`Ça fait ${sum} euro${sum > 1 ? 's' : ''}, s'il ${shop.vous ? 'vous' : 'te'} plaît. Merci, bonne journée !`); toast([...mine].map((x) => PRODUCTS[x].name).join(', '), `🧺 Ton panier · −${sum} €`); save();
     if (c) { const p = document.createElement('p'); p.textContent = `${t(`${c.tier}Label`)}. ${c.why}`; const body = [p]; if (c.tier !== 'best') { const n = document.createElement('p'); n.textContent = t('naturally', CLOSING[0].text(shop.vous)); body.push(n); } card(`« Merci, bonne journée ! »`, body); }
   };
@@ -555,7 +584,10 @@ function renderFrench() {
   const bar = add('div', '', 'f-bar'); bar.innerHTML = `<i style="width:${Math.round((k.lv - 1) * 50)}%"></i>`;
   const row = add('div', '', 'f-lv'); [0, 1, 2, 3].forEach((n) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = L[n]; b.setAttribute('aria-pressed', (k.pin || 0) === n); b.onclick = () => { k.pin = n || null; save(); renderFrench(); }; row.append(b); });
   add('strong', fr ? 'Quand tu reviens en arrière' : 'When you go back in time');
-  const r2 = add('div', '', 'f-lv'); [['learn', fr ? '💬 Je refais tout moi-même' : '💬 I redo everything myself'], ['story', fr ? '📖 Ce que j’ai déjà fait recommence tout seul' : '📖 What I already did happens by itself']].forEach(([m, x]) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = x; b.setAttribute('aria-pressed', k.mode === m); b.onclick = () => { k.mode = m; if (m === 'learn') k.echo = []; save(); renderFrench(); }; r2.append(b); });
+  const pair = (rows, on, set) => { const r = add('div', '', 'f-lv'); rows.forEach(([m, x]) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = x; b.setAttribute('aria-pressed', on === m); b.onclick = () => { set(m); save(); goal(); renderFrench(); }; r.append(b); }); };
+  pair([[false, fr ? '↻ Ce que j’ai déjà fait recommence tout seul' : '↻ What I already did happens by itself'], [true, fr ? '💪 Je refais tout moi-même' : '💪 I redo everything myself']], Boolean(k.redo), (m) => { k.redo = m; if (m) k.echo = []; });
+  add('strong', fr ? 'Quand je parle' : 'When I talk');
+  pair([['learn', fr ? '💬 Je choisis comment le dire' : '💬 I choose how to say it'], ['story', fr ? '📖 Moins d’exercices' : '📖 Fewer exercises']], k.mode, (m) => { k.mode = m; });
   const ok = Object.values(k.noted).filter((x) => x === 1).length, n = Object.keys(k.noted).length, w = k.ways || { best: 0, good: 0, bad: 0 }; const total = w.best + w.good + w.bad;
   add('p', fr ? `📓 ${ok} notes justes sur ${n} · ✨ ${w.best} réponses naturelles sur ${total} · 🗣️ ${k.said.length} répliques dites avant les autres` : `📓 ${ok} of ${n} notes right · ✨ ${w.best} of ${total} answers the natural way · 🗣️ ${k.said.length} lines said before they were`);
   const words = Object.values(game.st.flaggedVocab || {}); add('strong', fr ? `Mes mots (${words.length})` : `My words (${words.length})`); if (!words.length) add('p', fr ? 'Clique sur un mot dans une phrase pour le garder ici.' : 'Click a word in any French sentence to keep it here.', 'v-cell');
@@ -565,7 +597,8 @@ function openWait() { const now = game.time; card(t('waitTitle'), t('waitBody'),
 
 function rewind(m) {
   stopListening(); game.ff = null; show('v-ff', false); const from = Math.round(game.time); game.k.rewinds++; const old = game.village.log;
-  if (!learning()) game.k.echo = [...groups(old.filter((a) => a.t >= m - 1e-6)), ...game.k.echo].sort((a, b) => a.t - b.t);
+  const k = game.k; if (game.act === 'thursday') { const late = Math.min(from, from >= 1170 ? 1268 : 1165); if (from - m >= 10 && late > (k.resume?.t || 0)) k.resume = { t: late, here: late === from || from < 1170 ? [game.view.sceneId, Math.round(game.view.hero.x), Math.round(game.view.hero.y)] : ['place_cornieres', 610, 600] }; if (k.resume?.t <= m) k.resume = null; }
+  if (carriesOn()) game.k.echo = [...groups(old.filter((a) => a.t >= m - 1e-6)), ...game.k.echo].sort((a, b) => a.t - b.t);
   audio.playTimeRewindTransitionSfx();
   playRewindAnimation(from, m, fmt(m), () => {
     load(old.filter((a) => a.t < m - 1e-6), m); const keys = Object.keys(game.trace).map(Number).filter((x) => x <= m).sort((a, b) => a - b); const [sc, x, y] = game.trace[keys.at(-1)] || cfg().start;
@@ -599,7 +632,7 @@ function chooseLevel() {
   });
 }
 function startThursday() {
-  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], missed: {}, lead: null, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
+  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], resume: null, missed: {}, lead: null, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
   show('v-shell'); load([], day().start); enterView(cfg().start); save();
   card('Jeudi, 9h40 — Monpazier', [`${game.st.displayName}, tu es {arrivé|arrivée}. Le marché, les arcades, le soleil.`].map(txt).concat('Le village vit sa journée, avec ou sans toi. Écoute, parle, regarde. Et souviens-toi : tant que tu ne dors pas, tu peux revenir à n’importe quelle minute.'), [['How to play (English)', howTo], ['Entrer dans la journée', null]]);
 }
@@ -670,12 +703,12 @@ function enterView(here) {
 }
 function howTo() {
   const d = document.createElement('div'); d.className = 'v-how';
-  d.innerHTML = `<p><b>People live their day without you.</b> They meet, talk, wait, carry things. Nothing waits for you.</p><p><b>👂 Listen.</b> Stand near people who are talking. <b>EN</b> shows the meaning, <b>${t('simpler')}</b> rephrases it. Using them is fine: the game simply adjusts.</p><p><b>📓 Take notes.</b> After a new scene, pick what you understood.</p><p><b>🗣️ Say it first.</b> When you have heard a line before, you can say it before they do.</p><p><b>💬 Talk.</b> Press E or click someone. Choose what you want to say, then how. Talking takes time, for them too: hold someone up and their day changes.</p><p><b>⌚ Watch and notebook.</b> Go back to any minute of today. You keep what you know; everything else starts again.</p><p><b>🎚️ Level.</b> In the notebook, under “${t('tabFrench').replace('💬 ', '')}”, you can see and change how people speak to you.</p><p>Move with a click, WASD or the arrow keys.</p>`;
+  d.innerHTML = `<p><b>People live their day without you.</b> They meet, talk, wait, carry things. Nothing waits for you.</p><p><b>👂 Listen.</b> Stand near people who are talking. <b>EN</b> shows the meaning, <b>${t('simpler')}</b> rephrases it. Using them is fine: the game simply adjusts.</p><p><b>📓 Take notes.</b> After a new scene, pick what you understood.</p><p><b>🗣️ Say it first.</b> When you have heard a line before, you can say it before they do.</p><p><b>💬 Talk.</b> Press E or click someone. Choose what you want to say, then how. Talking takes time, for them too: hold someone up and their day changes.</p><p><b>⌚ Watch and notebook.</b> Go back to any minute of today. You keep what you know; everything else starts again.</p><p><b>🎚️ Level.</b> In the notebook, under “${t('tabFrench').replace('💬 ', '')}”, you can see and change how people speak to you.</p><p><b>↻ After going back,</b> what you already did happens again by itself. “↻” at the top lists it, so you can cross out what you want to do differently, and ⏭ takes you back to where you were.</p><p><b>⌨️ Keys:</b> arrows or WASD to move, E to talk, 1–9 to pick an answer, Enter to continue, C notebook, B bag, M map, J to jump back to where you were.</p>`;
   card('How to play', d, [[ui.lang === 'fr' ? 'Entrer dans la journée' : 'Got it', null]]);
 }
 function syncSettings() { $('v-set-gemini').value = getGeminiKey(); $('v-set-tts').value = getCloudTtsKey(); $('v-set-engine').value = getVoiceEngine(); $('v-set-rate').value = getSpeakingRate(); $('v-set-bgm').value = Math.round(audio.bgmVolume * 100); $('v-set-mute').checked = muted(); }
 function bind() {
-  $('v-btn-book').onclick = () => { if (!blocked() && !game.ff?.busy) openNotebook(); }; $('v-watch').onclick = $('v-btn-book').onclick; $('v-btn-bag').onclick = () => { if (!blocked() && !game.ff?.busy) { stopListening(); openBag(); } }; $('v-btn-map').onclick = () => { if (!blocked() && !game.ff?.busy) openMap(); };
+  $('v-btn-book').onclick = () => { if (!blocked() && !game.ff?.busy) openNotebook(); }; $('v-watch').onclick = $('v-btn-book').onclick; $('f-resume').onclick = resumeDay; $('f-plan').onclick = () => { if (!blocked()) openPlan(); }; $('v-btn-bag').onclick = () => { if (!blocked() && !game.ff?.busy) { stopListening(); openBag(); } }; $('v-btn-map').onclick = () => { if (!blocked() && !game.ff?.busy) openMap(); };
   $('v-btn-set').onclick = () => { syncSettings(); show('v-modal-set'); }; $('v-title-set').onclick = $('v-btn-set').onclick; $('v-btn-help').onclick = () => { if (!blocked()) howTo(); };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => show(b.dataset.close, false); }); document.querySelectorAll('[data-vtab]').forEach((b) => { b.onclick = () => openNotebook(b.dataset.vtab, Number($('v-dial').value)); });
   $('v-dial').oninput = (e) => setDial(Number(e.target.value)); document.querySelectorAll('[data-nudge]').forEach((b) => { b.onclick = () => setDial(Number($('v-dial').value) + Number(b.dataset.nudge)); });
@@ -691,5 +724,5 @@ function bind() {
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const m = [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1); if (m && m.id !== 'v-card') m.classList.add('hidden'); }); addEventListener('pagehide', () => { if (game.view && game.village && !game.k.done) save(); });
 }
 Object.assign(game, { startTalk, rewind, wait, hotspot, card, openNotebook, learn, txt, save, band, bedtime, cinema, hint: () => cfg().hint(game.village, knows), heard: LINES });
-bind();
+bind(); shortcuts();
 boot().catch((e) => { $('v-boot').textContent = `Error: ${e.message}`; console.error(e); });

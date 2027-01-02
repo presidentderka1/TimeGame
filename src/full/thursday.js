@@ -608,7 +608,7 @@ const effects = {
 };
 
 // Answers that come from hearing something wrong: in story mode, your earlier self does not repeat them
-export const MISTAKES = /^(tip_(stand|eglise|13|16|17)|verres_(deux|tard)|courses_(inv|deux))$/;
+export const MISTAKES = /^(tip_(stand|eglise|13|16|17)|verres_(deux|tard)|courses_(inv|deux)|rude_elodie|el_trop|cl_regle|disc_tout)$/;
 
 export const THURSDAY = {
   id: 'thursday', start: h(9, 40), end: h(23, 30),
