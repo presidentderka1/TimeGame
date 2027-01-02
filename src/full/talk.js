@@ -3,6 +3,8 @@
 import { SHOPS, basket, perfect } from './shops.js';
 import { encoreOk, invited, couldKnow } from './thursday.js';
 
+import { whisper } from './concert.js';
+
 const h = (hh, mm = 0) => hh * 60 + mm;
 const time = (t) => { const m = Math.floor(t % 60); return `${Math.floor(t / 60)}h${m ? String(m).padStart(2, '0') : ''}`; };
 const holds = (v, k) => k.has('capo_bench') || k.has('capo_sabine') || k.has('capo_lost') || k.has('song');
@@ -325,12 +327,12 @@ const AGAIN = {
   sabine: "Vous revoilà. Les bons lecteurs reviennent toujours."
 };
 export function talk(v, k, npcId, x = {}) {
-  const t = people[npcId](v, k, x);
+  const t = x.atConcert === npcId ? whisper(v, npcId) : people[npcId](v, k, x);
   const said = new Set(v.log.filter((a) => a.a === 'topic').map((a) => a.id));
   t.topics = (t.topics || []).filter((x) => x && (x.if === undefined || x.if) && (!said.has(x.id) || x.retry || x.again || x.later));
   const open = v.log.findLastIndex((a) => a.a === 'open'); // `later`: can be said again, in another conversation
   t.topics = t.topics.filter((y) => !(y.later && v.log.some((a, i) => i > open && a.a === 'topic' && a.id === y.id)));
-  if (!t.topics.length && !v.f.concert && AGAIN[npcId] && /\?$/.test(t.open) && v.log.some((a) => a.a === 'close' && a.npc === npcId)) { t.open = AGAIN[npcId]; t.g = []; }
+  if (!t.topics.length && !x.atConcert && !v.f.concert && AGAIN[npcId] && /\?$/.test(t.open) && v.log.some((a) => a.a === 'close' && a.npc === npcId)) { t.open = AGAIN[npcId]; t.g = []; }
   return t;
 }
 

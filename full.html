@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=18" />
   <link rel="stylesheet" href="./src/village/village.css?v=1" />
-  <link rel="stylesheet" href="./src/full/full.css?v=7" />
+  <link rel="stylesheet" href="./src/full/full.css?v=8" />
   <script type="importmap">
   {
     "imports": {
@@ -31,19 +31,21 @@
       "./src/full/cafe.js": "./src/full/cafe.js?v=1",
       "./src/full/chat.js": "./src/full/chat.js?v=1",
       "./src/full/keys.js": "./src/full/keys.js?v=1",
+      "./src/full/missions.js": "./src/full/missions.js?v=1",
+      "./src/full/concert.js": "./src/full/concert.js?v=1",
       "./src/full/shops.js": "./src/full/shops.js?v=4",
       "./src/full/sim.js": "./src/full/sim.js?v=3",
       "./src/full/tuesday.js": "./src/full/tuesday.js?v=3",
-      "./src/full/thursday.js": "./src/full/thursday.js?v=6",
-      "./src/full/talk.js": "./src/full/talk.js?v=4",
-      "./src/full/simple.js": "./src/full/simple.js?v=4",
+      "./src/full/thursday.js": "./src/full/thursday.js?v=7",
+      "./src/full/talk.js": "./src/full/talk.js?v=5",
+      "./src/full/simple.js": "./src/full/simple.js?v=5",
       "./src/full/ways.js": "./src/full/ways.js?v=3",
       "./src/full/notes.js": "./src/full/notes.js?v=3",
       "./src/full/level.js": "./src/full/level.js?v=3",
-      "./src/full/ui.js": "./src/full/ui.js?v=5",
+      "./src/full/ui.js": "./src/full/ui.js?v=6",
       "./src/full/cinema.js": "./src/full/cinema.js?v=6",
       "./src/full/dialogue.js": "./src/full/dialogue.js?v=4",
-      "./src/full/game.js": "./src/full/game.js?v=5"
+      "./src/full/game.js": "./src/full/game.js?v=6"
     }
   }
   </script>
@@ -268,7 +270,7 @@
 
   <div id="v-modal-book" class="modal-backdrop hidden" role="dialog" aria-modal="true"><div class="modal-panel v-book">
     <div class="modal-head"><h2>📓 <span data-t="book">Notebook</span></h2><button class="btn-icon" data-close="v-modal-book">✕</button></div>
-    <div class="modal-tabs"><button class="tab-btn active" data-vtab="agenda" data-t="tabDay">🕰️</button><button class="tab-btn" data-vtab="facts" data-t="tabFacts">🧠</button><button class="tab-btn" data-vtab="scenes" data-t="tabScenes">👂</button><button class="tab-btn" data-vtab="french" data-t="tabFrench">💬</button></div>
+    <div class="modal-tabs"><button class="tab-btn active" data-vtab="agenda" data-t="tabDay">🕰️</button><button class="tab-btn" data-vtab="missions" data-t="tabMissions">🎯</button><button class="tab-btn" data-vtab="facts" data-t="tabFacts">🧠</button><button class="tab-btn" data-vtab="scenes" data-t="tabScenes">👂</button><button class="tab-btn" data-vtab="french" data-t="tabFrench">💬</button></div>
     <div class="modal-body">
       <div id="v-tab-agenda">
         <div class="v-dial"><button class="btn-mini" data-nudge="-5">−5</button><button class="btn-mini" data-nudge="-1">−1</button><strong id="v-dial-label"></strong><button class="btn-mini" data-nudge="1">+1</button><button class="btn-mini" data-nudge="5">+5</button><input id="v-dial" type="range" step="1" aria-label="Heure" /><button id="v-dial-go" class="btn-primary"></button></div>
@@ -276,6 +278,7 @@
         <div class="v-agenda-wrap"><div id="v-agenda"></div></div>
         <div id="v-legend" class="v-legend"></div>
       </div>
+      <div id="v-tab-missions" class="hidden"><div id="v-missions"></div></div>
       <div id="v-tab-facts" class="hidden"><div class="v-hint"><button id="v-hint" class="btn-secondary" data-t="nudge">💡</button><p id="v-hint-text" class="hidden"></p></div><div id="v-facts"></div></div>
       <div id="v-tab-scenes" class="hidden"><div id="v-scenes"></div></div>
       <div id="v-tab-french" class="hidden"><div id="f-french"></div></div>

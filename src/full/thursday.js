@@ -59,7 +59,7 @@ export const encoreOk = (v) => Boolean(v.f.van_help) && v.items.capo === 'julien
 export const partyOk = (v) => encoreOk(v) && (!v.f.leak || v.f.marc_friend);
 export const invited = (v) => v.f.party_on && v.f.vouched; // somebody has to answer for you, and it is Talia
 // Something you may mention because somebody could have told you today, in this version of the day
-export const couldKnow = (v) => ['el_gp', 'sa_worry'].some((id) => v.log.some((a) => a.a === 'topic' && a.id === id && a.t <= v.t)) || (v.enc.e_pause && v.enc.e_pause.line >= 3);
+export const couldKnow = (v) => ['el_gp', 'sa_worry', 'cw_el_gp'].some((id) => v.log.some((a) => a.a === 'topic' && a.id === id && a.t <= v.t)) || (v.enc.e_pause && v.enc.e_pause.line >= 3);
 // What went wrong, in the order in which it makes sense to fix it
 export const diagnose = (v) => [!v.f.van_help && 'van', v.items.capo !== 'julien' && 'capo', v.f.leak && !v.f.marc_friend && 'crash', !(v.items.colis === 'elodie' && v.f.parcel_at < h(17)) && 'colis', !v.f.photo && 'photo', !basket(v).length && 'vide'].filter(Boolean);
 const tipOk = (v) => v.f.tip_h === 15 && v.f.tip_place === 'fournil';
@@ -202,7 +202,7 @@ const agendas = {
     { at: h(18, 55), to: [EGL, 765, 502, -1], act: 'Attend le concert' },
     { at: h(20, 46), to: [PC, 690, 470, -1], act: 'Profite de la nuit' },
     { at: h(21, 5), to: [SOI, 452, 470], act: 'Parle poésie près de la cheminée', if: (v) => v.f.party_on },
-    { at: h(21, 10), off: ATELIER, act: 'Rentrée' }
+    { at: h(21, 10), off: ATELIER, act: 'Rentrée', if: (v) => !v.f.party_on }
   ],
   marc: [
     { at: h(9), to: [PND, 540, 662], act: 'Lit le journal à voix haute' },
@@ -224,7 +224,7 @@ const agendas = {
     { at: h(18, 56), to: [EGL, 535, 502], act: 'Attend le concert' },
     { at: h(20, 46), to: [PC, 745, 462, -1], act: 'Regarde les lanternes' },
     { at: h(21, 6), to: [SOI, 605, 505], act: 'Découpe le Cabécou', if: (v) => v.f.couple && v.f.party_on },
-    { at: h(21, 20), off: HOME_RSJ, act: 'Rentrée' }
+    { at: h(21, 20), off: HOME_RSJ, act: 'Rentrée', if: (v) => !(v.f.couple && v.f.party_on) }
   ]
 };
 
@@ -546,12 +546,12 @@ const encounters = [
     L('mathilde', "Quelqu'un a bien écouté, c'est tout.", {})
   ]) },
   // ---- In the courtyard ----
-  { id: 'e_sante', title: 'Dans la cour', scene: SOI, who: ['claire', 'lucas'], from: h(21, 6), to: h(22), lines: (v) => [
+  { id: 'e_sante', title: 'Dans la cour', scene: SOI, who: ['claire', 'lucas'], from: h(21, 6), to: h(22), if: (v) => v.f.arrivee, lines: (v) => [
     L('lucas', "Allez, santé ! À Julien, et à son rappel !", { g: [['santé', 'cheers!']] }),
     ...(v.f.verres === 'deux' ? [L('claire', "Deux verres pour tout le monde ! On m'a apporté deux verres !", {}), L('lucas', "C'est ce qu'on m'a dit ! Bon… on partage.", { g: [['on partage', "we'll share"]] })] : v.f.verres === 'tard' ? [L('claire', "Doucement, avec ces verres : ils viennent d'arriver, et ils sont encore mouillés !", { g: [['mouillés', 'wet']] })] : v.f.verres === 'ok' ? [L('claire', "Douze verres, et à l'heure ! Merci au messager.", { g: [["à l'heure", 'on time'], ['messager', 'messenger']] })] : []),
     L('claire', v.f.marc_friend ? "Et à Marc, qui n'a pas crié une seule fois !" : v.f.couple ? "Et à Nadia et Benoît, qui ont mis trois ans !" : "Et à ma grand-mère, qui nous a laissé un tourin sur le feu !", { g: [['une seule fois', 'a single time'], ['un tourin', 'garlic and onion soup', 'The soup of the Périgord, served very late, when the party refuses to end.']] })
   ] },
-  { id: 'e_banc', title: '{E} & Talia sous les guirlandes', scene: SOI, who: ['elodie', 'talia'], from: h(21, 10), to: h(21, 31), lines: [
+  { id: 'e_banc', title: '{E} & Talia sous les guirlandes', scene: SOI, who: ['elodie', 'talia'], from: h(21, 10), to: h(21, 31), if: (v) => v.f.arrivee, lines: [
     L('talia', "{Il|Elle} est sympa, {ton Américain|ton Américaine}.", {}),
     L('elodie', "Ce n'est pas « mon » {Américain|Américaine}. … Mais oui.", {}),
     L('talia', "Va prendre l'air. Je te garde ton verre.", { g: [["prendre l'air", 'to get some fresh air']] })
@@ -583,6 +583,7 @@ const effects = {
   rugby: (v) => { v.f.rugby = true; }, // whenever it is, he starts the match again for the delivery men, and his coffee waits
   ...drinking,
   sa_adapt: (v) => { v.f.adapter = true; },
+  arrivee: (v) => { v.f.arrivee = true; }, // the evening starts when you come in, not before
   ...buying,
   el_tantpis: (v) => { v.f.rate_repas = true; v.redirect('elodie', [{ to: [SOI, 560, 600, -1], act: 'Écoute Julien près du feu', walk: 'Va écouter Julien' }]); },
   tip_fournil: (v) => { v.f.tip_place = 'fournil'; }, tip_stand: (v) => { v.f.tip_place = 'stand'; }, tip_eglise: (v) => { v.f.tip_place = 'eglise'; },
@@ -606,6 +607,11 @@ const effects = {
   b3_no: goesHome, el_reste: goesHome,
   date: (v) => { v.f.date = true; goesHome(v); }
 };
+
+// Is everybody who is coming already there, and sitting down?
+export const allThere = (v) => ['claire', 'lucas', 'julien', 'talia', 'sabine', 'elodie', 'nadia', 'benoit', 'marc'].every((id) => {
+  const n = v.npcs[id]; const comes = n.plan.find((s) => s.to?.[0] === SOI && (!s.if || s.if(v))); return !comes || v.at(id, SOI) || (id === 'elodie' && v.f.rentree);
+});
 
 // Answers that come from hearing something wrong: in story mode, your earlier self does not repeat them
 export const MISTAKES = /^(tip_(stand|eglise|13|16|17)|verres_(deux|tard)|courses_(inv|deux)|rude_elodie|el_trop|cl_regle|disc_tout)$/;

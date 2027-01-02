@@ -12,11 +12,13 @@ import { getGeminiKey, setGeminiKey, getCloudTtsKey, setCloudTtsKey, getVoiceEng
 import { VillageView } from '../village/view.js';
 import { Village, TICK, r1 } from './sim.js';
 import * as tue from './tuesday.js';
-import { THURSDAY, FACTS, ATELIER, MISTAKES, invited, diagnose } from './thursday.js';
+import { THURSDAY, FACTS, ATELIER, MISTAKES, invited, diagnose, allThere } from './thursday.js';
 import { talk as thuTalk, hint as thuHint, epilogue, MISSED } from './talk.js';
 import { LINES, SAYS } from './simple.js';
 import { PRODUCTS, SHOPS, CLOSING, PAIRING, purse, inStock, basket } from './shops.js';
 import { DRINKS, ORDER, ASK, serve, tip } from './cafe.js';
+import { missions, missionOf } from './missions.js';
+import { SEATS, neighbours, HUSH } from './concert.js';
 import { shortcuts } from './keys.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
@@ -65,7 +67,9 @@ const freshKnowledge = () => ({ facts: [], heard: {}, seen: {}, said: [], rewind
 const knows = { has: (id) => game.k.facts.includes(id) };
 function learn(id) {
   if (!id || knows.has(id) || !cfg().facts[id]) return;
-  game.k.facts.push(id); const f = cfg().facts[id]; toast(`${f[0]} ${txt(f[1])}`, t('noted')); audio.playSfx('memory');
+  const known = new Set(game.k.facts); game.k.facts.push(id); const f = cfg().facts[id];
+  const from = game.listening && game.k.heard[game.listening]; (game.k.when ||= {})[id] = { t: from ? from.t : Math.floor(game.time), scene: game.view?.sceneId };
+  const m = game.act === 'thursday' && missionOf(id); if (m && !(m.needs || m.clues).some((c) => known.has(c))) setTimeout(() => toast(`${m.icon} ${txt(m.fr)}`, t('newMission')), 900); toast(`${f[0]} ${txt(f[1])}`, t('noted')); audio.playSfx('memory');
 }
 
 // <Élodie|Bastien>, {masculine|feminine}, {PLAYER}, {E}
@@ -158,6 +162,10 @@ function tuesdayMinute(v, m) {
 }
 function thursdayMinute(v, m) {
   if (m === 1170) concert();
+  const k = game.k; if (k.seat && m < 1170) { // seated: you stay until it starts, unless you get up
+    if (game.view.sceneId !== 'eglise_interieur' || Math.hypot(game.view.hero.x - SEATS[k.seat][0], game.view.hero.y - SEATS[k.seat][1]) > 40) k.seat = null;
+    else if (!game.ff && !game.gate && !game.listening && !game.talking) setTimeout(() => { if (k.seat && !game.ff && !game.gate && !blocked()) wait(1170, { rate: 2.4 }); }, 0);
+  }
   if (m === 1282 && !(v.f.party_on && invited(v)) && !v.f.missed) { v.f.missed = true; const codes = missed(diagnose(v)); card(t('missedTitle'), [...codes.map(question), 'Tant que tu n’as pas dormi, rien n’est perdu : tu peux revenir à n’importe quelle minute de la journée.'], [["J'y pense", null], ['⌚ Ouvrir le carnet', () => openNotebook()]]); }
   const slip = v.f.refus ? 'perso' : v.f.rate_repas ? 'repas' : null;
   if (slip && !v.f.missed) { v.f.missed = true; missed([slip]); toast(txt(question(slip)), t('missedTitle')); }
@@ -199,7 +207,7 @@ function groups(log) {
   const out = []; let cur = null;
   for (const a of log) {
     if (a.a === 'open') cur = { t: a.t, npc: a.npc, scene: a.scene, topics: [], cost: 1 };
-    else if (a.a === 'topic' && /^(shop_|lu_cafe$)/.test(a.id)) continue; // only looking
+    else if (a.a === 'topic' && /^(shop_|lu_cafe$|cw_)/.test(a.id)) continue; // only looking
     else if (a.a === 'topic' && cur) { cur.topics.push(a.id); if (a.say) cur.say = cur.say ? (a.id.startsWith('buy_') ? `${cur.say}, ${a.say}` : cur.say) : a.say; }
     else if (a.a === 'close' && cur) {
       cur.cost = a.cost; if (!learning()) cur.topics = cur.topics.filter((x) => !x.startsWith('buy_') || PAIRING.includes(x.slice(4)));
@@ -236,7 +244,7 @@ function againBar() {
   const k = game.k; if (k.resume && game.time >= k.resume.t - 0.5) k.resume = null; const left = k.echo.filter((g) => !g.off).length; const on = Boolean(k.resume || k.echo.length) && !game.ff;
   show('f-again', on); if (!on) return; show('f-resume', Boolean(k.resume)); if (k.resume) $('f-resume').textContent = t('resume', fmt(k.resume.t)); show('f-plan', k.echo.length > 0); $('f-plan').textContent = t('plan', left);
 }
-function resumeDay() { const r = game.k.resume; if (!r || blocked() || game.ff?.busy) return; stopListening(); wait(r.t, { done: () => { game.k.resume = null; const ok = r.here[0] !== 'soiree_maison' || invited(game.village); game.view.enterScene(...(ok ? r.here : ['place_cornieres', 610, 600]), true); goal(); save(); } }); show('f-again', false); }
+function resumeDay() { const r = game.k.resume; if (!r || blocked() || game.ff?.busy) return; stopListening(); wait(r.t, { done: () => { game.k.resume = null; const ok = r.here[0] !== 'soiree_maison' || invited(game.village); game.view.enterScene(...(ok ? r.here : ['place_cornieres', 610, 600]), true); if (game.view.sceneId === 'soiree_maison') welcome(!game.k.court); goal(); save(); } }); show('f-again', false); }
 function openPlan() {
   const box = document.createElement('div'); box.className = 'f-shop'; const p = document.createElement('p'); p.textContent = t('planBody'); box.append(p);
   for (const g of game.k.echo) { const b = document.createElement('button'); b.className = 'f-item'; b.innerHTML = '<strong></strong><em></em>'; const draw = () => { b.setAttribute('aria-pressed', !g.off); b.classList.toggle('f-off', Boolean(g.off)); b.children[0].textContent = echoName(g); b.children[1].textContent = fmt(Math.floor(g.t)); }; draw(); b.onclick = () => { g.off = !g.off; draw(); save(); goal(); }; box.append(b); }
@@ -349,7 +357,7 @@ function startTalk(id) {
     if (w && (game.k.best[x.id] || 0) < 2) { c.text = best.text; c.label = txt(w[0]); c.ways = [best, w[1] && { tier: 'good', text: txt(w[1][0]), why: w[1][1] }, w[2] && { tier: 'bad', text: txt(w[2][0]), why: w[2][1] }].filter(Boolean); }
     x.choice = c; return c;
   };
-  const list = (topics, leave = true) => { const l = topics.map(choice); if (leave && !topics.some((x) => x.then || x.retry || x.free || x.home)) l.push({ leave: true, tier: 'good', text: fr ? (vous ? 'Je vous laisse. Bonne journée !' : 'Je te laisse. À plus tard !') : t('bye'), next: '__END_OPTIONAL__' }); return l; };
+  const list = (topics, leave = true) => { const l = topics.map(choice); if (leave && !topics.some((x) => x.then || x.retry || x.free || x.home)) l.push({ leave: true, tier: 'good', text: game.k.atConcert ? HUSH : fr ? (vous ? 'Je vous laisse. Bonne journée !' : 'Je te laisse. À plus tard !') : t('bye'), next: '__END_OPTIONAL__' }); return l; };
   const open = (name) => {
     const d = cfg().talk(v, knows, id, game.k); learn(d.learn); const say = voiced(d.open); (game.meanings ||= {})[say.text] = say.en;
     const cut = wasBusy && name === 'start' && !v.f.concert ? (fr ? (vous ? 'Oui ? Nous étions en train de parler… ' : 'Oui ? On était en train de parler… ') : t('busy1')) : '';
@@ -470,15 +478,34 @@ const CUT = {
   courtyard: ['courtyard_arrival', [['RUE DE LA JUSTICE', 'La porte en bois grince un peu. Derrière : des guirlandes, un feu, et quelques amis qui parlent à voix basse.']]],
   finale: ['courtyard_finale', [['JEUDI SOIR', "Les bougies s'éteignent une à une. Ta montre est dans ta poche, et pour une fois, tu n'as aucune envie d'y toucher."]]]
 };
-function playCut(name, before = []) {
+function playCut(name, before = [], after = []) {
   const [old, text] = CUT[name]; const panels = (getChapter1Cutscene(old, game.st) || []).slice(0, text.length).map((p, i) => ({ ...p, kicker: text[i][0], caption: caption(text[i][1]), buttonLabel: 'Continuer →' }));
-  $('cutscene-skip-btn').textContent = t('skip'); cutscenes.play({ panels: [...before, ...panels], onDone: () => { if (name === 'encore') afterConcert(); } });
+  $('cutscene-skip-btn').textContent = t('skip'); cutscenes.play({ panels: [...before, ...panels, ...after], onDone: () => { if (name === 'encore') afterConcert(); } });
 }
+// Sit down next to somebody. Before the concert you overhear them; between two songs, they talk to you.
+function chooseSeat() {
+  const v = game.village; if (game.time >= 1170) return; const here = neighbours(v); const who = Object.keys(SEATS);
+  const box = document.createElement('div'); box.className = 'f-levels'; const p = paragraph(txt(SEAT_Q), SEAT_Q); box.append(p);
+  who.forEach((id) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = npc(id).name + (here.includes(id) ? '' : ' (arrive bientôt)'); b.onclick = () => { show('v-card', false); sit(id); save(); wait(1170, { rate: 2.4 }); }; box.append(b); });
+  card('🪑 Une place', box, [[t('cancel'), null]]);
+}
+const SEAT_Q = 'À côté de qui est-ce que tu t’assieds ? Entre deux chansons, on se parle tout bas.';
+function sit(id) { game.k.seat = id; game.view.cancelAutoWalk(); [game.view.hero.x, game.view.hero.y] = SEATS[id]; }
 function concert() {
   if (game.view.sceneId !== 'eglise_interieur') return; stopListening(); game.ff = null; show('v-ff', false);
-  const speech = { image: painted('eglise_interieur'), motion: 'kb-pan-right', kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE', caption: caption(game.village.f.discours === 'court' ? "Henri monte sur l'estrade. « Merci d'être là. » Et il s'assied. Toute l'église applaudit." : "Henri monte sur l'estrade et déplie six pages. Au premier rang, quelqu'un s'endort à la troisième."), buttonLabel: 'Continuer →' };
-  if (game.village.f.encore) { playCut('encore', [speech]); return; }
-  cutscenes.play({ panels: [speech, { image: painted('eglise_interieur'), motion: 'kb-zoom-in', fx: 'concert_glow', sfx: 'concert_chord', kicker: '19H30 · ÉGLISE SAINT-DOMINIQUE', caption: caption("La guitare, le violoncelle, une voix. C'est beau, et c'est court. Quand le public réclame une autre chanson, Julien secoue la tête et range sa guitare. Deux rangs devant toi, {E} regarde l'heure."), buttonLabel: 'Continuer →' }], onDone: () => { learn('no_encore'); afterConcert(); } });
+  const v = game.village, place = '19H30 · ÉGLISE SAINT-DOMINIQUE', here = neighbours(v); const hero = game.view.hero; const far = (id) => { const n = v.npcs[id]; return Math.hypot(n.x - hero.x, n.y - hero.y); };
+  const seat = here.includes(game.k.seat) ? game.k.seat : here.sort((a, b) => far(a) - far(b))[0]; game.k.seat = null;
+  const panel = (raw, x = {}) => ({ image: painted('eglise_interieur'), motion: 'kb-zoom-in', kicker: place, caption: caption(raw), buttonLabel: 'Continuer →', ...x });
+  const start = [panel(v.f.discours === 'court' ? "Henri monte sur l'estrade. « Merci d'être là. » Et il s'assied. Toute l'église applaudit." : "Henri monte sur l'estrade et déplie six pages. Au premier rang, quelqu'un s'endort à la troisième.", { motion: 'kb-pan-right' }),
+    panel('La guitare commence, toute seule. Puis le violoncelle, puis une voix. Plus personne ne bouge.', { fx: 'concert_glow', sfx: 'concert_chord' })];
+  if (seat) start.push(panel('Entre deux chansons, tout le monde tousse un peu. Quelqu’un se penche vers toi.'));
+  const name = seat ? npc(seat).name : 'Quelqu’un';
+  const end = () => {
+    if (v.f.encore) { playCut('encore', [], [panel(`Toute l'église se lève. ${name} a les larmes aux yeux, et toi aussi, un peu.`)]); return; }
+    cutscenes.play({ panels: [panel("La guitare, le violoncelle, une voix. C'est beau, et c'est court. Quand le public réclame une autre chanson, Julien secoue la tête et range sa guitare. Deux rangs devant toi, {E} regarde l'heure."), panel(`« C'est déjà fini ? » murmure ${name}. Les gens attendent encore un peu, puis ils se lèvent.`)], onDone: () => { learn('no_encore'); afterConcert(); } });
+  };
+  $('cutscene-skip-btn').textContent = t('skip');
+  cutscenes.play({ panels: start, onDone: () => { if (!seat) { end(); return; } game.k.atConcert = seat; startTalk(seat); game.then = () => { game.k.atConcert = null; end(); }; } });
 }
 function afterConcert() {
   game.view.enterScene('place_cornieres', 610, 600, true);
@@ -490,9 +517,12 @@ function afterConcert() {
 game.usePortal = (p) => {
   if (p.targetScene === 'soiree_maison' && !(invited(game.village) && game.time >= 1261)) { audio.playSfx('bad'); toast(game.time > 1261 ? 'La porte reste fermée ce soir.' : 'Une lourde porte en bois. Fermée.', '🔒'); return; }
   stopListening(); const first = p.targetScene === 'soiree_maison' && !game.k.court;
-  const go = () => { game.view.enterScene(p.targetScene, p.spawnX, p.spawnY, true); goal(); if (first) { game.k.court = true; playCut('courtyard'); } };
-  wait(game.time + (p.travelMinutes || 1) * 0.5, { busy: true, rate: 8, done: go });
+  const go = () => { game.view.enterScene(p.targetScene, p.spawnX, p.spawnY, true); if (p.targetScene === 'soiree_maison') welcome(first); goal(); };
+  let to = game.time + (p.travelMinutes || 1) * 0.5;
+  if (p.targetScene === 'soiree_maison') { const c = Village.replay(game.world, day(), game.village.log.map((a) => ({ ...a })), game.time); while (c.t < to || (!allThere(c) && c.t < 1282)) c.tick(); to = c.t; } // you push the door when they are all there
+  wait(to, { busy: true, rate: Math.max(8, (to - game.time) / 1.6), done: go });
 };
+function welcome(first) { if (!game.village.f.arrivee) game.village.act({ a: 'topic', npc: 'claire', id: 'arrivee' }); save(); if (first) { game.k.court = true; playCut('courtyard'); } }
 const travelCost = (to) => Math.max(1, Math.round((game.village.route(game.view.sceneId, to) || []).reduce((s, p) => s + (p.travelMinutes || 1) * 0.5 + 1, 0)));
 function openMap() {
   const wrap = $('v-map'), list = $('v-map-list'); wrap.innerHTML = ''; list.innerHTML = ''; show('v-map', game.act === 'thursday'); $('v-map-title').textContent = game.act === 'thursday' ? '🗺️ Monpazier' : '🗺️ Around home';
@@ -511,7 +541,7 @@ function hotspot(hs) {
   else if (hs.id === 'colis' && !['parcel_wait', 'parcel_found'].some(knows.has)) { learn('paquet'); card('📦 Entre les câbles', 'Un petit paquet, coincé entre deux câbles. Il n’est pas à toi, et personne ne t’en a parlé. Tu le laisses là.'); }
   else if (hs.id === 'capo') { v.act({ a: 'take', item: 'capo', scene: 'carreyrou' }); learn('capo_bench'); card('🎸 Sur le banc', txt('Une petite pince en laiton, posée sur une partition. En haut, au crayon : « Rappel — pour {E} ».')); }
   else if (hs.id === 'colis') { v.act({ a: 'take', item: 'colis', scene: game.view.sceneId }); learn('parcel_found'); card('📬 Un petit colis', txt("Il est coincé entre deux câbles. L'étiquette est un peu déchirée, mais on lit encore : « {E} — Atelier, rue Notre-Dame ».")); }
-  else if (hs.id === 'atelier') knock(); else if (hs.id === 'gite') openSleep(); else if (hs.id === 'siege') { if (game.time < 1170) wait(1170, { rate: 14 }); }
+  else if (hs.id === 'atelier') knock(); else if (hs.id === 'gite') openSleep(); else if (hs.id === 'siege') chooseSeat();
   else if (hs.id === 'table') openCafe(); else if (hs.id === 'banc') openWait(); else if (hs.id === 'mirror') wardrobe(); else if (hs.id === 'bed') bedtime();
   else { learn(hs.learn); card(`${hs.icon} ${hs.label}`, txt(hs.text)); }
 }
@@ -532,8 +562,8 @@ function wardrobe() {
 
 // ---------- Notebook ----------
 function openNotebook(tab = 'agenda', preset = null) {
-  stopListening(); document.querySelectorAll('[data-vtab]').forEach((b) => b.classList.toggle('active', b.dataset.vtab === tab)); ['agenda', 'facts', 'scenes', 'french'].forEach((x) => show(`v-tab-${x}`, x === tab));
-  show('v-hint-text', false); renderAgenda(); renderFacts(); renderScenes(); renderFrench(); setDial(preset ?? Math.round(game.time)); show('v-modal-book');
+  stopListening(); document.querySelectorAll('[data-vtab]').forEach((b) => b.classList.toggle('active', b.dataset.vtab === tab)); ['agenda', 'missions', 'facts', 'scenes', 'french'].forEach((x) => show(`v-tab-${x}`, x === tab));
+  show('v-hint-text', false); renderAgenda(); renderMissions(); renderFacts(); renderScenes(); renderFrench(); setDial(preset ?? Math.round(game.time)); show('v-modal-book');
 }
 const COLS = 56;
 function renderAgenda() {
@@ -556,6 +586,20 @@ function setDial(m) {
   const d = $('v-dial'); d.min = day().start; d.max = day().end; d.value = m; m = Number(d.value); $('v-dial-label').textContent = clockLabel(m); const b = $('v-dial-go'); const now = Math.round(game.time);
   b.disabled = m === now || game.k.done; b.textContent = m < now ? t('back', fmt(m)) : m > now ? t('wait', fmt(m)) : t('now'); b.onclick = () => { show('v-modal-book', false); if (m < now) rewind(m); else wait(m); };
 }
+// Missions: what is open, what is settled today, and the minute you learned each thing, one click away
+function renderMissions() {
+  const el = $('v-missions'); el.innerHTML = ''; const fr = ui.lang === 'fr'; const list = game.act === 'thursday' ? missions(game.village, knows) : [];
+  if (!list.length) { el.innerHTML = '<p class="modal-intro"></p>'; el.firstChild.textContent = t('noMissions'); return; }
+  const jump = (m, label) => { const b = document.createElement('button'); b.className = 'btn-mini f-jump'; const now = Math.round(game.time); m = Math.max(day().start, Math.min(day().end, m)); b.disabled = m === now || game.k.done; b.textContent = `${m < now ? '⏪' : '⏩'} ${label || fmt(m)}`; b.onclick = () => { show('v-modal-book', false); if (m < now) rewind(m); else wait(m); }; return b; };
+  for (const m of list) {
+    const c = document.createElement('article'); c.className = `v-fact f-mission f-${m.state}`; const head = document.createElement('strong'); head.textContent = `${m.icon} ${txt(m.fr)}`; const tag = document.createElement('em'); tag.textContent = t(`m_${m.state}`); head.append(tag); c.append(head);
+    if (m.state !== 'ok') { const n = Math.min(game.k.missed?.[m.ask] || 0, 3); const raw = n ? MISSED[m.ask][n - 1] : m.todo[0]; const en = n ? cardEn(raw) : m.todo[1]; const p = document.createElement('p'); french(p, txt(raw)); c.append(p); if (en) { const s = document.createElement('small'); if (band() === 1) s.textContent = txt(en); else { s.textContent = 'EN'; s.style.cursor = 'pointer'; s.onclick = () => { s.textContent = txt(en); }; } c.append(s); } }
+    for (const id of m.found) { const f = cfg().facts[id], w = game.k.when?.[id] || heardWhen(id); const row = document.createElement('div'); row.className = 'f-clue'; const at = document.createElement('time'); at.textContent = w ? fmt(w.t) : '–'; const x = document.createElement('span'); x.textContent = `${f[0]} ${txt(f[1])}${w?.scene && game.world.scenes[w.scene] ? ` · ${game.world.scenes[w.scene].shortName}` : ''}`; x.title = txt(f[2]); row.append(at, x); if (w) row.append(jump(Math.floor(w.t) - 1)); c.append(row); }
+    el.append(c);
+  }
+}
+// Games saved before missions existed: find the scene in which you heard it
+function heardWhen(id) { for (const e of day().encounters) { const h = game.k.heard[e.id]; if (h && Array.isArray(e.lines) && e.lines.some((l, i) => l.learn === id && h.n[i])) return { t: h.t, scene: h.scene }; } return null; }
 function renderFacts() {
   const el = $('v-facts'); el.innerHTML = ''; const facts = game.k.facts.filter((id) => cfg().facts[id]);
   if (!facts.length) { el.innerHTML = '<p class="modal-intro"></p>'; el.firstChild.textContent = t('noFacts'); }
@@ -632,7 +676,7 @@ function chooseLevel() {
   });
 }
 function startThursday() {
-  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], resume: null, missed: {}, lead: null, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
+  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], resume: null, when: { adapter: { t: 580, scene: 'place_cornieres' } }, seat: null, missed: {}, lead: null, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
   show('v-shell'); load([], day().start); enterView(cfg().start); save();
   card('Jeudi, 9h40 — Monpazier', [`${game.st.displayName}, tu es {arrivé|arrivée}. Le marché, les arcades, le soleil.`].map(txt).concat('Le village vit sa journée, avec ou sans toi. Écoute, parle, regarde. Et souviens-toi : tant que tu ne dors pas, tu peux revenir à n’importe quelle minute.'), [['How to play (English)', howTo], ['Entrer dans la journée', null]]);
 }
@@ -713,7 +757,7 @@ function bind() {
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => show(b.dataset.close, false); }); document.querySelectorAll('[data-vtab]').forEach((b) => { b.onclick = () => openNotebook(b.dataset.vtab, Number($('v-dial').value)); });
   $('v-dial').oninput = (e) => setDial(Number(e.target.value)); document.querySelectorAll('[data-nudge]').forEach((b) => { b.onclick = () => setDial(Number($('v-dial').value) + Number(b.dataset.nudge)); });
   $('v-hint').onclick = () => { const p = $('v-hint-text'); const raw = cfg().hint(game.village, knows); if (ui.lang === 'fr') { french(p, txt(raw)); const s = document.createElement('small'); s.textContent = ` ${txt(cardEn(raw))}`; if (band() === 1) p.append(s); } else p.textContent = raw; show('v-hint-text'); };
-  $('btn-proximity-interact').onclick = () => game.view.triggerNearestPrompt(); $('v-ff').onclick = () => { if (game.ff && !game.ff.busy) { game.ff = null; show('v-ff', false); } };
+  $('btn-proximity-interact').onclick = () => game.view.triggerNearestPrompt(); $('v-ff').onclick = () => { if (game.ff && !game.ff.busy) { game.ff = null; game.k.seat = null; show('v-ff', false); } };
   const hold = (on) => (e) => { e.preventDefault(); game.holdFf = on; $('v-speed').classList.toggle('on', on); }; $('v-speed').onpointerdown = hold(true); ['pointerup', 'pointerleave', 'pointercancel'].forEach((x) => $('v-speed').addEventListener(x, hold(false)));
   $('v-replay').onclick = () => game.replay?.(); $('v-pause').onclick = () => { game.paused = !game.paused; $('v-pause').textContent = game.paused ? '▶' : '⏸'; };
   $('v-subs').onclick = () => { game.k.subs = game.k.subs === 'on' ? 'auto' : 'on'; $('v-subs').classList.toggle('on', game.k.subs === 'on'); };

@@ -3,11 +3,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Village } from '../src/full/sim.js';
-import { THURSDAY, FACTS, MISTAKES, invited, diagnose } from '../src/full/thursday.js';
+import { THURSDAY, FACTS, MISTAKES, invited, diagnose, allThere } from '../src/full/thursday.js';
 import { PRODUCTS, PAIRING, inStock, purse, perfect } from '../src/full/shops.js';
 import { talk, hint, epilogue, MISSED } from '../src/full/talk.js';
 import * as tue from '../src/full/tuesday.js';
 import { ALL_TIPS, DRINKS, ORDER, tip } from '../src/full/cafe.js';
+import { SEATS, neighbours } from '../src/full/concert.js';
+import { MISSIONS, missions } from '../src/full/missions.js';
 import { smallReply } from '../src/full/chat.js';
 import { LINES, SAYS } from '../src/full/simple.js';
 import { WAYS } from '../src/full/ways.js';
@@ -139,3 +141,14 @@ test('the café: every tip is useful now, in both languages, and nobody is answe
   for (const who of ['talia', 'sabine', 'elodie']) { const say = talk(new Village(world, THURSDAY, [{ a: 'open', npc: who, t: h(9, 50) }, { a: 'close', npc: who, cost: 1, t: h(9, 50) }]).run(h(10)), none, who); assert.ok(say.topics.length || !/\?$/.test(say.open), who); }
   const src = readFileSync(new URL('../src/full/talk.js', import.meta.url), 'utf8'); for (const l of src.match(/const AGAIN = \{([\s\S]*?)\n\};/)[1].matchAll(/"(.*)"/g)) assert.ok(LINES[l[1]]?.[1], l[1]);
 });
+
+test('the concert: every seat has something to say, win or lose, and it is translated', () => {
+  for (const plan of [[], WIN, WIN.filter((p) => p[2] !== 'capo' && p[2][0] !== 'give_capo')]) { const v = play(T, plan, h(19, 30)); const who = neighbours(v); assert.deepEqual(who.sort(), Object.keys(SEATS).sort());
+    for (const id of who) { const d = talk(v, all, id, { atConcert: id }); assert.ok(LINES[d.open]?.[1], d.open); assert.equal(d.topics.length, 2); for (const x of d.topics) { assert.ok(LINES[x.reply]?.[1], x.reply); assert.ok(SAYS[x.say], x.say); assert.ok(!x.learn || FACTS[x.learn], x.learn); } } }
+});
+test('missions: none before a clue, settled when it is settled', () => {
+  const lost = new Village(world, THURSDAY, []).run(h(22)), won = play(T, [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe']]], h(22)); assert.equal(missions(lost, none).length, 0);
+  assert.equal(missions(won, all).length, MISSIONS.length); assert.deepEqual(missions(won, all).filter((m) => m.state !== 'ok').map((m) => m.id), ['adaptateur']); assert.deepEqual(missions(lost, all).filter((m) => m.state === 'ok').map((m) => m.id), []);
+  for (const m of MISSIONS) { for (const c of m.clues) assert.ok(FACTS[c], c); assert.ok(m.todo[0] && m.todo[1], m.id); for (const s of m.ask ? MISSED[m.ask] : []) assert.ok(cardEn(s), s); }
+});
+test('the courtyard: everybody is there within a few minutes of the door opening', () => { const v = play(T, [...WIN, VOUCH], h(21, 1)); assert.ok(!allThere(v)); while (!allThere(v) && v.t < h(21, 30)) v.tick(); if (!allThere(v)) console.log(Object.values(v.npcs).map((n) => `${n.id} ${n.scene} ${Boolean(n.mv)}`).join("; ")); assert.ok(v.t < h(21, 20), String(v.t)); });
