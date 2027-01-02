@@ -43,7 +43,7 @@ run('the prologue loop, the landing and the first morning', 'debug=1&fast=1', as
   await g.ev(() => __full.bedtime()); await g.card(); await g.page.waitForSelector('.f-levels'); await g.shot('level'); await g.page.locator('.f-levels button').first().click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 });
   assert.equal(await g.ev(() => document.documentElement.lang), 'fr'); assert.equal(await g.page.innerText('#v-btn-book span'), 'Carnet'); await g.card();
   assert.deepEqual(await g.ev(() => __full.k.facts), ['adapter', 'gift']);
-  await g.talk('elodie', ["Il n'y a pas de mal"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle(); assert.ok(await g.f('met')); await g.shot('place');
+  await g.talk('elodie', ["Il n'y a pas de mal"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle(); assert.ok(await g.f('met')); await g.shot('place'); await g.until(await g.time() + 5); assert.notEqual(await g.ev(() => { const v = __full.village; return v.where(v.npcs.elodie).scene; }), 'place_cornieres', 'she said goodbye');
   await g.buy('claire', ['seigle'], "J'aimerais acheter", 'shop'); assert.deepEqual(await g.f('bag'), ['seigle']); await g.shot('bought'); await g.card();
   await g.until(h(10, 9)); await g.page.click('#v-btn-book'); await g.page.click('[data-vtab=french]'); await g.shot('french'); await g.page.click('[data-vtab=facts]'); await g.shot('facts'); await g.page.click('[data-close=v-modal-book]');
   await g.ev(() => __full.save()); const now = await g.ev(() => [Math.floor(__full.time), __full.view.sceneId]); await g.open(); await g.page.click('#v-continue'); await g.idle(); assert.deepEqual(await g.ev(() => [Math.floor(__full.time), __full.view.sceneId]), now);
@@ -75,5 +75,5 @@ run('a Thursday won, from the market to the bench', 'debug=1&fast=1', async (g) 
 
 run('everyone stands where people can stand', 'debug=1&fast=1', async (g) => {
   await g.page.click('#f-mode-story'); await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 });
-  assert.deepEqual(await g.ev(() => { const v = __full; const out = []; for (const [id, steps] of Object.entries(v.village.day.agendas)) for (const s of steps) if (s.to && !v.view.isPointWalkableInScene(v.world.scenes[s.to[0]], s.to[1], s.to[2])) out.push(`${id} ${s.at} ${s.to}`); return out; }), []);
+  assert.deepEqual(await g.ev(() => { const v = __full; const out = []; for (const [id, steps] of Object.entries(v.village.day.agendas)) for (const s of steps) if (s.to && !v.view.isPointWalkableInScene(v.world.scenes[s.to[0]], s.to[1], s.to[2])) out.push(`${id} ${s.at} ${s.to}`); if (!v.view.isPointWalkableInScene(v.world.scenes.soiree_maison, 560, 600)) out.push('julien fire'); return out; }), []);
 });

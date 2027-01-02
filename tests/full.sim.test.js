@@ -111,3 +111,15 @@ test('food: it sells out, money runs out, and the wrong thing only shows in the 
   const wrong = at(h(21, 40), [...rest, [h(10, 20), 'nadia', ['buy_frais', 'buy_noix', 'buy_seigle']], VOUCH, GIFT].sort((a, b) => a[0] - b[0])); assert.ok(invited(wrong) && !perfect(wrong)); assert.deepEqual(talk(wrong, all, 'elodie').topics.map((x) => x.id), ['el_tantpis']);
   const heard = new Set(); for (const [t, who, know] of [[h(10), 'claire'], [h(10), 'nadia']]) for (const x of talk(at(t, [WIN[0]]), all, who).topics) if (x.learn === 'gout') heard.add(x.id); assert.ok(heard.size >= 2, 'the shopkeepers know');
 });
+
+test('goodbyes are real: whoever says they are leaving, leaves', () => {
+  const where = (v) => v.where(v.npcs.elodie).scene;
+  for (const t of [h(9, 42), h(9, 57), h(10, 20)]) for (const id of ['met_elodie', 'rude_elodie']) {
+    const v = play(T, [[t, 'elodie', [id]]], t + 8); assert.notEqual(where(v), 'place_cornieres', `${id} at ${t}`);
+    for (let x = t + 8; x < h(12, 18); x += 2) { v.run(x); assert.notEqual(where(v), 'place_cornieres'); } v.run(h(12, 35)); assert.ok(v.enc.e_librairie, 'and the rest of the day goes on');
+  }
+  assert.equal(where(new Village(world, THURSDAY).run(h(10, 15))), 'place_cornieres', 'left alone, she stays until 10:24');
+  const tired = play(T, [[h(20, 52), 'elodie', ['el_reste']]], h(21)); assert.notEqual(where(tired), 'place_cornieres', 'no parcel, home at once');
+  const night = (ids) => play(T, [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ids]], h(21, 55));
+  for (const ids of [['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe'], ['b1_voir', 'b2_ecoute', 'bp_metier', 'b3_refus'], ['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_no'], ['b1_non', 'b2_sais']]) assert.notEqual(where(night(ids)), 'soiree_maison', ids.at(-1));
+});

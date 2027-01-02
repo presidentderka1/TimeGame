@@ -77,17 +77,17 @@ const staysUp = (v) => v.items.colis === 'elodie' && v.f.parcel_at < h(17);
 const agendas = {
   elodie: [
     { at: h(9), to: [PC, 582, 518], act: 'Flâne au marché avec Talia' },
-    { at: h(10, 24), off: ATELIER, act: "À l'atelier" },
+    { at: h(10, 24), off: ATELIER, act: "À l'atelier", if: (v) => !v.f.met },
     { at: h(12, 20), to: [RND, 548, 532, -1], act: 'Passe à la librairie de Sabine', meet: 'e_librairie', until: h(12, 40) },
     { at: h(12, 41), off: ATELIER, act: "À l'atelier" },
     { at: h(16, 12), to: [RND, 548, 532, -1], act: 'Prend cinq minutes devant la librairie', meet: 'e_pause', until: h(16, 35) },
     { at: h(16, 24), off: ATELIER, act: "À l'atelier" },
     { at: h(19, 2), to: [EGL, 605, 502], act: "S'installe pour le concert" },
     { at: h(20, 45), to: [PC, 575, 528], act: 'Souffle un peu sous les lanternes', meet: 'e_adieu', until: h(21, 4) },
-    { at: h(21, 0), off: ATELIER, act: '<Rentrée|Rentré>', if: (v) => !staysUp(v) },
-    { at: h(21, 6), off: ATELIER, act: '<Rentrée|Rentré>', if: (v) => !v.f.party_on },
-    { at: h(21, 4), to: [SOI, 900, 440, -1], act: 'Discute avec Talia sous les guirlandes', if: (v) => v.f.party_on },
-    { at: h(21, 32), to: [SOI, 1034, 424, -1], act: "Prend l'air sur le banc, près des bougies", if: (v) => v.f.party_on }
+    { at: h(21, 0), off: ATELIER, act: '<Rentrée|Rentré>', if: (v) => !staysUp(v) && !v.f.rentree },
+    { at: h(21, 6), off: ATELIER, act: '<Rentrée|Rentré>', if: (v) => !v.f.party_on && !v.f.rentree },
+    { at: h(21, 4), to: [SOI, 900, 440, -1], act: 'Discute avec Talia sous les guirlandes', if: (v) => v.f.party_on && !v.f.rentree },
+    { at: h(21, 32), to: [SOI, 1034, 424, -1], act: "Prend l'air sur le banc, près des bougies", if: (v) => v.f.party_on && !v.f.rate_repas && !v.f.rentree }
   ],
   talia: [
     { at: h(9), to: [PC, 528, 502], act: 'Photographie le marché' },
@@ -563,6 +563,9 @@ const clock = [
 ];
 
 // ================= WHAT THE PLAYER'S WORDS DO =================
+// Somebody who says goodbye really goes: the words change the rails
+const goesHome = (v) => { if (v.f.rentree || ![SOI, PC].includes(v.npcs.elodie.scene)) return; v.f.rentree = true; v.redirect('elodie', [{ off: ATELIER, act: '<Rentrée|Rentré>', walk: 'Rentre se coucher' }]); };
+const backToWork = (v) => { if (v.npcs.elodie.scene === PC && v.t < h(11)) v.redirect('elodie', [{ off: ATELIER, act: "À l'atelier", walk: "Retourne à l'atelier" }]); };
 const effects = {
   remind_benoit: (v) => { v.f.benoit_remind = true; },
   help_henri: (v) => {
@@ -578,26 +581,27 @@ const effects = {
   rugby: () => {},
   sa_adapt: (v) => { v.f.adapter = true; },
   ...buying,
-  el_tantpis: (v) => { v.f.rate_repas = true; },
+  el_tantpis: (v) => { v.f.rate_repas = true; v.redirect('elodie', [{ to: [SOI, 560, 600, -1], act: 'Écoute Julien près du feu', walk: 'Va écouter Julien' }]); },
   tip_fournil: (v) => { v.f.tip_place = 'fournil'; }, tip_stand: (v) => { v.f.tip_place = 'stand'; }, tip_eglise: (v) => { v.f.tip_place = 'eglise'; },
   tip_13: (v) => { v.f.tip_h = 13; }, tip_15: (v) => { v.f.tip_h = 15; }, tip_16: (v) => { v.f.tip_h = 16; }, tip_17: (v) => { v.f.tip_h = 17; },
   verres_ok: (v) => { v.f.verres = 'ok'; }, verres_deux: (v) => { v.f.verres = 'deux'; }, verres_tard: (v) => { v.f.verres = 'tard'; },
   courses_ok: (v) => { v.f.courses = 'ok'; }, courses_inv: (v) => { v.f.courses = 'non'; }, courses_deux: (v) => { v.f.courses = 'non'; },
   disc_merci: (v) => { v.f.discours = 'court'; }, disc_histoire: (v) => { v.f.discours = 'court'; }, disc_tout: (v) => { v.f.discours = 'long'; },
-  vouch: (v) => { v.f.vouched = true; }, touche: (v) => { v.f.touche = true; }, refus: (v) => { v.f.refus = true; },
+  vouch: (v) => { v.f.vouched = true; }, touche: (v) => { v.f.touche = true; }, refus: (v) => { v.f.refus = true; goesHome(v); },
   cl_cadeau: (v) => { v.f.cadeau_donne = true; },
   ju_range: (v) => { v.f.julien_range = true; if (v.items.capo === 'banc') v.items.capo = 'julien'; },
   marc_sorry: (v) => { v.f.marc_parle = true; },
   claire_marc: (v) => { v.f.claire_convaincue = true; v.f.claire_ami = true; },
   tell_nadia: (v) => { v.f.nadia_sait = true; },
   parcel_elodie: (v) => { v.items.colis = 'elodie'; v.f.parcel_at = v.t; v.f.elodie_ami = true; },
-  met_elodie: (v) => { v.f.met = true; },
-  rude_elodie: (v) => { v.f.met = true; v.f.froid = true; },
+  met_elodie: (v) => { v.f.met = true; backToWork(v); },
+  rude_elodie: (v) => { v.f.met = true; v.f.froid = true; backToWork(v); },
   talia_ami: (v) => { v.f.talia_ami = true; },
   claire_ami: (v) => { v.f.claire_ami = true; },
   elodie_ami: (v) => { v.f.elodie_ami = true; },
-  cold: (v) => { v.f.froid_soir = (v.f.froid_soir || 0) + 1; },
-  date: (v) => { v.f.date = true; }
+  cold: (v) => { v.f.froid_soir = (v.f.froid_soir || 0) + 1; if (v.f.froid_soir >= 2) goesHome(v); },
+  b3_no: goesHome, el_reste: goesHome,
+  date: (v) => { v.f.date = true; goesHome(v); }
 };
 
 // Answers that come from hearing something wrong: in story mode, your earlier self does not repeat them
