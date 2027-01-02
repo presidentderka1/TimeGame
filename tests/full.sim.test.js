@@ -160,3 +160,18 @@ test('voices get words only: no quotation marks, no stage directions, and never 
   assert.equal(spokenOnly('Quand il dit « ça va, ça va » deux fois, c\'est que ça ne va pas.'), "Quand il dit ça va, ça va deux fois, c'est que ça ne va pas."); assert.equal(spokenOnly('(tout bas) Pas ici.'), 'Pas ici.'); assert.equal(spokenOnly('Pour servir, on dit « voilà ».'), 'Pour servir, on dit voilà.');
   for (const [raw, [easy]] of Object.entries(LINES)) for (const x of [raw, easy].filter(Boolean)) { const y = spokenOnly(x); assert.ok(/\p{L}/u.test(y), x); assert.doesNotMatch(y, /[«»“”"()]|  | [.,…]/, x); }
 });
+
+test('no conversation goes round in circles: what you have just said is not offered again', () => {
+  const loops = new Set(); let asked = 0;
+  for (const [D, plans, from, to, xs] of [[T, [[], WIN, [...WIN, VOUCH], [...WIN, VOUCH, GIFT], [[h(9, 45), 'elodie', ['met_elodie']]]], h(9, 40), h(22), [{}, { mode: 'story' }]], [P, [[]], h(9, 30), h(21), [done]]]) for (const plan of plans) for (let t = from; t < to; t += 30) for (const k of [all, none]) for (const x of xs) {
+    const v = play(D, plan.filter((p) => p[0] < t), t, done); for (const npc of Object.keys(v.npcs)) {
+      v.act({ a: 'open', npc }); const gone = new Set();
+      for (let n = 0; n < 40; n++) { // keep pressing 1
+        const q = D.talk(v, k, npc, x).topics.find((y) => !y.end && !y.retry); if (!q) break; if (gone.has(q.id)) { loops.add(`${npc}: ${q.id}`); break; } gone.add(q.id); asked++;
+        let y = q; while (y) { v.act({ a: 'topic', npc, id: y.id }); if (y.fx && y.fx !== y.id) v.act({ a: 'topic', npc, id: y.fx }); if (y.end) break; y = y.more?.[0]; }
+      }
+      v.act({ a: 'close', npc, cost: 1 });
+    }
+  }
+  assert.ok(asked > 500, String(asked)); assert.deepEqual([...loops], []);
+});

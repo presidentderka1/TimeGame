@@ -27,7 +27,7 @@ const where = (v, x) => relay(x, [
 
 // Opens the stall: see shops.js
 const stall = (v, id, reply) => SHOPS[id].open(v) && { id: `shop_${id}`, again: true, tier: 'best', say: "Je peux regarder ce qu'il y a ?", reply, cost: 1, end: true, shop: id };
-const taste = (v, id, reply, g = []) => v.f.met && { id, again: true, say: "Et {E}, qu'est-ce qu'<elle|il> aime, en général ?", reply, learn: 'gout', g, cost: 2 };
+const taste = (v, id, reply, g = []) => v.f.met && { id, later: true, say: "Et {E}, qu'est-ce qu'<elle|il> aime, en général ?", reply, learn: 'gout', g, cost: 2 };
 // What Claire says depends on what you put on the table
 const gift = (v) => { const b = basket(v); const has = (...x) => x.some((y) => b.includes(y));
   return perfect(v) ? "Un Cabécou sec, des noix, et ma tourte ! Il ne fallait pas ! Attends un peu que {E} voie ça…"
