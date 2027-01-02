@@ -262,7 +262,7 @@ async function present({ id, n, line, before, encId, ask }) {
   const note = NOTES[id]; if (ask && note && learning() && !game.k.noted[id] && (!note.when || note.when(game.village))) { await takeNote(id, note); if (game.gate !== gate) return; }
   game.gate = null;
   const s = encId && game.village.enc[encId];
-  if (s?.state === 'on' && s.line < s.lines.length - 1) { const next = r1(s.t0 + s.line + 1); if (next > game.time) game.ff = { to: next, rate: 4 }; }
+  if (s?.state === 'on' && s.line < s.lines.length - 1) { const next = r1(s.t0 + s.line + 1); if (next > game.time) game.ff = { to: next, rate: 4, listen: true }; }
   else if (!encId) setTimeout(() => { if (game.listening === id) closeListen(); }, 2200);
 }
 function closeListen() { game.listening = null; game.paused = false; game.current = null; $('v-pause').textContent = '⏸'; show('v-listen', false); }
@@ -606,7 +606,7 @@ function prepare(s, mode) {
 function resume(s) { prepare(s, s.k.mode); setLang(cfg().lang); load(s.log || [], s.t || day().start); enterView(s.here || cfg().start); }
 function enterView(here) {
   if (!game.view) game.view = new VillageView({
-    game, canvas: $('world-canvas'), worldData: game.world, getState: () => game.st, isBlockedByUi: blocked, onTalkNpc: (n) => { if (!game.ff?.busy) startTalk(n.id); }, onEavesdrop: () => {}, onHotspot: (x) => { if (!game.ff?.busy) { stopListening(); hotspot(x); } },
+    game, canvas: $('world-canvas'), worldData: game.world, getState: () => game.st, isBlockedByUi: blocked, onTalkNpc: (n) => { if (game.ff?.busy) return; const v = game.village; if (v.where(v.npcs[n.id]).scene !== game.view.sceneId) { toast(t('gone', n.name)); return; } startTalk(n.id); }, onEavesdrop: () => {}, onHotspot: (x) => { if (!game.ff?.busy) { stopListening(); hotspot(x); } },
     onStrollerTap: () => {}, onLockedToast: () => {}, onPortalBookmark: () => {}, onWorldTimeChanged: () => {}, onLiveClockTick: () => {}, onPlayerAction: () => {}, onHeroFootstep: (i) => audio.playFootstep(i), onSceneChanged: (sc) => { $('v-place').textContent = sc.shortName; },
     onProximityChanged: (p) => { show('btn-proximity-interact', Boolean(p)); if (p) $('btn-proximity-interact').textContent = `[E] ${p.kind === 'npc' ? `💬 ${p.payload.name} — ${txt(game.village.npcs[p.id]?.act || '')}` : p.label}`; }
   });

@@ -384,7 +384,7 @@ const encounters = [
     L('claire', "Mais qui t'a dit de venir à cette heure-ci ?", { g: [['à cette heure-ci', 'at this time of day']] }),
     L('talia', "Quelqu'un qui écoute mieux que nous.", { g: [['mieux que nous', 'better than we do']] })
   ], after: (v) => { v.f.photo = true; } },
-  { id: 'e_visite', title: 'Mathilde raconte le village', scene: PC, who: ['mathilde'], from: h(15), to: h(15, 20), lines: [
+  { id: 'e_visite', title: 'Mathilde raconte le village', scene: PC, who: ['mathilde'], from: h(15), to: h(15, 20), crowd: [[662, 636], [640, 664], [678, 674], [610, 645]], lines: [
     L('mathilde', "Approchez, approchez ! Monpazier a été construit en 1284, par les Anglais.", { g: [['approchez', 'come closer'], ['a été construit', 'was built', 'Passive voice. And it is true: for the English king Edward I.']] }),
     L('mathilde', "Sous cette halle, on mesurait le blé. Mon arrière-grand-père y a même mesuré un éléphant.", { g: [['on mesurait le blé', 'people used to measure wheat', 'imparfait: a habit in the past'], ['mon arrière-grand-père', 'my great-grandfather']] }),
     L('mathilde', "Un éléphant, oui, monsieur. Il y avait un cirque. C'était en 1912. Ou en 1913.", { g: [['un cirque', 'a circus']] }),

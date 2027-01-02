@@ -94,3 +94,30 @@ run('the flight, read slowly: the watch sticks, the game does not', 'debug=1', a
   for (;;) { const s = await st(); assert.ok(Date.now() - t0 < 150000, `stuck after: ${seen.at(-1)}`); if (s.act === 'thursday' && !s.on) break; if (s.lv) await g.page.locator('.f-levels button').first().click(); else if (s.btn) { await g.page.waitForTimeout(200); await g.page.click('#cine-act'); await g.page.waitForTimeout(250); } else if (s.line && s.line !== seen.at(-1)) { seen.push(s.line); await g.page.waitForTimeout(/4:58/.test(s.line) ? 2500 : 250); await g.page.click('#cine-next'); } await g.page.waitForTimeout(60); }
   assert.ok(seen.length > 15, `${seen.length} lines`);
 });
+
+// The whole Thursday, frame by frame at 60 images a second, in every street: nobody runs, nobody stands on anybody, the tour has tourists.
+run('people walk, keep their distance, and come to the guided tour', 'debug=1', async (g) => {
+  await g.page.click('#f-skip'); await g.page.waitForFunction(() => __full.cinema.active || document.querySelector('.f-levels button')); await g.page.waitForSelector('.f-levels button'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForTimeout(300); if (await g.ev(() => __full.cinema.active)) await g.page.click('#cine-skip'); await g.page.waitForFunction(() => !__full.cinema.active && __full.view); await g.page.waitForSelector('#v-card:not(.hidden)'); await g.card();
+  const out = await g.ev(async () => {
+    const c = __full, view = c.view; view.stop(); const bad = { fast: [], close: [], jump: [] }; let tourists = 0, top = 0, walkers = 0; const day = c.village.day, V = c.village.constructor;
+    for (const sc of ['place_cornieres', 'cafe_cornieres', 'rue_notre_dame', 'rue_saint_jacques', 'eglise_interieur', 'porte_notre_dame', 'soiree_maison']) {
+      const s = c.world.scenes[sc]; c.village = new V(c.world, day, []); c.time = c.village.t; c.seen = 0; c.gate = null; c.ff = null; c.view.enterScene(sc, s.width / 2, s.height * 0.8, true);
+      let hold = 0, prev = {}; const still = {};
+      for (let f = 0; f < 400000 && c.time < 1290; f++) {
+        if (c.time >= 1169 && c.time < 1171) { c.village.run(1171); c.time = 1171; c.seen = c.village.events.length; c.gate = null; c.ff = null; }
+        if (c.gate && ++hold > 200) { const id = c.gate.id; c.gate = null; hold = 0; const e = c.village.enc[id]; if (e?.state === 'on' && e.line < e.lines.length - 1) c.ff = { to: Math.round((e.t0 + e.line + 1) * 10) / 10, rate: 4, listen: true }; }
+        view.update(1 / 60); document.querySelectorAll('.modal-backdrop:not(.hidden)').forEach((m) => m.classList.add('hidden'));
+        const here = Object.entries(view.npcRuntime).filter(([, r]) => r.sceneId === sc); const now = {};
+        for (const [id, r] of here) { now[id] = [r.x, r.y]; const p = prev[id]; const d = p ? Math.hypot(r.x - p[0], r.y - p[1]) * 60 : 0; if (d > 0) walkers++; top = Math.max(top, d); if (d > 140) (d > 2000 ? bad.jump : bad.fast).push(`${sc} ${id} ${Math.round(d)} ${c.time}`); still[id] = d || view.walks[id]?.list.length ? 0 : (still[id] || 0) + 1; }
+        prev = now;
+        if (f % 30 === 0) for (const [a, x] of here) for (const [b, y] of here) if (a < b && still[a] > 5 && still[b] > 5) { const need = Math.max(40, view.getActorHeightAtY(y.y) * 0.45); if (Math.hypot(x.x - y.x, (x.y - y.y) * 1.15) < need) bad.close.push(`${sc} ${a}+${b} ${Math.round(Math.hypot(x.x - y.x, x.y - y.y))} ${Math.round(c.time)}`); }
+        if (sc === 'place_cornieres' && Math.abs(c.time - 905) < 0.02) tourists = view.strollers.filter((q) => Math.hypot(q.x - view.npcRuntime.mathilde.x, q.y - view.npcRuntime.mathilde.y) < 130).length;
+        if (sc === 'place_cornieres' && Math.abs(c.time - 945) < 0.02 && view.strollers.length > 3) bad.jump.push('tourists still there');
+        if (f % 20000 === 0) await new Promise((r) => setTimeout(r));
+      }
+    }
+    return { fast: [...new Set(bad.fast)].slice(0, 20), jump: [...new Set(bad.jump)].slice(0, 20), close: [...new Set(bad.close.map((x) => x.replace(/ \d+$/, '')))].slice(0, 30), tourists, top, walkers };
+  });
+  if (process.env.SHOW) console.log(out);
+  assert.ok(out.walkers > 1000); assert.deepEqual([out.fast, out.jump, out.close], [[], [], []]); assert.equal(out.tourists, 4);
+});

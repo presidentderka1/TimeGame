@@ -207,7 +207,7 @@ async function present({ id, n, line, before, encId }) {
   if (game.gate !== gate) return;
   game.gate = null;
   const s = encId && game.village.enc[encId];
-  if (s?.state === 'on' && s.line < s.lines.length - 1) { const next = r1(s.t0 + s.line + 1); if (next > game.time) game.ff = { to: next, rate: 4 }; }
+  if (s?.state === 'on' && s.line < s.lines.length - 1) { const next = r1(s.t0 + s.line + 1); if (next > game.time) game.ff = { to: next, rate: 4, listen: true }; }
   else if (!encId) setTimeout(() => { if (game.listening === id) closeListen(); }, 2200);
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
