@@ -48,7 +48,7 @@ export class VillageView extends PaintedMonpazierEngine {
   }
 
   earshot(x, y) {
-    const r = Math.max(170, this.getActorHeightAtY(y) * 3);
+    const r = Math.max(300, this.getActorHeightAtY(y) * 4);
     return Math.hypot(this.hero.x - x, this.hero.y - y) <= r;
   }
 
