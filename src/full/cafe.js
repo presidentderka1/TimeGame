@@ -2,7 +2,6 @@
 const h = (hh, mm = 0) => hh * 60 + mm;
 export const DRINKS = {
   cafe: { name: 'Un café', order: 'un café', price: 1, text: 'Petit, noir et fort.', en: 'An espresso. Ask for « un café » in France and this is what you get.' },
-  noisette: { name: 'Une noisette', order: 'une noisette', price: 2, text: 'Un petit café avec un peu de lait.', en: 'An espresso with a drop of milk. Named after its hazelnut colour: there are no nuts in it.' },
   creme: { name: 'Un grand crème', order: 'un grand crème', price: 3, text: 'Un grand café avec beaucoup de lait.', en: 'A large milky coffee.' },
   chocolat: { name: 'Un chocolat chaud', order: 'un chocolat chaud', price: 3, text: 'Avec du vrai chocolat.', en: 'A hot chocolate, made with real chocolate.' },
   diabolo: { name: 'Un diabolo menthe', order: 'un diabolo menthe', price: 2, text: 'De la limonade et du sirop de menthe. C’est très vert.', en: 'Lemon soda with mint syrup. Very green.' },

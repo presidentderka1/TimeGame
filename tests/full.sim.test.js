@@ -154,3 +154,9 @@ test('missions: none before a clue, settled when it is settled', () => {
   for (const m of MISSIONS) { for (const c of m.clues) assert.ok(FACTS[c], c); assert.ok(m.todo[0] && m.todo[1], m.id); for (const s of m.ask ? MISSED[m.ask] : []) assert.ok(cardEn(s), s); }
 });
 test('the courtyard: everybody is there within a few minutes of the door opening', () => { const v = play(T, [...WIN, VOUCH], h(21, 1)); assert.ok(!allThere(v)); while (!allThere(v) && v.t < h(21, 30)) v.tick(); if (!allThere(v)) console.log(Object.values(v.npcs).map((n) => `${n.id} ${n.scene} ${Boolean(n.mv)}`).join("; ")); assert.ok(v.t < h(21, 20), String(v.t)); });
+
+test('voices get words only: no quotation marks, no stage directions, and never nothing', async () => {
+  const { spokenOnly } = await import('../src/audio.js');
+  assert.equal(spokenOnly('Quand il dit « ça va, ça va » deux fois, c\'est que ça ne va pas.'), "Quand il dit ça va, ça va deux fois, c'est que ça ne va pas."); assert.equal(spokenOnly('(tout bas) Pas ici.'), 'Pas ici.'); assert.equal(spokenOnly('Pour servir, on dit « voilà ».'), 'Pour servir, on dit voilà.');
+  for (const [raw, [easy]] of Object.entries(LINES)) for (const x of [raw, easy].filter(Boolean)) { const y = spokenOnly(x); assert.ok(/\p{L}/u.test(y), x); assert.doesNotMatch(y, /[«»“”"()]|  | [.,…]/, x); }
+});

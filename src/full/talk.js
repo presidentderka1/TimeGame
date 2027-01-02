@@ -188,7 +188,7 @@ const people = {
       g: [['dans la rosée', 'in the morning dew'], ['ramassés', 'picked / gathered']],
       topics: [
         k.has('promise') && v.enc.e_promesse && !v.f.benoit_remind && v.t < h(11, 12) && v.npcs.benoit.scene === 'place_cornieres' && { id: 'remind_benoit', tier: 'best', say: "Vous n'avez pas oublié Henri ? Onze heures et quart, Porte Notre-Dame.", mood: 'surprised', reply: "Ah mais non, pas du tout ! … Si. Complètement. Merci ! Je ne parle plus à personne jusqu'à onze heures.", fx: 'remind_benoit', cost: 2 },
-        stall(v, 'benoit', "Bien sûr ! Regardez, sentez, mais ne lavez rien."),
+        stall(v, 'benoit', "Bien sûr ! Regardez, sentez ! Ils sont de ce matin."),
         { id: 'be_cepes', say: "Vous les trouvez où ?", reply: "Haha ! On ne demande jamais ça. Ni à un chercheur de cèpes, ni à un homme amoureux.", g: [['ni… ni…', 'neither… nor…']], cost: 4 },
         k.has('goat') && !v.f.nadia_sait && { id: 'be_chevre', say: "Entre nous… vous aimez vraiment le chèvre ?", mood: 'surprised', reply: "… Parlez moins fort ! Nadia pourrait vous entendre.", g: [['entre nous', 'between you and me']], cost: 2 },
         k.has('goat') && k.has('benoit_nadia') && !v.f.nadia_sait && v.t < h(11, 44) && { id: 'be_courage', say: "Et si vous lui disiez la vérité, à Nadia ?", reply: "Moi ? Jamais de la vie. Je perdrais tous mes mots. Si elle me posait la question, à la rigueur…", g: [['jamais de la vie', 'not in a million years'], ['à la rigueur', 'at a push']], cost: 3 }
@@ -220,11 +220,11 @@ const people = {
   mathilde: (v, k) => {
     if (v.f.concert) return { mood: 'amused', open: v.f.couple ? "Vous avez vu Benoît et Nadia ? J'ai failli applaudir plus fort que pour Julien." : "Dans ce village, tout le monde attend que l'autre parle le premier.", topics: [] };
     return {
-      mood: 'warm', open: "Adieu ! Vous avez l'air de quelqu'un qui cherche quelque chose.",
-      g: [['adieu', 'hello! (south-west)', 'From older people here it is a greeting. Nobody is dying.'], ["vous avez l'air de", 'you look like']],
+      mood: 'warm', open: "Bonjour ! Vous avez l'air de quelqu'un qui cherche quelque chose.",
+      g: [["vous avez l'air de", 'you look like']],
       topics: [
         v.items.capo === 'mathilde' && { id: 'ma_capo', tier: 'best', say: "Cette pince en métal… je sais à qui elle est !", reply: "Ah oui ? Eh bien, prenez-la, et la partition avec. Ça m'évite un détour.", fx: 'sabine_gives', learn: 'capo_bench', g: [["ça m'évite un détour", 'saves me a detour']], cost: 2, if: holds(v, k) },
-        { id: 'ma_recette', later: true, say: "Vous avez une bonne recette pour les cèpes ?", reply: "Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Ensuite, une poêle en fonte. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?", learn: 'recipe', cost: 17 },
+        { id: 'ma_recette', later: true, say: "Vous avez une bonne recette pour les cèpes ?", reply: "Ah ! Asseyez-vous. D'abord, une poêle en fonte. Ensuite, un peu d'ail, et du temps. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?", learn: 'recipe', cost: 17 },
         k.has('benoit_nadia') && { id: 'ma_benoit', say: "Benoît et Nadia… il y a quelque chose, non ?", reply: "Depuis trois ans ! Ça m'espante : lui n'ose pas le dire, et elle ne le voit pas. Il suffirait qu'on lui pose la bonne question.", learn: 'benoit_nadia', g: [["ça m'espante", 'it astounds me (south-west)', 'espanter comes from Occitan, the old language of the region'], ['il suffirait que', 'all it would take is…', 'il suffirait que + subjonctif']], cost: 3 },
         v.npcs.mathilde.scene === 'place_cornieres' && v.t < h(11) && { id: 'ma_courses', tier: 'best', say: "Je vais chez Nadia. Je vous rapporte quelque chose ?", reply: "Oh, volontiers ! Trois Cabécous : deux frais et un sec. Nadia me les gardera.", g: [['frais', 'fresh'], ['sec', 'dry / aged', 'Feminine: sèche']], cost: 2, why: '« Je vous rapporte quelque chose ? » is a lovely everyday offer: shall I bring you something back?' },
         v.f.courses && { id: 'ma_oreille', tier: 'best', say: "Vos Cabécous vous attendent chez Nadia.", mood: v.f.courses === 'ok' ? 'warm' : 'amused', reply: v.f.courses === 'ok' ? "Deux frais et un sec, parfait ! Vous avez l'oreille, vous. Alors écoutez : à quinze heures, le soleil entre dans le fournil de Claire. Dix minutes. C'est le plus beau moment du village." : "Je sais, Nadia me l'a dit : ce n'était pas tout à fait ma commande ! Ce n'est pas grave. Mon chat va être très content.", learn: v.f.courses === 'ok' ? 'photo_when' : null, g: v.f.courses === 'ok' ? [["vous avez l'oreille", 'you have a good ear']] : [['ma commande', 'my order']], cost: 2 },

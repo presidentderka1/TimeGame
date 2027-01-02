@@ -170,6 +170,19 @@ const MUSIC_THEMES = {
   }
 };
 
+// What is written is not all meant to be said: voices read quotation marks and stage directions aloud
+export function spokenOnly(written) {
+  return String(written || '')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[«»“”"]/g, ' ')
+    .replace(/[\s\u00a0\u202f]+/g, ' ')
+    .replace(/ ([.,…])/g, '$1')
+    .replace(/(?:…[ .…]*){2,}/g, '… ')
+    .replace(/([.!?])\s*…/g, '$1')
+    .replace(/^[\s.,…]+/, '')
+    .trim();
+}
+
 export class AudioManager {
   constructor() {
     this.ctx = null;
@@ -213,7 +226,8 @@ export class AudioManager {
     this.playerPhoneticName = (phoneticName || '').trim();
   }
 
-  applyPhoneticSubstitution(text, lang = 'fr-FR') {
+  applyPhoneticSubstitution(written, lang = 'fr-FR') {
+    const text = spokenOnly(written);
     if (!text) return '';
     if (!String(lang || 'fr-FR').toLowerCase().startsWith('fr')) return text;
     if (!this.playerDisplayName || !this.playerPhoneticName) return text;
@@ -864,7 +878,7 @@ export class AudioManager {
           return { engine: 'device', spokenText, lang: resolvedLang };
         } else {
           const wordCount = spokenText.split(/\s+/).filter(Boolean).length;
-          const guarded = (resolvedLang.startsWith('fr') && wordCount <= 2) ? `En français : « ${spokenText} ».` : spokenText;
+          const guarded = (resolvedLang.startsWith('fr') && wordCount <= 2) ? `En français : ${spokenText}` : spokenText;
           const shortVoice = (voiceName || 'Aoede').split('-').pop();
           const res = await synthesizeGeminiTts({ text: guarded, voiceShortName: shortVoice });
           if (res.ok) {
@@ -1041,7 +1055,7 @@ export class AudioManager {
     return new Promise((resolve) => {
       const isFr = lang.toLowerCase().startsWith('fr');
       const wordCount = text.split(/\s+/).filter(Boolean).length;
-      const guarded = (isFr && (isolatedWord || wordCount <= 2)) ? `En français : « ${text} ».` : text;
+      const guarded = (isFr && (isolatedWord || wordCount <= 2)) ? `En français : ${text}` : text;
       const utt = new SpeechSynthesisUtterance(guarded);
       utt.lang = isFr ? 'fr-FR' : 'en-US';
       utt.rate = Math.max(0.6, Math.min(1.5, rate));

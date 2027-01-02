@@ -8,7 +8,7 @@ export const NOTES = {
   e_promesse: { ok: "Benoît va aider Henri à 11h15.", no: ["Henri va aider Benoît à 11h15.", "Benoît ne peut pas aider Henri aujourd'hui."] },
   e_rien: { ok: "Claire ne dit pas la vérité à Marc.", no: ["Claire invite Marc ce soir.", "Marc ne veut pas sortir ce soir."] },
   e_tel_julien: { ok: "Julien prépare une chanson spéciale pour la fin du concert.", no: ["Julien ne veut plus jouer ce soir.", "Julien a écrit une chanson pour sa mère."] },
-  e_recette: { ok: "Il ne faut pas laver les cèpes.", no: ["Il faut bien laver les cèpes avant de les cuire.", "Mathilde n'aime pas les cèpes."] },
+  e_recette: { ok: "Ici, les cèpes cuisent longtemps.", no: ["Ici, les cèpes cuisent cinq minutes.", "Mathilde n'aime pas les cèpes."] },
   e_fourgon: { ok: "Il y a un petit colis qui n'est pas pour Henri.", no: ["Le petit colis est pour Benoît.", "Benoît est arrivé trop tard."] },
   e_trouvaille: { when: (v) => v.enc.e_trouvaille?.lines.length === 4, ok: "La pince en métal est maintenant chez Sabine.", no: ["La pince en métal est à Mathilde.", "Sabine a perdu sa pince en métal."] },
   e_fromage: { when: (v) => !v.f.nadia_sait, ok: "Benoît est très timide avec Nadia.", no: ["Benoît trouve le fromage trop cher.", "Nadia ne connaît pas Benoît."] },

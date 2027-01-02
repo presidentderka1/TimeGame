@@ -49,7 +49,7 @@ export const LINES = {
 "Bien sûr ! Prends ton temps. Mais la tourte de seigle, elle part vite.": ["", "Of course! Take your time. But the rye loaf goes fast."],
 "Oh, il ne reste pas grand-chose ! Regarde.": ["Oh, il n'y a plus beaucoup de pain ! Regarde.", "Oh, there isn't much left! Have a look."],
 "{E} ? Toujours ma tourte de seigle. La baguette, <elle|il> dit que c'est du vent !": ["{E} ? Toujours la tourte de seigle. Jamais la baguette !", "{E}? Always my rye loaf. <She|He> says a baguette is just air!"],
-"Bien sûr ! Regardez, sentez, mais ne lavez rien.": ["", "Of course! Look, smell, but don't wash anything."],
+"Bien sûr ! Regardez, sentez ! Ils sont de ce matin.": ["", "Of course! Look, smell! They're from this morning."],
 "Bien sûr ! Prenez votre temps.": ["", "Of course! Take your time."],
 "{E} ? Un Cabécou sec et un sachet de noix. Jamais le frais, et surtout pas de noisettes !": ["{E} ? Un Cabécou sec et des noix. Pas le frais, et pas de noisettes !", "{E}? An aged Cabécou and a bag of walnuts. Never the fresh one, and definitely no hazelnuts!"],
 "Le soir ? Un Cabécou de chez Nadia, le sec, avec des noix et la tourte de seigle de Claire. Mais bonne chance : à midi, tout est parti !": ["Le soir ? Un Cabécou sec de Nadia, des noix, et la tourte de seigle de Claire. Mais à midi, il n'y a plus rien !", "In the evening? One of Nadia's Cabécous, the aged one, with walnuts and Claire's rye loaf. But good luck: by noon it's all gone!"],
@@ -403,9 +403,9 @@ export const LINES = {
 "C'est simple. Cinq minutes à la poêle, avec de l'ail.",
 "Oh, very simply. Five minutes in the pan, with a little garlic."
 ],
-"Cinq minutes ?! Mais c'est à Bordeaux, ça, malheureux ! Ici, on les laisse mijoter. Et on les brosse, jamais les laver !": [
-"Cinq minutes ?! Ça, c'est à Bordeaux ! Ici, on les cuit longtemps. Et on les brosse, jamais les laver !",
-"Five minutes?! But that's how they do it in Bordeaux, you poor man! Here we let them simmer. And you brush them, never wash them!"
+"Cinq minutes ?! Mais c'est à Bordeaux, ça, malheureux ! Ici, on les laisse mijoter. Une heure, à feu doux !": [
+"Cinq minutes ?! Ça, c'est à Bordeaux ! Ici, on les cuit longtemps. Une heure !",
+"Five minutes?! But that's how they do it in Bordeaux, you poor man! Here we let them simmer. An hour, over a low heat!"
 ],
 "Ensuite, vous prenez une poêle en fonte. Ma mère disait toujours…": [
 "Après, vous prenez une grosse poêle. Ma mère disait toujours…",
@@ -475,8 +475,8 @@ export const LINES = {
 "On regarde ça plus tard ! Mets-le avec les caisses, vite.",
 "We'll see about that later! Put it with the rest, we don't have time."
 ],
-"Adieu Sabine ! Regardez ce que j'ai trouvé sur un banc, dans le Carreyrou.": [
-"Adieu Sabine ! Regardez : c'était sur un banc, dans le Carreyrou.",
+"Bonjour Sabine ! Regardez ce que j'ai trouvé sur un banc, dans le Carreyrou.": [
+"Bonjour Sabine ! Regardez : c'était sur un banc, dans le Carreyrou.",
 "Hello Sabine! Look what I found on a bench in the Carreyrou."
 ],
 "Une pince en métal… et une partition. Ça doit être à un musicien.": [
@@ -1047,8 +1047,8 @@ export const LINES = {
 "Dans ce village, personne ne veut parler le premier.",
 "In this village, everybody waits for the other one to speak first."
 ],
-"Adieu ! Vous avez l'air de quelqu'un qui cherche quelque chose.": [
-"Adieu ! Vous cherchez quelque chose, non ?",
+"Bonjour ! Vous avez l'air de quelqu'un qui cherche quelque chose.": [
+"Bonjour ! Vous cherchez quelque chose, non ?",
 "Hello! You look like someone who's searching for something."
 ],
 "Certains soirs sont comme des poèmes courts : on ne comprend pas tout, et c'est parfait.": [
@@ -1371,9 +1371,9 @@ export const LINES = {
 "Ah oui ? Eh bien, prenez-la, et la musique aussi. Merci !",
 "Oh yes? Well, take it, and the sheet music too. Saves me a detour."
 ],
-"Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Ensuite, une poêle en fonte. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?": [
-"Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Après, une grosse poêle. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. C'est simple, non ?",
-"Ah! Sit down. First, you never wash them. Next, a cast-iron pan. My mother always used to say… (A long while later.) … and there you are. Simple, no?"
+"Ah ! Asseyez-vous. D'abord, une poêle en fonte. Ensuite, un peu d'ail, et du temps. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?": [
+"Ah ! Asseyez-vous. D'abord, une grosse poêle. Après, de l'ail, et du temps. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. C'est simple, non ?",
+"Ah! Sit down. First, a cast-iron pan. Then a little garlic, and time. My mother always used to say… (A long while later.) … and there you are. Simple, no?"
 ],
 "Depuis trois ans ! Ça m'espante : lui n'ose pas le dire, et elle ne le voit pas. Il suffirait qu'on lui pose la bonne question.": [
 "Depuis trois ans ! Ça m'espante : lui ne dit rien, et elle ne voit rien. Il faut juste lui poser la bonne question.",
@@ -1474,10 +1474,6 @@ export const LINES = {
 "Trois euros, s'il vous plaît. Merci, et bonne journée !": [
 "",
 "Three euros, please. Thank you, and have a good day!"
-],
-"Quinze euros. Et surtout, ne les lavez pas ! Merci, bonne journée.": [
-"",
-"Fifteen euros. And whatever you do, don't wash them! Thank you, have a good day."
 ],
 "… Merci. C'est gentil. (<Elle|Il> regarde ailleurs.)": [
 "… Merci. C'est gentil. (<Elle|Il> regarde ailleurs.)",
