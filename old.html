@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#181424" />
+  <title>Contretemps v9.3 — Prologue &amp; Chapitre 1 (Monpazier)</title>
+  <link rel="manifest" href="./manifest.json?v=18" />
+  <link rel="icon" type="image/svg+xml" href="./assets/icon-192.svg?v=18" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css?v=18" />
+  <script type="importmap">
+  {
+    "imports": {
+      "./src/api.js": "./src/api.js?v=18",
+      "./src/art.js": "./src/art.js?v=18",
+      "./src/audio.js": "./src/audio.js?v=18",
+      "./src/clock.js": "./src/clock.js?v=18",
+      "./src/dialogue.js": "./src/dialogue.js?v=19",
+      "./src/main.js": "./src/main.js?v=18",
+      "./src/map.js": "./src/map.js?v=18",
+      "./src/state.js": "./src/state.js?v=18",
+      "./src/timeline.js": "./src/timeline.js?v=18",
+      "./src/vocab.js": "./src/vocab.js?v=18",
+      "./src/painted_world.js": "./src/painted_world.js?v=18",
+      "./src/i18n.js": "./src/i18n.js?v=18",
+      "./src/cutscenes.js": "./src/cutscenes.js?v=18",
+      "./src/localize.js": "./src/localize.js?v=18",
+      "./src/history.js": "./src/history.js?v=18"
+    }
+  }
+  </script>
+  <script>
+    window.__TIMEGAME_BOOTED__ = false;
+    window.__TIMEGAME_EARLY_ERRORS__ = [];
+    window.__recordEarlyError__ = function(msg) {
+      window.__TIMEGAME_EARLY_ERRORS__.push({ ts: new Date().toISOString(), msg: String(msg) });
+      var banner = document.getElementById('error-banner');
+      var txt = document.getElementById('error-banner-text');
+      var boot = document.getElementById('boot-status');
+      if (banner && txt) {
+        txt.textContent = '⚠️ ' + msg;
+        banner.classList.remove('hidden');
+      }
+      if (boot) {
+        boot.textContent = '❌ ' + msg;
+        boot.style.color = '#ff9aa8';
+      }
+    };
+    window.addEventListener('error', function(e) {
+      window.__recordEarlyError__(e.message || 'Erreur de script au chargement');
+    });
+    window.addEventListener('unhandledrejection', function(e) {
+      window.__recordEarlyError__((e.reason && e.reason.message) || String(e.reason || 'Erreur asynchrone'));
+    });
+  </script>
+</head>
+<body>
+  <!-- Persistent tap-to-pin error banner -->
+  <div id="error-banner" class="error-banner hidden" role="alert">
+    <span id="error-banner-text">⚠️ Une erreur est survenue.</span>
+    <div class="error-banner-actions">
+      <button id="btn-error-open-log" class="btn-mini">🐛 Log</button>
+      <button id="btn-error-dismiss" class="btn-mini" aria-label="Fermer">✕</button>
+    </div>
+  </div>
+
+  <!-- Cinematic Time-Rewind Transition Overlay -->
+  <div id="rewind-fx" class="rewind-fx-overlay hidden" aria-hidden="true">
+    <div id="rewind-fx-flash" class="rewind-fx-flash"></div>
+    <div class="rewind-ripple-wave wave-1"></div>
+    <div class="rewind-ripple-wave wave-2"></div>
+    <div class="rewind-ripple-wave wave-3"></div>
+    <div class="rewind-fx-inner">
+      <div class="rewind-watch-dial-wrap">
+        <svg class="rewind-watch-svg" viewBox="0 0 160 160" aria-hidden="true">
+          <defs>
+            <radialGradient id="rwFace" cx="50%" cy="42%" r="58%">
+              <stop offset="0%" stop-color="#2c2445"/>
+              <stop offset="100%" stop-color="#120e1e"/>
+            </radialGradient>
+            <linearGradient id="rwBrass" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#fae0a2"/>
+              <stop offset="50%" stop-color="#d49e46"/>
+              <stop offset="100%" stop-color="#8c5f1f"/>
+            </linearGradient>
+          </defs>
+          <circle cx="80" cy="80" r="72" fill="none" stroke="#7ccbf5" stroke-opacity="0.45" stroke-width="2" stroke-dasharray="10 7" class="rw-outer-orbit"/>
+          <circle cx="80" cy="80" r="62" fill="url(#rwFace)" stroke="url(#rwBrass)" stroke-width="7"/>
+          <circle cx="80" cy="80" r="53" fill="none" stroke="#fae0a2" stroke-opacity="0.3" stroke-width="1.2"/>
+          <!-- Hour tick marks -->
+          <g stroke="#fae0a2" stroke-width="2.2" stroke-linecap="round" opacity="0.75">
+            <line x1="80" y1="30" x2="80" y2="37"/>
+            <line x1="80" y1="123" x2="80" y2="130"/>
+            <line x1="30" y1="80" x2="37" y2="80"/>
+            <line x1="123" y1="80" x2="130" y2="80"/>
+          </g>
+          <!-- Counter-clockwise spinning hour & minute hands -->
+          <g class="rw-hand-hour">
+            <line x1="80" y1="80" x2="80" y2="52" stroke="#ee8964" stroke-width="4.5" stroke-linecap="round"/>
+          </g>
+          <g class="rw-hand-min">
+            <line x1="80" y1="80" x2="80" y2="36" stroke="#fae0a2" stroke-width="3.2" stroke-linecap="round"/>
+          </g>
+          <circle cx="80" cy="80" r="5" fill="#fae0a2"/>
+        </svg>
+      </div>
+      <div id="rewind-fx-time" class="rewind-fx-time">12:10</div>
+      <div id="rewind-fx-label" class="rewind-fx-label">Rewinding…</div>
+      <div id="rewind-fx-sub" class="rewind-fx-sub">🧠 Your Memory Notebook stays intact</div>
+    </div>
+  </div>
+
+  <!-- Painted Ken Burns Cutscene Overlay (z-index: 195) -->
+  <section id="cutscene-overlay" class="cutscene-overlay hidden" aria-modal="true" role="dialog">
+    <div class="cutscene-frame">
+      <img id="cutscene-img" class="cutscene-img" src="" alt="Cutscene" />
+      <div class="cutscene-vignette"></div>
+      <button id="cutscene-skip-btn" class="btn-mini cutscene-skip-btn">Skip ⏭</button>
+      <div class="cutscene-caption-card">
+        <div id="cutscene-kicker" class="cutscene-kicker"></div>
+        <p id="cutscene-caption" class="cutscene-caption"></p>
+        <div class="cutscene-actions">
+          <button id="cutscene-next-btn" class="btn-primary">Continue →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Toast notifications -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== TITLE & PROFILE SCREEN ==================== -->
+  <section id="title-screen" class="title-screen">
+    <div class="title-bg-art painted-title-bg" id="title-bg-art"></div>
+    <div class="title-card">
+      <div class="title-eyebrow">PROLOGUE · THE DAY BEFORE FRANCE → MONPAZIER</div>
+      <h1 class="title-heading">Contretemps</h1>
+      <p class="title-sub">Walkable painted 2.5D time-loop RPG · Play the English→French Prologue, board the flight, and land in Monpazier</p>
+
+      <div class="profile-section">
+        <div class="profile-section-header">
+          <span>Choose a profile (API keys &amp; French vocab carry over)</span>
+          <button id="btn-title-settings" class="btn-ghost-sm">⚙️ API Keys &amp; Voices</button>
+        </div>
+        <div id="profile-slots-list" class="profile-slots-list"></div>
+      </div>
+
+      <div class="title-actions">
+        <button id="btn-start-game" class="btn-primary btn-lg">▶ Play Profile</button>
+        <button id="btn-title-replay-prologue" class="btn-secondary">🔄 Restart Prologue</button>
+        <button id="btn-new-profile-setup" class="btn-secondary">✨ New / Rename</button>
+        <a href="./full.html" class="btn-primary" style="text-decoration:none">⏳ Full Build Version 2</a>
+        <a href="./thursday.html" class="btn-secondary" style="text-decoration:none">☀️ New: a living Thursday</a>
+      </div>
+      <p id="boot-status" class="boot-status">⏳ Loading game engine…</p>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN GAME VIEWPORT ==================== -->
+  <div id="game-shell" class="game-shell hidden">
+    <!-- Top HUD -->
+    <header class="top-hud">
+      <div class="hud-left">
+        <button id="btn-hud-watch" class="hud-watch-btn" title="Ouvrir la Chronologie (Montre)">
+          <span id="hud-watch-icon" class="watch-icon">🕒</span>
+          <span id="hud-clock" class="watch-time">09:40</span>
+          <span id="hud-clock-state" class="watch-badge">Jeudi · Matin</span>
+        </button>
+        <div class="hud-loc-group">
+          <div id="hud-location-name" class="hud-location-name">Place des Cornières</div>
+          <div id="hud-preload-status" class="hud-preload-status">🔊 Voix prêtes</div>
+        </div>
+      </div>
+
+      <div class="hud-right">
+        <div id="hud-streak-pill" class="hud-pill hud-pill-streak" title="Série d'écoute sans texte">🎧 ×0</div>
+        <div id="hud-tier-pill" class="hud-pill hud-pill-tier" title="Niveau linguistique adaptatif">Nv. 1</div>
+        <button id="btn-hud-map" class="hud-btn" title="Carte de Monpazier">🗺️ <span>Carte</span></button>
+        <button id="btn-hud-timeline" class="hud-btn hud-btn-gold" title="Chronologie &amp; Rembobiner">⏳ <span>Chrono</span></button>
+        <button id="btn-hud-wardrobe" class="hud-btn" title="Tenues &amp; Apparence">🪞 <span>Look</span></button>
+        <button id="btn-hud-bag" class="hud-btn" title="Sac &amp; Objets">🎒 <span>Sac</span></button>
+        <button id="btn-hud-journal" class="hud-btn" title="Journal &amp; Vocabulaire">📜 <span>Journal</span></button>
+        <button id="btn-hud-settings" class="hud-btn" title="Réglages">⚙️</button>
+      </div>
+    </header>
+
+    <!-- Dynamic Zone Whisper Strip -->
+    <div id="objective-strip" class="objective-strip">
+      <span class="objective-dot"></span>
+      <span id="objective-text">Place des Cornières & La Halle — Clique sur les pavés (ou WASD) pour explorer, et passe au nord-est vers l'Église Saint-Dominique.</span>
+    </div>
+
+    <!-- Full-Viewport Walkable 2.5D Painterly Monpazier Stage -->
+    <main id="scene-stage" class="scene-stage walkable-stage">
+      <canvas id="world-canvas" class="world-canvas"></canvas>
+
+      <!-- Floating Post-Consequence Watch Nudge (Inner Monologue) -->
+      <div id="watch-nudge-card" class="watch-nudge-card hidden" role="status">
+        <div class="watch-nudge-icon">⏳</div>
+        <div class="watch-nudge-copy">
+          <div class="watch-nudge-kicker">INDICE DE LA MONTRE</div>
+          <div id="watch-nudge-text" class="watch-nudge-text"></div>
+        </div>
+        <div class="watch-nudge-actions">
+          <button id="btn-watch-nudge-open" class="btn-mini-gold">🔎 Voir Pistes</button>
+          <button id="btn-watch-nudge-dismiss" class="btn-mini" aria-label="Fermer">✕</button>
+        </div>
+      </div>
+
+      <!-- Floating Bottom-Center Proximity Interact Button -->
+      <button id="btn-proximity-interact" class="proximity-pill hidden">[E] 💬 Parler</button>
+
+      <!-- Floating Bottom-Left Controls Hint + Zoom -->
+      <div class="canvas-dock-left">
+        <span class="controls-hint">🖱️ Cliquer / WASD · Molette = Zoom</span>
+        <div class="zoom-group">
+          <button id="btn-zoom-out" class="btn-canvas-mini" title="Dézoomer">−</button>
+          <button id="btn-zoom-in" class="btn-canvas-mini" title="Zoomer">+</button>
+        </div>
+      </div>
+
+      <!-- Floating Bottom-Right Time-of-Day & Schedule Preview Controls -->
+      <div id="canvas-time-dock" class="canvas-dock-right">
+        <button id="btn-wait-30" class="btn-canvas-mini" title="Passer le temps vers un événement">⏳ Passer le temps</button>
+        <div class="time-preview-group" title="Tester la lumière &amp; les horaires de Monpazier">
+          <button id="btn-time-morning" class="btn-canvas-mini">🌅 Matin</button>
+          <button id="btn-time-afternoon" class="btn-canvas-mini">☀️ 14h</button>
+          <button id="btn-time-sunset" class="btn-canvas-mini">🎻 19h20</button>
+          <button id="btn-time-night" class="btn-canvas-mini">🌙 20h50</button>
+        </div>
+      </div>
+    </main>
+
+    <!-- ==================== DIALOGUE PANEL WITH SIDE-BY-SIDE EXPRESSIVE PORTRAITS ==================== -->
+    <section id="dialogue-overlay" class="dialogue-overlay hidden" aria-modal="true" role="dialog">
+      <div id="dlg-backdrop-layer" class="dlg-backdrop-layer" aria-hidden="true">
+        <img id="dlg-backdrop-img" class="dlg-backdrop-img hidden" src="" alt="" />
+        <div id="dlg-backdrop-wash" class="dlg-backdrop-wash"></div>
+      </div>
+      <div class="dialogue-side-stage">
+        <!-- Left Expressive Portrait (Primary Speaker) -->
+        <div id="dlg-portrait-primary-wrap" class="dlg-portrait-column">
+          <div id="dlg-portrait-primary" class="dlg-portrait-card"></div>
+          <div id="dlg-portrait-primary-caption" class="dlg-portrait-caption">Benoît · Chaleureux</div>
+        </div>
+
+        <!-- Center Dialogue Card -->
+        <div class="dlg-card">
+          <div class="dlg-header">
+            <div class="dlg-speaker-meta">
+              <strong id="dlg-speaker-name" class="dlg-speaker-name">Benoît</strong>
+              <span id="dlg-speaker-role" class="dlg-speaker-role">Marchand de champignons</span>
+              <span id="dlg-mood-badge" class="dlg-mood-badge">Chaleureux</span>
+              <span id="dlg-mode-badge" class="dlg-mode-badge hidden">👂 Écoute discrète</span>
+            </div>
+            <div class="dlg-controls">
+              <button id="btn-dlg-replay" class="btn-icon" title="Réécouter (1x)">🔊</button>
+              <button id="btn-dlg-slow" class="btn-icon" title="Écouter lentement (0.8x)">🐢</button>
+              <button id="btn-dlg-reveal" class="btn-icon" title="Afficher / Masquer le texte">👁️</button>
+              <button id="btn-dlg-simplify" class="btn-icon-label" title="Reformuler en français plus simple">✨ Simplifier</button>
+              <button id="btn-dlg-journal" class="btn-icon" title="Journal &amp; Historique">📜</button>
+              <button id="btn-dlg-close" class="btn-icon btn-icon-close" title="Fermer">✕</button>
+            </div>
+          </div>
+
+          <!-- Persistent English Nuance Coach (Pinned until next reply) -->
+          <div id="dlg-nuance-coach" class="dlg-nuance-coach hidden">
+            <div class="coach-header">
+              <span id="coach-badge" class="coach-badge">Nuance Coach</span>
+              <span id="coach-reformulation" class="coach-reformulation"></span>
+            </div>
+            <p id="coach-body" class="coach-body"></p>
+          </div>
+
+          <!-- Simplified French Lifebuoy Box -->
+          <div id="dlg-simple-box" class="dlg-simple-box hidden">
+            <span class="simple-tag">✨ Version plus simple (FR)</span>
+            <div id="dlg-simple-text" class="simple-text"></div>
+          </div>
+
+          <!-- Audio-First Speech Bubble -->
+          <div id="dlg-text-box" class="dlg-text-box" tabindex="0">
+            <div id="dlg-hidden-prompt" class="dlg-hidden-prompt">
+              🎧 Écoute d'abord… <span class="dlg-hidden-sub">(appuie ici ou sur 👁️ pour voir le texte)</span>
+            </div>
+            <div id="dlg-french-text" class="dlg-french-text hidden"></div>
+          </div>
+
+          <!-- Adaptive Response Area -->
+          <div id="dlg-response-area" class="dlg-response-area"></div>
+
+          <!-- Continuous fr-FR Mic & Free Input -->
+          <div id="dlg-free-input-wrap" class="dlg-free-input-wrap hidden">
+            <div class="free-input-prompt" id="dlg-free-prompt">Réponds en français (à l'oral ou au clavier) :</div>
+            <div class="accent-bar" id="dlg-accent-bar">
+              <button type="button" class="accent-chip" data-char="é">é</button>
+              <button type="button" class="accent-chip" data-char="è">è</button>
+              <button type="button" class="accent-chip" data-char="ê">ê</button>
+              <button type="button" class="accent-chip" data-char="à">à</button>
+              <button type="button" class="accent-chip" data-char="ç">ç</button>
+              <button type="button" class="accent-chip" data-char="ù">ù</button>
+              <button type="button" class="accent-chip" data-char="œ">œ</button>
+              <button type="button" class="accent-chip" data-char="'">'</button>
+            </div>
+            <div class="free-input-row">
+              <button type="button" id="btn-mic-toggle" class="btn-mic" title="Parler en français (fr-FR)">🎤</button>
+              <textarea id="dlg-free-input" class="dlg-free-input" rows="2" placeholder="Écris ou dicte ta réponse en français…"></textarea>
+              <button type="button" id="btn-free-send" class="btn-primary btn-send">📨 Envoyer</button>
+            </div>
+            <div id="dlg-mic-status" class="dlg-mic-status"></div>
+          </div>
+        </div>
+
+        <!-- Right Expressive Portrait (2nd Speaker during Eavesdrops) -->
+        <div id="dlg-portrait-secondary-wrap" class="dlg-portrait-column hidden">
+          <div id="dlg-portrait-secondary" class="dlg-portrait-card"></div>
+          <div id="dlg-portrait-secondary-caption" class="dlg-portrait-caption">Mathilde · Neutre</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==================== MODALS (z-index: 80) ==================== -->
+
+  <!-- New Game / Player Name & Pronunciation Setup -->
+  <div id="modal-setup" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-sm">
+      <div class="modal-head">
+        <h2>✨ Configuration du profil</h2>
+        <button class="btn-icon modal-close" data-close="modal-setup">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Configure ton prénom pour explorer Monpazier.</p>
+        <label class="field-label" for="setup-name">Prénom affiché à l'écran</label>
+        <input id="setup-name" type="text" class="text-input" maxlength="24" placeholder="ex. Sean" />
+
+        <label class="field-label" for="setup-phonetic">Prononciation phonétique française (optionnel — pour la voix TTS)</label>
+        <input id="setup-phonetic" type="text" class="text-input" maxlength="32" placeholder="ex. Chone (laisse vide si identique)" />
+        <p class="field-hint">L'écran affiche ton vrai prénom, tandis que les voix françaises prononcent la version phonétique.</p>
+
+        <div class="settings-grid-2">
+          <div>
+            <label class="field-label" for="setup-gender">Personnage</label>
+            <select id="setup-gender" class="select-input">
+              <option value="male">Homme</option>
+              <option value="female">Femme</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="setup-romance">Intérêt amoureux</label>
+            <select id="setup-romance" class="select-input">
+              <option value="women">Femmes (Élodie)</option>
+              <option value="men">Hommes (Bastien)</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="field-label" for="setup-outfit">Tenue de départ (modifiable à tout moment via 🪞 Look)</label>
+        <select id="setup-outfit" class="select-input">
+          <option value="travel">🎒 Voyageur (surchemise olive &amp; sacoche)</option>
+          <option value="market">☀️ Marché d'été (lin clair / robe d'été)</option>
+          <option value="evening">✨ Soirée &amp; Concert (veste habillée)</option>
+        </select>
+
+        <label class="field-label" for="setup-pace">Rythme d'évolution du français</label>
+        <select id="setup-pace" class="select-input">
+          <option value="lent">Lent (plus de choix multiples, progression douce)</option>
+          <option value="normal" selected>Normal (équilibre recommandé)</option>
+          <option value="rapide">Rapide (plus de textes à trous et réponses libres)</option>
+        </select>
+
+        <div class="modal-actions-end">
+          <button id="btn-setup-cancel" class="btn-secondary" data-close="modal-setup">Annuler</button>
+          <button id="btn-setup-confirm" class="btn-primary">Entrer dans Monpazier ▶</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Interactive Monpazier Bastide Map Modal -->
+  <div id="modal-map" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h2 id="modal-map-title">🗺️ Neighborhood Map</h2>
+        <button class="btn-icon modal-close" data-close="modal-map">✕</button>
+      </div>
+      <div class="modal-body">
+        <p id="modal-map-intro" class="modal-intro"></p>
+        <div id="map-visual-canvas" class="map-visual-canvas"></div>
+        <div id="map-locations-list" class="map-locations-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Chronologie / Watch Rewind Modal -->
+  <div id="modal-timeline" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h2 id="modal-timeline-title">⏳ Timeline &amp; Memory</h2>
+        <button class="btn-icon modal-close" data-close="modal-timeline">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button id="tab-btn-bookmarks" class="tab-btn active" data-tab="timeline-bookmarks">⏪ Today's Bookmarks</button>
+        <button id="tab-btn-leads" class="tab-btn" data-tab="timeline-leads">🔎 Pistes</button>
+        <button id="tab-btn-memory" class="tab-btn" data-tab="timeline-memory">🧠 Memory Notebook</button>
+      </div>
+      <div class="modal-body">
+        <div id="tab-timeline-bookmarks" class="tab-pane active">
+          <div id="timeline-rule-banner" class="timeline-rule-banner">
+            <strong>Règle du temps :</strong> Rembobine à n'importe quel repère de la journée — ta position, la lumière et tous les habitants sur la place reviennent en arrière, <strong>mais tu gardes tout ton français et ton Carnet de mémoire</strong>.
+          </div>
+          <div id="timeline-bookmarks-list" class="timeline-list"></div>
+        </div>
+        <div id="tab-timeline-leads" class="tab-pane hidden">
+          <p class="modal-intro">Suis tes pistes actives, tes objectifs résolus et les contretemps à corriger grâce à ta montre.</p>
+          <div id="timeline-leads-list" class="leads-list"></div>
+        </div>
+        <div id="tab-timeline-memory" class="tab-pane hidden">
+          <p class="modal-intro">Ces informations survivent à chaque retour en arrière.</p>
+          <div id="timeline-memory-list" class="memory-list"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Wardrobe / Appearance Modal -->
+  <div id="modal-wardrobe" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-head">
+        <h2 id="modal-wardrobe-title">🪞 Garde-robe &amp; Apparence</h2>
+        <button class="btn-icon modal-close" data-close="modal-wardrobe">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Change de tenue, d'apparence ou d'intérêt amoureux à tout moment sans perdre ta progression.</p>
+        <div class="settings-grid-2" style="margin-bottom:12px;">
+          <div>
+            <label class="field-label" for="wardrobe-gender">Personnage</label>
+            <select id="wardrobe-gender" class="select-input">
+              <option value="male">Homme</option>
+              <option value="female">Femme</option>
+            </select>
+          </div>
+          <div>
+            <label class="field-label" for="wardrobe-romance">Intérêt amoureux</label>
+            <select id="wardrobe-romance" class="select-input">
+              <option value="women">Femmes (Élodie)</option>
+              <option value="men">Hommes (Bastien)</option>
+            </select>
+          </div>
+        </div>
+        <div id="wardrobe-outfits-grid" class="wardrobe-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bag Modal -->
+  <div id="modal-bag" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-head">
+        <h2 id="modal-bag-title">🎒 Travel Bag</h2>
+        <button class="btn-icon modal-close" data-close="modal-bag">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-intro">Les objets physiques reviennent à leur état d'origine lorsque tu rembobines le temps.</p>
+        <div id="bag-items-list" class="bag-items-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Journal & Vocabulary & Profile Modal -->
+  <div id="modal-journal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h2 id="modal-journal-title">📜 Journal &amp; French Notes</h2>
+        <button class="btn-icon modal-close" data-close="modal-journal">✕</button>
+      </div>
+      <div class="modal-tabs">
+        <button class="tab-btn active" data-tab="journal-history">💬 Historique (récent d'abord)</button>
+        <button class="tab-btn" data-tab="journal-leads">🔎 Pistes</button>
+        <button class="tab-btn" data-tab="journal-vocab">📌 Mots suivis</button>
+        <button class="tab-btn" data-tab="journal-profile">📊 Profil de français</button>
+      </div>
+      <div class="modal-body">
+        <div id="tab-journal-history" class="tab-pane active">
+          <p class="modal-intro">Appuie sur n'importe quel mot (ou expression dorée) pour voir sa définition, ou sur 🔊 pour réécouter.</p>
+          <div id="journal-history-list" class="journal-history-list"></div>
+        </div>
+        <div id="tab-journal-leads" class="tab-pane hidden">
+          <p class="modal-intro">Toutes tes pistes de la journée (elles persistent même après un retour en arrière).</p>
+          <div id="journal-leads-list" class="leads-list"></div>
+        </div>
+        <div id="tab-journal-vocab" class="tab-pane hidden">
+          <p class="modal-intro">Chaque mot consulté est suivi automatiquement. Rencontre-le 3 fois sans le consulter pour le maîtriser (🌟).</p>
+          <div id="journal-vocab-list" class="journal-vocab-list"></div>
+        </div>
+        <div id="tab-journal-profile" class="tab-pane hidden">
+          <div id="journal-profile-content" class="profile-report"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="modal-settings" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-lg">
+      <div class="modal-head">
+        <h2 id="modal-settings-title">⚙️ Settings, API Keys &amp; Voices</h2>
+        <button class="btn-icon modal-close" data-close="modal-settings">✕</button>
+      </div>
+      <div class="modal-body settings-body">
+        <div class="settings-card">
+          <h3>🔑 Clés API (partagées entre les 3 profils)</h3>
+          <label class="field-label" for="set-gemini-key">Clé API Gemini (évaluations orales/libres, définitions &amp; simplification)</label>
+          <input id="set-gemini-key" type="password" class="text-input" placeholder="AIza..." autocomplete="off" />
+
+          <label class="field-label" for="set-tts-key">Clé Google Cloud TTS dédiée (optionnelle — utilise la clé Gemini si vide)</label>
+          <input id="set-tts-key" type="password" class="text-input" placeholder="AIza... (optionnel)" autocomplete="off" />
+
+          <div class="settings-row">
+            <button id="btn-save-keys" class="btn-primary">💾 Enregistrer les clés</button>
+            <button id="btn-test-api" class="btn-secondary">🔌 Tester ma clé API</button>
+          </div>
+          <pre id="api-diag-output" class="diag-output hidden"></pre>
+        </div>
+
+        <div class="settings-card">
+          <h3>🗣️ Moteur vocal français</h3>
+          <label class="field-label" for="set-voice-engine">Moteur sélectionné</label>
+          <select id="set-voice-engine" class="select-input">
+            <option value="cloud">Google Cloud Chirp 3: HD (recommandé · 11 voix fr-FR)</option>
+            <option value="device">Voix locale de l'appareil (instantanée · 0 caractère API)</option>
+            <option value="gemini-fast">Gemini TTS (rapide avec repli local 3,5s)</option>
+          </select>
+
+          <div class="settings-grid-2">
+            <div>
+              <label class="field-label" for="set-speaking-rate">Vitesse vocale : <span id="set-rate-val">1.00x</span></label>
+              <input id="set-speaking-rate" type="range" min="0.75" max="1.20" step="0.05" value="1.00" />
+            </div>
+            <div>
+              <label class="field-label" for="set-bgm-vol">Ambiance sonore : <span id="set-bgm-val">35%</span></label>
+              <input id="set-bgm-vol" type="range" min="0" max="100" step="5" value="35" />
+            </div>
+          </div>
+
+          <div class="quota-box">
+            <div class="quota-head">
+              <span>Compteur mensuel Cloud TTS (<span id="quota-month">----</span>)</span>
+              <strong id="quota-label">0 / 900 000 car.</strong>
+            </div>
+            <div class="quota-bar-track"><div id="quota-bar-fill" class="quota-bar-fill" style="width:0%"></div></div>
+            <div class="settings-row-between">
+              <label class="checkbox-label">
+                <input type="checkbox" id="set-tts-cap-enabled" checked />
+                Coupure auto à 900 000 car./mois (marge 100k sous le palier gratuit)
+              </label>
+              <button id="btn-reset-quota" class="btn-mini">Réinitialiser</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <h3>🎓 Apprentissage &amp; Sauvegardes</h3>
+          <div class="settings-grid-2">
+            <div>
+              <label class="field-label" for="set-pace">Rythme adaptatif</label>
+              <select id="set-pace" class="select-input">
+                <option value="lent">Lent</option>
+                <option value="normal">Normal</option>
+                <option value="rapide">Rapide</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-player-phonetic">Prononciation TTS du prénom</label>
+              <input id="set-player-phonetic" type="text" class="text-input" placeholder="ex. Chone" />
+            </div>
+          </div>
+          <div class="settings-grid-2" style="margin-top:8px;">
+            <div>
+              <label class="field-label" for="set-player-gender">Personnage (accord grammatical FR)</label>
+              <select id="set-player-gender" class="select-input">
+                <option value="male">Homme</option>
+                <option value="female">Femme</option>
+              </select>
+            </div>
+            <div>
+              <label class="field-label" for="set-romance-pref">Intérêt amoureux</label>
+              <select id="set-romance-pref" class="select-input">
+                <option value="women">Femmes (Élodie)</option>
+                <option value="men">Hommes (Bastien)</option>
+              </select>
+            </div>
+          </div>
+          <div class="settings-row">
+            <button id="btn-export-save" class="btn-secondary">⬇️ Exporter JSON</button>
+            <button id="btn-import-save" class="btn-secondary">⬆️ Importer JSON</button>
+            <input id="import-save-file" type="file" accept="application/json,.json" class="hidden" />
+            <button id="btn-replay-prologue" class="btn-ghost-sm">🔄 Replay Prologue</button>
+            <button id="btn-skip-to-monpazier" class="btn-ghost-sm">✈️ Play Flight → Monpazier</button>
+            <button id="btn-back-title" class="btn-ghost-sm">🏠 Title Screen</button>
+          </div>
+        </div>
+
+        <div class="settings-card">
+          <div class="settings-row-between">
+            <h3>🐛 Journal d'erreurs (25 dernières)</h3>
+            <div>
+              <button id="btn-copy-errors" class="btn-mini">📋 Copier</button>
+              <button id="btn-clear-errors" class="btn-mini">🗑️ Effacer</button>
+            </div>
+          </div>
+          <div id="error-log-list" class="error-log-list">Aucune erreur enregistrée.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Gîte / Sleep Report Modal (z-index: 110) -->
+  <div id="modal-sleep" class="modal-backdrop sleep-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-md">
+      <div class="modal-head">
+        <h2 id="sleep-modal-title">🏠 Ton Gîte</h2>
+        <button class="btn-icon modal-close" data-close="modal-sleep">✕</button>
+      </div>
+      <div id="sleep-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Word / Idiom Definition Popover Modal (z-index: 130 — MUST stack above Journal!) -->
+  <div id="modal-vocab" class="modal-backdrop vocab-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-panel modal-sm vocab-panel">
+      <div class="modal-head">
+        <div class="vocab-title-group">
+          <h2 id="vocab-word-title">Mot</h2>
+          <span id="vocab-pos" class="vocab-pos">nom</span>
+        </div>
+        <div class="vocab-head-actions">
+          <button id="btn-vocab-speak" class="btn-icon" title="Prononcer en français">🔊</button>
+          <button class="btn-icon modal-close" data-close="modal-vocab">✕</button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div id="vocab-lemma" class="vocab-lemma"></div>
+        <div id="vocab-meaning" class="vocab-meaning">Recherche…</div>
+        <p id="vocab-note" class="vocab-note"></p>
+        <div id="vocab-mastery-box" class="vocab-mastery-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Boot Script -->
+  <script type="module">
+    const bootEl = document.getElementById('boot-status');
+    import('./src/main.js?v=18')
+      .then(() => {
+        window.__TIMEGAME_BOOTED__ = true;
+        if (bootEl) {
+          bootEl.textContent = '✅ Ready! Choose a profile to start the Prologue.';
+          bootEl.style.color = '#7de6a8';
+        }
+      })
+      .catch((err) => {
+        window.__recordEarlyError__('Échec chargement module : ' + (err && err.message ? err.message : String(err)));
+      });
+  </script>
+</body>
+</html>

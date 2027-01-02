@@ -12,7 +12,7 @@ export async function startGame({ romance = 'women', gender = 'male', save = nul
   const server = http.createServer(async (req, res) => {
     const path = normalize(decodeURIComponent(new URL(req.url, 'http://x').pathname));
     try {
-      const body = await readFile(join(ROOT, path === '/' ? 'index.html' : path));
+      const body = await readFile(join(ROOT, path === '/' ? 'old.html' : path));
       res.writeHead(200, { 'content-type': TYPES[extname(path)] || 'text/html' }).end(body);
     } catch { res.writeHead(404).end(); }
   });
@@ -26,7 +26,7 @@ export async function startGame({ romance = 'women', gender = 'male', save = nul
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.route((u) => u.origin !== base, (r) => r.abort());
-  const open = async () => { await page.goto(`${base}/index.html?debug=1`); await page.waitForFunction('window.__contretemps && window.__TIMEGAME_BOOTED__'); await page.waitForTimeout(300); };
+  const open = async () => { await page.goto(`${base}/old.html?debug=1`); await page.waitForFunction('window.__contretemps && window.__TIMEGAME_BOOTED__'); await page.waitForTimeout(300); };
   await open();
   if (save) {
     await page.evaluate((s) => localStorage.setItem('timegame_save_profile_1_v10', JSON.stringify(s)), save);

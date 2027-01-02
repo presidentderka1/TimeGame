@@ -1,13 +1,13 @@
 # Contretemps
 
-Walkable painted time-loop RPG for learning French. No build step: serve the folder and open `index.html`.
+Walkable painted time-loop RPG for learning French. No build step: serve the folder and open `index.html`: three profiles, each with its own saved game, all leading to the Full Build (`full.html?profile=1` to `3`). The original game is kept in `old.html`, without a link in the menu.
 
 - `?debug=1` shows the time-preview buttons and exposes `window.__contretemps`.
 - `npm install && npm test` plays Chapter 1 in Chrome (about 2 minutes). Set `CHROME_PATH` if Chrome is not found.
 - `npm run test:data` checks scenes, flags and time gates in under a second.
 
 Time travel lives in `src/history.js`: player actions are logged, and any moment of the day is rebuilt by replaying them with the clockwork events.
-When you ship a change, bump every `?v=` number in `index.html` and `src/main.js`.
+When you ship a change, bump every `?v=` number in `old.html` and `src/main.js` (original game), or in `full.html` (Full Build).
 
 ## The living Thursday (`thursday.html`)
 
@@ -19,7 +19,7 @@ A separate page that reuses the same art, voices and dialogue box. The day is si
 
 ## Full Build, version 2 (`full.html`)
 
-Title screen → **Full Build Version 2**. Prologue (Tuesday, in English) and Chapter 1 (Thursday, in French) in one living simulation. It has its own save and does not touch the other versions.
+Prologue (Tuesday, in English) and Chapter 1 (Thursday, in French) in one living simulation. It has its own save and does not touch the other versions.
 
 | File in `src/full/` | What it holds |
 | --- | --- |

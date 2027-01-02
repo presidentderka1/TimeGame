@@ -20,6 +20,7 @@ import { DRINKS, ORDER, ASK, serve, tip } from './cafe.js';
 import { missions, missionOf } from './missions.js';
 import { SEATS, neighbours, HUSH } from './concert.js';
 import { shortcuts } from './keys.js';
+import { profile, saveKey } from './profiles.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
 import { evidence, band as bandOf, RATE } from './level.js';
@@ -28,7 +29,7 @@ import { Cinema, coldOpen, departure, arrival } from './cinema.js';
 import { FullDialogue } from './dialogue.js';
 import { mask } from './caption.js';
 
-const SAVE = 'contretemps_full_v2';
+const SAVE = saveKey(profile);
 const MUTE = 'contretemps_full_mute';
 const params = new URLSearchParams(location.search);
 const $ = (id) => document.getElementById(id);
@@ -724,7 +725,7 @@ async function boot() {
   $('v-continue').onclick = () => { const x = readSave(); x.k.mode = mode; resume(x); };
   $('v-new').onclick = sure(async () => { prepare(null, mode); game.act = 'tuesday'; setLang('en'); await cinema.play(coldOpen(hero())); load([], day().start); enterView(cfg().start); save(); });
   $('f-skip').onclick = sure(async () => { prepare(null, mode); await chooseLevel(); await land(); });
-  syncSettings(); $('v-boot').textContent = ''; $('v-new').disabled = false; $('f-skip').disabled = false; setLang('en');
+  $('f-profile').textContent = `PROFILE ${profile}`; syncSettings(); $('v-boot').textContent = ''; $('v-new').disabled = false; $('f-skip').disabled = false; setLang('en');
 }
 function prepare(s, mode) {
   stopListening(); game.ff = null; const h = s?.hero || { name: $('v-name').value.trim() || 'Alex', gender: $('v-gender').value, romance: $('v-romance').value, outfit: 'travel' };

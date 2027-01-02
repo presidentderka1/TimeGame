@@ -146,3 +146,12 @@ run('going back to change one thing: the rest of the day looks after itself, and
   await g.page.waitForTimeout(100); assert.equal(await g.ev(() => __full.view.sceneId), 'eglise_interieur'); assert.ok(await g.f('met')); assert.ok(await g.f('benoit_remind')); assert.equal(await g.ev(() => __full.village.items.capo), 'julien'); assert.equal(await g.f('bag'), undefined, 'the baguette was crossed out');
   await key('b'); assert.match(await g.page.innerText('#v-card-title'), /sac/); await key('Enter'); await key('m'); assert.ok(await g.page.locator('#v-modal-map:not(.hidden)').count()); await key('Digit1'); await g.idle(); assert.equal(await g.ev(() => __full.view.sceneId), 'place_cornieres');
 });
+
+run('the menu: three profiles, three saved games, all in the new version', 'debug=1&fast=1', async (g) => {
+  const menu = g.page.url().replace(/full\.html.*/, 'index.html'); const names = ['Ann', 'Bob', 'Cleo'];
+  await g.ev(() => localStorage.setItem('contretemps_full_v2', JSON.stringify({ v: 2, act: 'tuesday', k: { done: false }, log: [], t: 600, hero: { name: 'Before', gender: 'male', romance: 'women' } })));
+  await g.page.goto(menu); await g.shot('menu'); assert.match(await g.page.innerText('[data-profile="1"]'), /Before/); assert.match(await g.page.innerText('[data-profile="2"]'), /New game/); await g.ev(() => localStorage.clear());
+  for (const n of [1, 2, 3]) { await g.page.goto(menu); await g.page.click(`[data-profile="${n}"]`); await g.page.waitForFunction(() => !document.getElementById('v-new').disabled); assert.match(await g.page.innerText('#f-profile'), new RegExp(n)); await g.page.fill('#v-name', names[n - 1]); await g.page.click('#v-new'); await g.page.waitForSelector('#cine:not(.hidden)'); await g.page.click('#cine-skip'); await g.page.waitForSelector('#v-shell:not(.hidden)'); await g.page.waitForFunction(() => Object.keys(localStorage).some((k) => k.startsWith('contretemps_full_v2'))); await g.page.waitForTimeout(400); }
+  await g.page.goto(menu); await g.shot('menu'); for (const n of [1, 2, 3]) assert.match(await g.page.innerText(`[data-profile="${n}"]`), new RegExp(names[n - 1]));
+  await g.page.click('[data-profile="2"]'); await g.page.waitForSelector('#v-continue:not(.hidden)'); assert.equal(await g.page.inputValue('#v-name'), 'Bob'); await g.shot('profile');
+});
