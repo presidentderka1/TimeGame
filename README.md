@@ -24,6 +24,7 @@ Title screen → **Full Build Version 2**. Prologue (Tuesday, in English) and Ch
 | File in `src/full/` | What it holds |
 | --- | --- |
 | `tuesday.js`, `thursday.js`, `talk.js` | schedules, overheard scenes, conversations (**spoilers**) |
+| `shops.js` | the three stalls: prices, what sells out and when (**spoilers**) |
 | `simple.js` | every French line again, easier, with its meaning |
 | `ways.js` | natural / stiff / off ways of saying the same thing, and why |
 | `notes.js` | "Tu notes quoi ?" comprehension questions |

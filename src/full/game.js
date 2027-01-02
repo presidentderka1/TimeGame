@@ -15,6 +15,7 @@ import * as tue from './tuesday.js';
 import { THURSDAY, FACTS, ATELIER, MISTAKES, invited, diagnose } from './thursday.js';
 import { talk as thuTalk, hint as thuHint, epilogue, MISSED } from './talk.js';
 import { LINES, SAYS } from './simple.js';
+import { PRODUCTS, SHOPS, CLOSING, PAIRING, purse, inStock, basket } from './shops.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
 import { evidence, band as bandOf, RATE } from './level.js';
@@ -157,7 +158,8 @@ function tuesdayMinute(v, m) {
 function thursdayMinute(v, m) {
   if (m === 1170) concert();
   if (m === 1282 && !(v.f.party_on && invited(v)) && !v.f.missed) { v.f.missed = true; const codes = missed(diagnose(v)); card(t('missedTitle'), [...codes.map(question), 'Tant que tu n’as pas dormi, rien n’est perdu : tu peux revenir à n’importe quelle minute de la journée.'], [["J'y pense", null], ['⌚ Ouvrir le carnet', () => openNotebook()]]); }
-  if (v.f.refus && !v.f.missed) { v.f.missed = true; missed(['perso']); toast(txt(question('perso')), t('missedTitle')); }
+  const slip = v.f.refus ? 'perso' : v.f.rate_repas ? 'repas' : null;
+  if (slip && !v.f.missed) { v.f.missed = true; missed([slip]); toast(txt(question(slip)), t('missedTitle')); }
   if (game.walk && m >= 1254 && !game.talking) { const n = v.npcs[game.walk]; const w = v.where(n); if (w.scene === game.view.sceneId && !n.enc) { const id = game.walk; game.walk = null; game.ff = null; show('v-ff', false); toast(t('joins', npc(id).name)); setTimeout(() => { if (!blocked()) startTalk(id); }, 0); } else if (!w.scene || m > 1266) game.walk = null; }
   if (m >= 1262 && v.f.party_on && invited(v) && !v.f.told) { v.f.told = true; toast('La porte en bois, rue de la Justice, est ouverte.', "On t'attend"); }
   game.st.day.dayFlags.invited_to_soiree = Boolean(invited(v));
@@ -193,7 +195,7 @@ function groups(log) {
   const out = []; let cur = null; const wrong = game.act === 'thursday' ? MISTAKES : /^$/;
   for (const a of log) {
     if (a.a === 'open') cur = { t: a.t, npc: a.npc, scene: a.scene, topics: [], cost: 1 };
-    else if (a.a === 'topic' && cur) cur.topics.push(a.id); else if (a.a === 'close' && cur) { cur.cost = a.cost; if (cur.topics.length && !cur.topics.some((x) => wrong.test(x))) out.push(cur); cur = null; } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
+    else if (a.a === 'topic' && cur) cur.topics.push(a.id); else if (a.a === 'close' && cur) { cur.cost = a.cost; cur.topics = cur.topics.filter((x) => !x.startsWith('buy_') || PAIRING.includes(x.slice(4))); if (cur.topics.length && !cur.topics.some((x) => wrong.test(x))) out.push(cur); cur = null; } else if (a.a === 'take') out.push({ t: a.t, item: a.item, scene: a.scene });
   }
   return out;
 }
@@ -203,9 +205,9 @@ function echo(m) {
     const g = k.echo.shift(); if (g.t < v.t - 3 || g.t >= 1170) continue;
     if (g.item) { const hs = game.world.scenes[g.scene]?.hotspots.find((x) => x.id === g.item); if (hs?.show?.(v)) { v.act({ a: 'take', item: g.item, scene: g.scene }); toast(hs.label, t('asBefore')); } continue; }
     const n = v.npcs[g.npc]; const w = v.where(n); if (!n || n.held || (w.scene || n.door?.[0]) !== g.scene) continue;
-    const offered = () => cfg().talk(v, knows, g.npc, game.k).topics; if (!offered().some((x) => x.id === g.topics[0])) continue;
+    const offered = () => cfg().talk(v, knows, g.npc, game.k).topics; const buys = g.topics[0].startsWith('buy_'); if (buys ? !g.topics.some((x) => inStock(v, x.slice(4))) : !offered().some((x) => x.id === g.topics[0])) continue;
     v.act({ a: 'open', npc: g.npc, scene: g.scene }); let first = '';
-    for (const id of g.topics) { const x = offered().find((y) => y.id === id); if (x && !first) first = x.say; if (x || day().effects[id]) v.act({ a: 'topic', npc: g.npc, id }); }
+    for (const id of g.topics) { if (buys) { if (!inStock(v, id.slice(4))) continue; first ||= PRODUCTS[id.slice(4)].name; } const x = offered().find((y) => y.id === id); if (x && !first) first = x.say; if (x || day().effects[id]) v.act({ a: 'topic', npc: g.npc, id }); }
     v.act({ a: 'close', npc: g.npc, cost: g.cost }); toast(`${npc(g.npc).name} : « ${txt(first)} »`, t('asBefore'));
   }
 }
@@ -329,7 +331,7 @@ function startTalk(id) {
     const way = x.choice.picked; if (way?.tier === 'best') game.k.best[x.id] = (game.k.best[x.id] || 0) + 1;
     v.act({ a: 'topic', npc: id, id: x.id }); if (x.fx && x.fx !== x.id) v.act({ a: 'topic', npc: id, id: x.fx });
     game.seen = v.events.length; game.cost += x.until ? Math.max(3, x.until - game.time) : x.cost || 1; if (x.cost >= 12) game.k.costs[x.id] = true;
-    learn(x.learn); if (x.cutscene) game.after = x.cutscene; if (x.move) game.moveTo = x.move; if (x.home) game.then = goHome; if (x.watch) game.then = () => openNotebook('agenda', 11 * 60);
+    learn(x.learn); if (x.cutscene) game.after = x.cutscene; if (x.move) game.moveTo = x.move; if (x.home) game.then = goHome; if (x.shop) game.then = () => openShop(x.shop); if (x.watch) game.then = () => openNotebook('agenda', 11 * 60);
     const say = voiced(x.reply); (game.meanings ||= {})[say.text] = say.en; const node = { mood: x.mood || 'warm', text: say.text, glossary: gloss(x.g), help: say };
     if (x.more) node.choices = list(x.more, false); else if (x.end) node.end = true; else if (x.then || x.retry) { open(`${name}q`); node.next = `${name}q`; }
     else { const d = cfg().talk(v, knows, id, game.k); if (d.topics.length && !d.check) node.choices = list(d.topics); else node.end = true; }
@@ -344,6 +346,36 @@ function endTalk() {
   wait(game.time + cost, { busy: true, rate: cost / Math.min(2.6, 0.5 + cost * 0.13), done: finish });
 }
 function goHome() { wait(19 * 60 + 30, { busy: true, rate: 130, done: () => { game.view.enterScene('home', 980, 520, true); save(); } }); }
+
+// ---------- At the stall ----------
+function openShop(id) {
+  const v = game.village, shop = SHOPS[id]; if (!shop.open(v)) return; const mine = new Set(); let en = band() === 1; const fr = npc(id);
+  const say = (text) => audio.speak({ text, voiceName: fr.voiceName, gender: fr.gender, lang: 'fr-FR' }).catch(() => {});
+  const total = () => [...mine].reduce((s, x) => s + PRODUCTS[x].price, 0);
+  const draw = () => {
+    const box = document.createElement('div'); box.className = 'f-shop'; const left = purse(v) - total();
+    for (const [pid, p] of Object.entries(PRODUCTS)) {
+      if (p.shop !== id) continue; const had = basket(v).includes(pid), gone = !had && !inStock(v, pid);
+      const b = document.createElement('button'); b.className = 'f-item'; b.dataset.item = pid; b.disabled = had || gone || (!mine.has(pid) && p.price > left); b.setAttribute('aria-pressed', mine.has(pid));
+      b.innerHTML = '<strong></strong><em></em><span></span><small></small>'; b.children[0].textContent = p.name; b.children[1].textContent = had ? 'dans ton panier' : gone ? (p.soon?.(v) ? 'pas encore cuite' : 'il n’y en a plus') : `${p.price} €`; b.children[2].textContent = p.text; b.children[3].textContent = en ? p.en : '';
+      b.onclick = () => { if (mine.delete(pid)) audio.playSfx('tap'); else { mine.add(pid); say(`${p.name}. Et avec ceci ?`); } draw(); }; box.append(b);
+    }
+    const foot = document.createElement('p'); foot.className = 'f-purse'; foot.textContent = `${mine.size ? `Ça fait ${total()} €. ` : ''}Il te reste ${left} €${v.f.adapter ? '.' : ' en liquide : ton téléphone n’a plus de batterie.'}`; box.append(foot);
+    const tr = [en ? 'Sans l’anglais' : 'EN', () => { en = !en; if (en) evidence(game.k, game.k.lv, 0, 0.04); draw(); }];
+    if (!mine.size) { card(`🧺 ${shop.title}`, box, [tr, ['Rien pour l’instant, merci.', null]]); return; }
+    if (!learning()) { card(`🧺 ${shop.title}`, box, [tr, ['Laisser', null], [CLOSING[0].text(shop.vous), () => pay()]]); return; }
+    const how = document.createElement('div'); how.className = 'f-levels'; const q = document.createElement('p'); q.className = 'f-how'; q.textContent = t('howSay'); how.append(q);
+    order.forEach((c) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = c.text(shop.vous); b.onclick = () => { evidence(game.k, c.tier === 'bad' ? 1.5 : 2, c.tier === 'best' ? 1 : c.tier === 'good' ? 0.45 : 0, 0.06); show('v-card', false); pay(c); }; how.append(b); }); box.append(how);
+    card(`🧺 ${shop.title}`, box, [tr, ['Laisser', null]]);
+  };
+  const order = CLOSING.map((c) => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const pay = (c) => {
+    const sum = total(); v.act({ a: 'open', npc: id, scene: v.where(v.npcs[id]).scene }); for (const x of mine) v.act({ a: 'topic', npc: id, id: `buy_${x}` }); v.act({ a: 'close', npc: id, cost: 1 }); game.seen = v.events.length;
+    audio.playSfx(c?.tier || 'best'); say(`Ça fait ${sum} euro${sum > 1 ? 's' : ''}, s'il ${shop.vous ? 'vous' : 'te'} plaît. Merci, bonne journée !`); toast([...mine].map((x) => PRODUCTS[x].name).join(', '), `🧺 Ton panier · −${sum} €`); save();
+    if (c) { const p = document.createElement('p'); p.textContent = `${t(`${c.tier}Label`)}. ${c.why}`; const body = [p]; if (c.tier !== 'best') { const n = document.createElement('p'); n.textContent = t('naturally', CLOSING[0].text(shop.vous)); body.push(n); } card(`« Merci, bonne journée ! »`, body); }
+  };
+  draw();
+}
 
 // ---------- Painted cutscenes of Thursday ----------
 const painted = (n) => `./assets/scenes/${n}.webp?v=14`;
@@ -443,6 +475,7 @@ function setDial(m) {
 function renderFacts() {
   const el = $('v-facts'); el.innerHTML = ''; const facts = game.k.facts.filter((id) => cfg().facts[id]);
   if (!facts.length) { el.innerHTML = '<p class="modal-intro"></p>'; el.firstChild.textContent = t('noFacts'); }
+  if (game.act === 'thursday') { const c = document.createElement('article'); c.className = 'v-fact'; const b = document.createElement('strong'); b.textContent = '🧺 Ton panier'; const p = document.createElement('p'); p.textContent = `${basket(game.village).map((x) => PRODUCTS[x].name).join(', ') || 'Vide'}. Il te reste ${purse(game.village)} €.`; c.append(b, p); el.append(c); }
   const gaps = game.act === 'thursday' ? Object.keys(game.k.missed || {}).filter((c) => game.k.missed[c] && MISSED[c]) : [];
   if (gaps.length) { const c = document.createElement('article'); c.className = 'v-fact f-missed'; const b = document.createElement('strong'); b.textContent = t('missedTitle'); c.append(b); gaps.forEach((g) => { const q = paragraph(txt(question(g)), question(g)); const e = q.querySelector('small.hidden'); if (e) { const full = e.textContent; e.textContent = 'EN'; e.className = ''; e.style.cursor = 'pointer'; e.onclick = () => { e.textContent = full; }; } c.append(q); }); el.append(c); }
   facts.reverse().forEach((id) => { const f = cfg().facts[id]; const c = document.createElement('article'); c.className = 'v-fact'; const b = document.createElement('strong'); b.textContent = `${f[0]} ${txt(f[1])}`; const p = document.createElement('p'); if (ui.lang === 'fr') french(p, txt(f[2])); else p.textContent = txt(f[2]); c.append(b, p);

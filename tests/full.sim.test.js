@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { Village } from '../src/full/sim.js';
 import { THURSDAY, FACTS, MISTAKES, invited, diagnose } from '../src/full/thursday.js';
+import { PRODUCTS, PAIRING, inStock, purse, perfect } from '../src/full/shops.js';
 import { talk, hint, epilogue, MISSED } from '../src/full/talk.js';
 import * as tue from '../src/full/tuesday.js';
 import { LINES, SAYS } from '../src/full/simple.js';
@@ -22,12 +23,13 @@ function play({ day, talk: say }, plan, until, x = {}) {
   for (const [t, who, topics, know = all] of plan) {
     v.run(t); if (who === 'take') { v.act({ a: 'take', item: topics }); continue; }
     v.act({ a: 'open', npc: who }); let cost = 0;
-    for (const id of topics) { const c = say(v, know, who, x).topics.find((y) => y.id === id) || { id, cost: 1, loose: !/^(shop|tourte|tip|verres|courses|disc)_/.test(id) }; assert.ok(!c.loose, `${id} not offered by ${who} at ${t}`); v.act({ a: 'topic', npc: who, id }); if (c.fx && c.fx !== id) v.act({ a: 'topic', npc: who, id: c.fx }); cost += c.until ? c.until - v.t : c.cost; }
+    for (const id of topics) { const c = say(v, know, who, x).topics.find((y) => y.id === id) || { id, cost: 1, loose: !/^(buy|shop|tip|verres|courses|disc)_/.test(id) }; if (id.startsWith("buy_")) assert.ok(inStock(v, id.slice(4)), `${id} sold out at ${t}`); assert.ok(!c.loose, `${id} not offered by ${who} at ${t}`); v.act({ a: 'topic', npc: who, id }); if (c.fx && c.fx !== id) v.act({ a: 'topic', npc: who, id: c.fx }); cost += c.until ? c.until - v.t : c.cost; }
     v.act({ a: 'close', npc: who, cost });
   }
   return v.run(until);
 }
-const WIN = [[h(9, 45), 'elodie', ['met_elodie']], [h(9, 52), 'claire', ['buy_tourte', 'tourte_entiere']], [h(10, 8), 'benoit', ['remind_benoit']], [h(10, 46), 'marc', ['rugby']], [h(10, 58), 'take', 'capo'], [h(11, 2), 'julien', ['give_capo']], [h(11, 30), 'nadia', ['tell_nadia']], [h(11, 40), 'take', 'colis'], [h(11, 52), 'elodie', ['parcel_elodie']], [h(12, 30), 'talia', ['ta_tip', 'tip_fournil', 'tip_15']]];
+const WIN = [[h(9, 45), 'elodie', ['met_elodie']], [h(9, 52), 'claire', ['buy_seigle']], [h(10, 2), 'nadia', ['buy_sec', 'buy_noix']], [h(10, 8), 'benoit', ['remind_benoit']], [h(10, 46), 'marc', ['rugby']], [h(10, 58), 'take', 'capo'], [h(11, 2), 'julien', ['give_capo']], [h(11, 30), 'nadia', ['tell_nadia']], [h(11, 40), 'take', 'colis'], [h(11, 52), 'elodie', ['parcel_elodie']], [h(12, 30), 'talia', ['ta_tip', 'tip_fournil', 'tip_15']]];
+const GIFT = [h(21, 14), 'claire', ['cl_cadeau']];
 const VOUCH = [h(20, 56), 'talia', ['ta_party']];
 const done = { checks: { sy1: true, sy2: true, ca1: true, ca2: true } };
 
@@ -40,14 +42,16 @@ test('prologue: the room is lost if nobody acts, and can be saved with what you 
 });
 test('Thursday still goes wrong alone, and right when planned; a gift reaches the table', () => {
   const a = new Village(world, THURSDAY).run(h(22)); assert.ok(!a.f.party_on && a.f.leak);
-  const w = play(T, [...WIN, VOUCH, [h(21, 14), 'claire', ['cl_cadeau']], [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe']]], h(22)); assert.ok(w.f.party_on && invited(w) && w.f.couple && w.f.cadeau_donne && w.f.date);
+  const w = play(T, [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe']]], h(22)); assert.ok(w.f.party_on && invited(w) && w.f.couple && w.f.cadeau_donne && w.f.date);
   assert.ok(play(T, [[h(11, 50), 'sabine', ['sa_adapt']]], h(12)).f.adapter);
 });
 test('every French line has an English meaning and, when it is hard, an easier version', () => {
   const missing = new Set(); const need = (raw, who) => { if (!raw || String(world.npcs[who]?.lang || 'fr').startsWith('en')) return; if (!LINES[raw]?.[1]) missing.add(`${who}: ${raw}`); };
   const scan = (D, plans, from, to, xs) => { const deep = (ys, id, x, n = 0) => ys.forEach((y) => { need(y.reply, id); assert.ok(y.say && y.say.length < 90, y.id); if (y.more && n < 4) deep(y.more, id, x, n + 1); }); for (const plan of plans) for (let t = from; t < to; t += 15) { const v = play(D, plan.filter((p) => p[0] < t), t, done); for (const id of Object.keys(v.npcs)) for (const k of [all, none]) for (const x of xs) { const d = D.talk(v, k, id, x); need(d.open, id); deep(d.topics, id, x); } for (const [id, e] of Object.entries(v.enc)) e.lines.forEach((l) => need(l.text, l.who)); v.events.filter((e) => e.kind === 'say').forEach((e) => need(e.text, e.who)); assert.ok((D === T ? hint : tue.hint)(v, all)); } };
-  scan(T, [[], [...WIN, VOUCH], [...WIN, VOUCH, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute', 'bp_metier', 'b3_refus']]], [[h(9, 46), 'elodie', ['rude_elodie']], [h(10), 'mathilde', ['ma_courses']], [h(11, 20), 'nadia', ['na_courses', 'courses_inv']], [h(12, 15), 'claire', ['claire_marc']], [h(12, 30), 'talia', ['ta_tip', 'tip_fournil', 'tip_13']], [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_deux']]],
+  scan(T, [[], [...WIN, VOUCH], [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute', 'bp_metier', 'b3_refus']]], [[h(9, 46), 'elodie', ['rude_elodie']], [h(10), 'mathilde', ['ma_courses']], [h(11, 20), 'nadia', ['na_courses', 'courses_inv']], [h(12, 15), 'claire', ['claire_marc']], [h(12, 30), 'talia', ['ta_tip', 'tip_fournil', 'tip_13']], [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_deux']]],
     [...WIN.slice(0, -1), [h(12, 30), 'talia', ['ta_tip', 'tip_stand', 'tip_15']], [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_ok']], [h(15, 20), 'henri', ['he_discours', 'disc_merci']]], [...WIN, [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_tard']], VOUCH]], h(9, 40), h(22), [{}, { mode: 'story' }]);
+  const foods = [['buy_sec', 'buy_noisettes', 'buy_campagne'], ['buy_frais', 'buy_seigle'], ['buy_cepes'], ['buy_chocolatine'], ['buy_brebis']];
+  scan(T, [WIN.filter((p) => !['claire', 'nadia'].includes(p[1]) || p[2][0] === 'tell_nadia'), ...foods.map((f) => [...WIN.filter((p) => !p[2][0].startsWith?.('buy_')), [h(10, 20), 'nadia', f], VOUCH, GIFT, [h(21, 40), 'elodie', ['el_tantpis']]].sort((a, b) => a[0] - b[0]))], h(11, 30), h(22), [{}]);
   scan(P, [[], [[h(10, 30), 'camille', ['chat'], none]], [[h(11), 'camille', ['send_code', 'saved']]]], h(9, 30), h(21), [{}, done, { checks: { sy1: false, ca1: false } }, { checks: { sy1: true, ca1: true } }]);
   assert.deepEqual([...missing], []);
 });
@@ -83,9 +87,9 @@ test('Talia goes where and when she was told, and only the truth earns the door'
   const late = play(T, [[h(13, 10), 'talia', ['ta_tip', 'tip_fournil', 'tip_16']]], h(16, 30)); assert.ok(late.f.photo_rate);
 });
 test('no date without having learned something about them, and no cheating', () => {
-  const end = (ids) => play(T, [...WIN, VOUCH, [h(21, 40), 'elodie', ids]], h(22));
+  const end = (ids) => play(T, [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ids]], h(22));
   assert.ok(!end(['b1_voir', 'b2_ecoute', 'bp_metier', 'b3_refus']).f.date); assert.ok(end(['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe']).f.date);
-  const cut = play(T, [...WIN, [h(16, 16), 'elodie', []], VOUCH, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute']]], h(22)); assert.equal(cut.enc.e_pause.state, 'cut'); const ids = talk(cut, all, 'elodie').topics.map((x) => x.id); assert.ok(ids.includes('bp_trop') && !ids.includes('bp_gp'), 'nobody told you today');
+  const cut = play(T, [...WIN, [h(16, 16), 'elodie', []], VOUCH, GIFT, [h(21, 40), 'elodie', ['b1_voir', 'b2_ecoute']]], h(22)); assert.equal(cut.enc.e_pause.state, 'cut'); const ids = talk(cut, all, 'elodie').topics.map((x) => x.id); assert.ok(ids.includes('bp_trop') && !ids.includes('bp_gp'), 'nobody told you today');
 });
 test('story mode asks again instead of letting a mistake through, and every clue has two sources', () => {
   const v = new Village(world, THURSDAY).run(h(12, 30)); const tip = (mode) => talk(v, all, 'talia', { mode }).topics.find((x) => x.id === 'ta_tip').more;
@@ -95,4 +99,15 @@ test('story mode asks again instead of letting a mistake through, and every clue
   for (const t of [h(10), h(12, 30), h(16, 18), h(20, 57)]) for (const plan of [[], WIN, [[h(9, 50), 'mathilde', ['ma_courses']], [h(11, 20), 'nadia', ['na_courses', 'courses_ok']]]]) { const x = play(T, plan.filter((p) => p[0] < t), t); for (const id of Object.keys(x.npcs)) talk(x, all, id).topics.forEach((y) => { if (y.learn in src) (where[y.learn] ||= new Set()).add(y.id); }); }
   for (const f of Object.keys(src)) assert.ok(where[f]?.size >= 2, `${f}: ${[...(where[f] || [])]}`);
   for (const [c, qs] of Object.entries(MISSED)) { assert.equal(qs.length, 3); qs.forEach((x) => assert.ok(cardEn(x), `${c}: ${x}`)); }
+});
+
+test('food: it sells out, money runs out, and the wrong thing only shows in the evening', () => {
+  const at = (t, plan = []) => play(T, plan, t); const has = (v) => Object.keys(PRODUCTS).filter((id) => inStock(v, id));
+  for (const id of PAIRING) assert.ok(has(at(h(10))).includes(id), `${id} at ten`);
+  for (const t of [h(12, 41), h(14)]) for (const id of PAIRING) assert.ok(!has(at(t)).includes(id), `${id} at ${t}`);
+  assert.ok(!has(at(h(11, 58))).includes('sec'), 'Benoît bought the last one'); assert.ok(has(at(h(11, 58), WIN.filter((p) => p[1] !== 'claire' && p[2][0] !== 'buy_sec'))).includes('sec'), 'unless he speaks up'); assert.ok(!has(at(h(11, 46))).includes('seigle'));
+  const pair = PAIRING.reduce((s, id) => s + PRODUCTS[id].price, 0); assert.ok(pair <= 20 && pair + PRODUCTS.cepes.price > 20); assert.equal(purse(at(h(10, 30), [[h(10), 'nadia', ['buy_brebis', 'buy_noix', 'buy_sec', 'buy_frais']]])), 2);
+  const rest = WIN.filter((p) => !p[2][0].startsWith?.('buy_')); const empty = at(h(20, 57), rest); assert.ok(empty.f.party_on && empty.f.photo); const ids = talk(empty, all, 'talia').topics.map((x) => x.id); assert.ok(ids.includes('ta_vide') && !ids.includes('ta_party')); assert.deepEqual(diagnose(empty), ['vide']);
+  const wrong = at(h(21, 40), [...rest, [h(10, 20), 'nadia', ['buy_frais', 'buy_noix', 'buy_seigle']], VOUCH, GIFT].sort((a, b) => a[0] - b[0])); assert.ok(invited(wrong) && !perfect(wrong)); assert.deepEqual(talk(wrong, all, 'elodie').topics.map((x) => x.id), ['el_tantpis']);
+  const heard = new Set(); for (const [t, who, know] of [[h(10), 'claire'], [h(10), 'nadia']]) for (const x of talk(at(t, [WIN[0]]), all, who).topics) if (x.learn === 'gout') heard.add(x.id); assert.ok(heard.size >= 2, 'the shopkeepers know');
 });

@@ -1,6 +1,30 @@
 // Every French line once more, easier, and what it means. Used when the village slows down for you.
 // ⚠️ SPOILERS. Key: the original line. Value: [simpler French ('' = already simple), English].
 export const LINES = {
+"Bonjour Nadia. Euh… un Cabécou sec, s'il vous plaît. Comme d'habitude.": ["", "Hello Nadia. Er… an aged Cabécou, please. As usual."],
+"Ah, le dernier est parti ce matin ! Un frais, alors ? Je vous le mets dans une poche ?": ["Ah, il n'y a plus de sec ! Un frais, alors ? Dans une poche ?", "Ah, the last one went this morning! A fresh one, then? Shall I put it in a bag for you?"],
+"C'est le dernier de la journée ! Je vous le mets dans une poche ?": ["C'est le dernier ! Je le mets dans une poche ?", "It's the last one today! Shall I put it in a bag for you?"],
+"{L'Américain|L'Américaine} n'est pas chez Claire ? Talia voulait bien, pourtant.": ["{L'Américain|L'Américaine} n'est pas chez Claire ? Mais Talia a dit oui !", "The American isn't at Claire's? But Talia was willing."],
+"Les mains vides ? Ah non. Chez Claire, chacun apporte quelque chose.": ["", "Empty-handed? Oh no. At Claire's, everybody brings something."],
+"Et à cette heure-ci, tout est fermé. Il fallait y penser ce matin !": ["Et maintenant, tout est fermé. C'était ce matin !", "And at this hour everything's closed. That needed thinking about this morning!"],
+"Bien sûr ! Prends ton temps. Mais la tourte de seigle, elle part vite.": ["", "Of course! Take your time. But the rye loaf goes fast."],
+"Oh, il ne reste pas grand-chose ! Regarde.": ["Oh, il n'y a plus beaucoup de pain ! Regarde.", "Oh, there isn't much left! Have a look."],
+"{E} ? Toujours ma tourte de seigle. La baguette, <elle|il> dit que c'est du vent !": ["{E} ? Toujours la tourte de seigle. Jamais la baguette !", "{E}? Always my rye loaf. <She|He> says a baguette is just air!"],
+"Bien sûr ! Regardez, sentez, mais ne lavez rien.": ["", "Of course! Look, smell, but don't wash anything."],
+"Bien sûr ! Prenez votre temps.": ["", "Of course! Take your time."],
+"{E} ? Un Cabécou sec et un sachet de noix. Jamais le frais, et surtout pas de noisettes !": ["{E} ? Un Cabécou sec et des noix. Pas le frais, et pas de noisettes !", "{E}? An aged Cabécou and a bag of walnuts. Never the fresh one, and definitely no hazelnuts!"],
+"Le soir ? Un Cabécou de chez Nadia, le sec, avec des noix et la tourte de seigle de Claire. Mais bonne chance : à midi, tout est parti !": ["Le soir ? Un Cabécou sec de Nadia, des noix, et la tourte de seigle de Claire. Mais à midi, il n'y a plus rien !", "In the evening? One of Nadia's Cabécous, the aged one, with walnuts and Claire's rye loaf. But good luck: by noon it's all gone!"],
+"On va chez Claire, et je réponds de toi ! Tu apportes quoi ? … Rien ? Ah. Chez elle, on n'arrive jamais les mains vides. Et tout est fermé, maintenant…": ["On va chez Claire, et tu peux venir ! Tu apportes quoi ? … Rien ? Ah. Chez Claire, on apporte toujours quelque chose. Et tout est fermé, maintenant…", "We're going to Claire's, and I'll vouch for you! What are you bringing? … Nothing? Ah. Nobody ever turns up at her place empty-handed. And everything's closed now…"],
+"Tu es là ! Va d'abord saluer Claire, c'est elle qui reçoit. On se parle après.": ["Tu es là ! Va dire bonjour à Claire d'abord. On parle après.", "You're here! Go and say hello to Claire first, it's her party. We'll talk afterwards."],
+"Je reste un peu près du feu. Bonne soirée, {PLAYER}.": ["", "I'll stay by the fire for a bit. Enjoy your evening, {PLAYER}."],
+"Tu as vu la table ? C'est très gentil, tout ça. Moi, je cherchais un Cabécou sec, des noix et du pain de seigle… Tant pis !": ["Tu as vu la table ? C'est gentil. Moi, je cherche un Cabécou sec, des noix et du pain de seigle… Tant pis !", "Have you seen the table? That's all very kind. I was looking for an aged Cabécou, walnuts and some rye bread… Oh well!"],
+"La prochaine fois ! Allez, je vais écouter Julien. Bonne soirée.": ["", "Next time! Right, I'm going to listen to Julien. Have a good evening."],
+"Un Cabécou sec, des noix, et ma tourte ! Il ne fallait pas ! Attends un peu que {E} voie ça…": ["Un Cabécou sec, des noix, et ma tourte ! Il ne fallait pas ! {E} va être très <contente|content>…", "An aged Cabécou, walnuts, and my own loaf! You shouldn't have! Just wait till {E} sees this…"],
+"Du fromage et du pain ! Il ne fallait pas ! Je pose ça sur la table.": ["", "Cheese and bread! You shouldn't have! I'll put it on the table."],
+"Des champignons crus, à neuf heures du soir ! Il ne fallait pas… Lucas, sors la grande poêle !": ["Des champignons crus, à neuf heures du soir ! Il ne fallait pas… Lucas, prends la grande poêle !", "Raw mushrooms, at nine in the evening! You really shouldn't have… Lucas, get out the big pan!"],
+"Ma chocolatine de ce matin ? Il ne fallait… Enfin, c'est gentil. Vraiment.": ["", "My own chocolatine from this morning? You shouldn't… Well, it's kind of you. Really."],
+"Il ne fallait pas ! Merci, c'est gentil. Je pose ça sur la table.": ["", "You shouldn't have! Thank you, that's kind. I'll put it on the table."],
+"Le dernier Cabécou sec, avec des noix ! C'était toi ? Tu sais vivre, toi. … Tu sais, j'ai passé la semaine à avoir peur d'un morceau de bois. Un cadre de deux cent cinquante ans. C'est idiot, non ?": ["Un Cabécou sec, avec des noix ! C'était toi ? Merci ! … Tu sais, toute la semaine, j'ai eu peur d'un morceau de bois. Un vieux cadre. C'est bête, non ?", "The last aged Cabécou, with walnuts! Was that you? You know how to live. … You know, I've spent the week being afraid of a piece of wood. A two-hundred-and-fifty-year-old frame. Silly, isn't it?"],
 "Et toi, Claire, je peux te photographier au travail ? Il me manque une dernière photo, dans une belle lumière.": ["Claire, je peux te photographier au travail ? Je cherche une dernière photo, avec une belle lumière.", "What about you, Claire, can I photograph you at work? I'm missing one last photo, in beautiful light."],
 "Moi ? Viens quand tu veux, mais il n'y a rien à voir !": ["", "Me? Come whenever you like, but there's nothing to see!"],
 "Sabine, je vous rapporte votre livre. Il y a… une petite tache.": ["", "Sabine, I've brought back your book. There's… a little stain."],
@@ -1423,6 +1447,9 @@ export const LINES = {
 };
 // What your own answers mean: shown under the buttons at the gentlest level only.
 export const SAYS = {
+"Je peux regarder ce qu'il y a ?": "Can I see what you have?",
+"Et {E}, qu'est-ce qu'<elle|il> aime, en général ?": "And {E}, what does <she|he> usually like?",
+"La prochaine fois, peut-être.": "Next time, maybe.",
 "Vous avez appris ce métier où ?": "Where did you learn this trade?",
 "Pour ta photo, j'ai peut-être une idée.": "I may have an idea for your photo.",
 "Qu'est-ce que tu photographies, cette semaine ?": "What are you photographing this week?",

@@ -31,3 +31,5 @@
 @media (prefers-reduced-motion: reduce) { #cine-act, .flip, #cine-dial.stuck { animation: none; } }
 .f-levels .btn-primary small { color: #3a2608; }
 .f-missed { border: 1px solid rgba(124, 203, 245, .45); grid-column: 1 / -1; }
+.f-shop { display: grid; gap: 8px; } .f-item { font: inherit; color: inherit; text-align: left; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; background: rgba(255, 255, 255, .05); border: 1.5px solid rgba(255, 255, 255, .12); border-radius: 12px; padding: 10px 14px; cursor: pointer; }
+.f-item strong { color: #fae0a2; } .f-item em { font-style: normal; } .f-item span, .f-item small { grid-column: 1 / -1; font-size: .87rem; color: #cfc6dd; } .f-item small { color: #a9b9c9; } .f-item small:empty { display: none; } .f-item[aria-pressed="true"] { border-color: #ebc06c; background: rgba(235, 192, 108, .16); } .f-item:disabled { opacity: .5; cursor: default; } .f-purse { margin: 4px 0; }

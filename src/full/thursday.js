@@ -9,6 +9,7 @@ const CAR = 'carreyrou', RJ = 'rue_justice', PAR = 'eglise_parvis', EGL = 'eglis
 const h = (hh, mm = 0) => hh * 60 + mm;
 const L = (who, text, o = {}) => ({ who, text, ...o });
 
+import { buying, basket } from './shops.js';
 export const ATELIER = [RND, 862, 606];      // the workshop door
 const HOME_N = [PND, 300, 640], HOME_S = [RJ, 1100, 585], HOME_RSJ = [RSJ, 860, 400];
 
@@ -31,6 +32,7 @@ export const FACTS = {
   vouch: ['🤝', 'Il faut que quelqu’un réponde de toi', "La cour est petite, et Claire a promis d'être prudente. Pour les nouveaux, c'est Talia qui décide."],
   stranger: ['🧍', '« Je ne sais pas qui tu es »', "Talia ne fera pas entrer {un inconnu|une inconnue} dans la cour. Il faudrait qu'elle ait une raison de te faire confiance."],
   drawer: ['🗄️', 'Le tiroir de Sabine', "Au village, tout ce qui se perd finit dans le tiroir de Sabine, à la librairie, rue Notre-Dame."],
+  gout: ['🧀', 'Ce que {E} aime', "On t'a dit ce que {E} aime manger, le soir. Un fromage, mais pas n'importe lequel. Un pain, mais pas n'importe lequel. Et avec ça ?"],
   gift: ['🎁', 'Jamais les mains vides', "Tante Sylvie l'a dit : quand on est invité chez quelqu'un, on apporte quelque chose. Un fromage, du pain, des cèpes…"],
   crash: ['📣', 'Marc rameute ses copains', "Marc a appelé Didier : ce soir, ils débarquent à plusieurs dans la cour."],
   rugby: ['🏉', 'La demi-finale de 1998', "Marc peut parler une demi-heure de la demi-finale de 1998 contre Beaumont. Il suffit de lancer le sujet."],
@@ -58,7 +60,7 @@ export const invited = (v) => v.f.party_on && v.f.vouched; // somebody has to an
 // Something you may mention because somebody could have told you today, in this version of the day
 export const couldKnow = (v) => ['el_gp', 'sa_worry'].some((id) => v.log.some((a) => a.a === 'topic' && a.id === id && a.t <= v.t)) || (v.enc.e_pause && v.enc.e_pause.line >= 3);
 // What went wrong, in the order in which it makes sense to fix it
-export const diagnose = (v) => [!v.f.van_help && 'van', v.items.capo !== 'julien' && 'capo', v.f.leak && !v.f.marc_friend && 'crash', !(v.items.colis === 'elodie' && v.f.parcel_at < h(17)) && 'colis', !v.f.photo && 'photo'].filter(Boolean);
+export const diagnose = (v) => [!v.f.van_help && 'van', v.items.capo !== 'julien' && 'capo', v.f.leak && !v.f.marc_friend && 'crash', !(v.items.colis === 'elodie' && v.f.parcel_at < h(17)) && 'colis', !v.f.photo && 'photo', !basket(v).length && 'vide'].filter(Boolean);
 const tipOk = (v) => v.f.tip_h === 15 && v.f.tip_place === 'fournil';
 // Talia goes exactly where you told her, exactly when you told her
 const TIP_AT = { 13: h(12, 54), 15: h(14, 50), 16: h(15, 54), 17: h(16, 56) };
@@ -303,8 +305,8 @@ const encounters = [
     L('benoit', "… Pour vous, Nadia. Je viens pour vous.", { fx: (w) => { w.f.couple = true; } }),
     L('nadia', "Il vous en a fallu, du temps ! Venez donc m'attendre après le concert.", { g: [["il vous en a fallu, du temps", 'it certainly took you long enough!']] })
   ] : [
-    L('benoit', "Bonjour Nadia. Euh… un Cabécou, s'il vous plaît. Comme d'habitude.", { learn: 'benoit_nadia', g: [["comme d'habitude", 'as usual']], cue: ["comme d'habitude", "comme d'habitant", 'comme une habitude'] }),
-    L('nadia', "Comme tous les jeudis ! Je vous le mets dans une poche ?", { g: [['une poche', 'a bag (south-west)', 'Elsewhere in France: un sac. Here « une poche » is the normal word in any shop.']] }),
+    L('benoit', "Bonjour Nadia. Euh… un Cabécou sec, s'il vous plaît. Comme d'habitude.", { learn: 'benoit_nadia', g: [["comme d'habitude", 'as usual']], cue: ["comme d'habitude", "comme d'habitant", 'comme une habitude'] }),
+    L('nadia', basket(v).includes('sec') ? "Ah, le dernier est parti ce matin ! Un frais, alors ? Je vous le mets dans une poche ?" : "C'est le dernier de la journée ! Je vous le mets dans une poche ?", { g: [['une poche', 'a bag (south-west)', 'Elsewhere in France: un sac. Here « une poche » is the normal word in any shop.']] }),
     L('benoit', "C'est que… il est très… enfin, c'est très bon. Le fromage.", { g: [["c'est que", 'the thing is…']] }),
     L('nadia', "Et avec ceci ?", { g: [['et avec ceci', 'anything else?', 'What every French shopkeeper says']], cue: ['et avec ceci', 'et avec celui', 'et sans ceci'] }),
     L('benoit', "Rien. Enfin… non. Rien. Bonne journée, Nadia.", {})
@@ -526,6 +528,11 @@ const encounters = [
       L('henri', "Un colis ? Tiens… Il y avait un petit paquet dans mon fourgon, ce matin. Il n'était pas pour moi.", { learn: 'paquet' }),
       L('mathilde', "Henri ! Et vous n'avez rien dit ?", {})
     ],
+    vide: [
+      L('mathilde', "{L'Américain|L'Américaine} n'est pas chez Claire ? Talia voulait bien, pourtant.", {}),
+      L('henri', "Les mains vides ? Ah non. Chez Claire, chacun apporte quelque chose.", { learn: 'gift', g: [['les mains vides', 'empty-handed'], ['chacun', 'everybody / each person']] }),
+      L('mathilde', "Et à cette heure-ci, tout est fermé. Il fallait y penser ce matin !", { g: [['il fallait y penser', 'you should have thought of it']] })
+    ],
     photo: [
       L('henri', "{L'Américain|L'Américaine} n'est pas avec les autres ?", {}),
       L('mathilde', "Talia ne {le|la} connaît pas. Elle a cherché une photo toute la journée, et personne ne l'a aidée.", { learn: 'photo_what' }),
@@ -570,16 +577,15 @@ const effects = {
   warn_lucas: (v) => { v.f.lucas_warned = true; },
   rugby: () => {},
   sa_adapt: (v) => { v.f.adapter = true; },
-  buy_cabecou: (v) => { v.f.cadeau = 'cabecou'; },
-  buy_tourte: (v) => { v.f.cadeau = 'tourte'; },
-  buy_cepes: (v) => { v.f.cadeau = 'cepes'; },
+  ...buying,
+  el_tantpis: (v) => { v.f.rate_repas = true; },
   tip_fournil: (v) => { v.f.tip_place = 'fournil'; }, tip_stand: (v) => { v.f.tip_place = 'stand'; }, tip_eglise: (v) => { v.f.tip_place = 'eglise'; },
   tip_13: (v) => { v.f.tip_h = 13; }, tip_15: (v) => { v.f.tip_h = 15; }, tip_16: (v) => { v.f.tip_h = 16; }, tip_17: (v) => { v.f.tip_h = 17; },
   verres_ok: (v) => { v.f.verres = 'ok'; }, verres_deux: (v) => { v.f.verres = 'deux'; }, verres_tard: (v) => { v.f.verres = 'tard'; },
   courses_ok: (v) => { v.f.courses = 'ok'; }, courses_inv: (v) => { v.f.courses = 'non'; }, courses_deux: (v) => { v.f.courses = 'non'; },
   disc_merci: (v) => { v.f.discours = 'court'; }, disc_histoire: (v) => { v.f.discours = 'court'; }, disc_tout: (v) => { v.f.discours = 'long'; },
   vouch: (v) => { v.f.vouched = true; }, touche: (v) => { v.f.touche = true; }, refus: (v) => { v.f.refus = true; },
-  cl_cadeau: (v) => { v.f.cadeau_donne = v.f.cadeau; },
+  cl_cadeau: (v) => { v.f.cadeau_donne = true; },
   ju_range: (v) => { v.f.julien_range = true; if (v.items.capo === 'banc') v.items.capo = 'julien'; },
   marc_sorry: (v) => { v.f.marc_parle = true; },
   claire_marc: (v) => { v.f.claire_convaincue = true; v.f.claire_ami = true; },

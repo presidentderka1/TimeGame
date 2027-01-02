@@ -1,17 +1,12 @@
 // What people say when you walk up to them. ⚠️ SPOILERS.
 // talk(v, k, npcId) -> { open, mood, g, topics: [{ id, say, reply, cost, learn, fx, mood, g, why, tier }] }
+import { SHOPS, basket, perfect } from './shops.js';
 import { encoreOk, invited, couldKnow } from './thursday.js';
 
 const h = (hh, mm = 0) => hh * 60 + mm;
 const time = (t) => { const m = Math.floor(t % 60); return `${Math.floor(t / 60)}h${m ? String(m).padStart(2, '0') : ''}`; };
 const holds = (v, k) => k.has('capo_bench') || k.has('capo_sabine') || k.has('capo_lost') || k.has('song');
 
-// « Et avec ceci ? » : how you end every purchase in France
-const BYE_SHOP = (reply) => [
-  { id: 'shop_tout', tier: 'best', say: "Ce sera tout, merci.", why: 'The exact phrase every customer uses to close a purchase.', reply, cost: 1 },
-  { id: 'shop_rien', tier: 'good', say: "Non, rien d'autre, merci.", why: 'Correct and polite. « Ce sera tout » is what you will hear around you.', reply, cost: 1 },
-  { id: 'shop_fini', tier: 'bad', say: "J'ai fini, merci.", why: '« J\'ai fini » says you have finished doing something, like eating. To close a purchase: « Ce sera tout. »', reply, cost: 1 }
-];
 
 // Passing something on in your own words. Nobody tells you that you got it wrong: people simply act on what you said.
 // In story mode they ask again instead. ok: the right one has no `ask`.
@@ -27,6 +22,17 @@ const where = (v, x) => relay(x, [
   { id: 'tip_stand', say: "À l'étal de Claire, sur la place.", reply: "D'accord. Et à quelle heure ?", more: when(v, x), ask: "Sur la place ? L'après-midi, il n'y a plus de marché. Tu es {sûr|sûre} ?" },
   { id: 'tip_eglise', say: "À l'église, pendant les essais.", reply: "D'accord. Et à quelle heure ?", more: when(v, x), ask: "À l'église ? Il y fait tout noir ! Tu es {sûr|sûre} ?" }
 ]);
+
+// Opens the stall: see shops.js
+const stall = (v, id, reply) => SHOPS[id].open(v) && { id: `shop_${id}`, again: true, tier: 'best', say: "Je peux regarder ce qu'il y a ?", reply, cost: 1, end: true, shop: id };
+const taste = (v, id, reply, g = []) => v.f.met && { id, again: true, say: "Et {E}, qu'est-ce qu'<elle|il> aime, en général ?", reply, learn: 'gout', g, cost: 2 };
+// What Claire says depends on what you put on the table
+const gift = (v) => { const b = basket(v); const has = (...x) => x.some((y) => b.includes(y));
+  return perfect(v) ? "Un Cabécou sec, des noix, et ma tourte ! Il ne fallait pas ! Attends un peu que {E} voie ça…"
+    : has('sec', 'frais', 'brebis') && has('seigle', 'campagne', 'baguette') ? "Du fromage et du pain ! Il ne fallait pas ! Je pose ça sur la table."
+    : b.every((x) => ['cepes', 'girolles'].includes(x)) ? "Des champignons crus, à neuf heures du soir ! Il ne fallait pas… Lucas, sors la grande poêle !"
+    : b.length === 1 && has('chocolatine') ? "Ma chocolatine de ce matin ? Il ne fallait… Enfin, c'est gentil. Vraiment."
+    : "Il ne fallait pas ! Merci, c'est gentil. Je pose ça sur la table."; };
 
 const people = {
   elodie: (v, k, x) => {
@@ -63,7 +69,8 @@ const people = {
     if (v.f.concert) return {
       mood: 'warm', open: v.f.encore ? "Cette chanson, à la fin… J'en ai oublié de prendre des photos !" : "Joli concert. Un peu court, non ?",
       topics: [
-        v.f.party_on && v.f.photo && { id: 'ta_party', tier: 'best', say: "Vous faites quelque chose, maintenant ?", reply: "On va prendre un verre, à quelques-uns. Et toi, tu viens : je réponds de toi. La porte en bois, rue de la Justice.", fx: 'vouch', learn: 'vouch', g: [['je réponds de toi', 'I vouch for you', 'répondre de quelqu’un: to be responsible for somebody']], cost: 1 },
+        v.f.party_on && v.f.photo && !basket(v).length && { id: 'ta_vide', tier: 'best', say: "Vous faites quelque chose, maintenant ?", reply: "On va chez Claire, et je réponds de toi ! Tu apportes quoi ? … Rien ? Ah. Chez elle, on n'arrive jamais les mains vides. Et tout est fermé, maintenant…", mood: 'guarded', learn: 'gift', g: [['les mains vides', 'empty-handed'], ['je réponds de toi', 'I vouch for you']], cost: 2 },
+        v.f.party_on && v.f.photo && basket(v).length > 0 && { id: 'ta_party', tier: 'best', say: "Vous faites quelque chose, maintenant ?", reply: "On va prendre un verre, à quelques-uns. Et toi, tu viens : je réponds de toi. La porte en bois, rue de la Justice.", fx: 'vouch', learn: 'vouch', g: [['je réponds de toi', 'I vouch for you', 'répondre de quelqu’un: to be responsible for somebody']], cost: 1 },
         v.f.party_on && !v.f.photo && { id: 'ta_non', tier: 'best', say: "Vous faites quelque chose, maintenant ?", mood: 'guarded', reply: v.f.photo_rate ? "Un verre, entre amis. Mais la cour est petite, et ma photo… enfin, tu sais. Une autre fois, d'accord ?" : "Un verre, entre amis. Mais la cour est petite, et toi, qu'est-ce que je sais de toi ? J'ai couru après une photo toute la journée. Une autre fois ?", learn: 'stranger', g: [["j'ai couru après", 'I chased after'], ['une autre fois', 'another time']], cost: 1 },
         k.has('left_early') && !v.f.party_on && { id: 'ta_elodie', say: "{E} est déjà <partie|parti> ?", reply: "<Elle|Il> voulait dormir. Son colis n'est jamais arrivé, tu sais ?", learn: 'left_early', cost: 1 }
       ]
@@ -79,6 +86,7 @@ const people = {
         v.f.photo && { id: 'ta_photo3', tier: 'best', say: "Et la photo du fournil ?", reply: "Regarde. La farine, la lumière, ses mains… C'est la plus belle de la semaine. Merci.", cost: 2 },
         photos && { id: 'ta_photo1', say: "Fais voir celles de ce matin !", reply: "Tiens : Lucas au café, vers onze heures dix. Il me racontait sa soirée. Regarde la tête de Marc, juste derrière !", learn: 'leak', g: [['la tête de Marc', "the look on Marc's face"]], cost: 3 },
         photos && { id: 'ta_photo2', say: "Et celle-là, devant l'église ?", reply: v.f.van_help ? "Le matériel du concert. Il y a un tout petit colis sur la grande caisse, c'est drôle. Il n'a rien à faire là." : "Henri, tout seul avec ses caisses, le pauvre. Et sur la caisse, un tout petit colis. Il n'a rien à faire là, lui.", learn: 'parcel_church', g: [["il n'a rien à faire là", 'it has no business being there']], cost: 3 },
+        said(v, 'ta_village') && taste(v, 'ta_gout', "Le soir ? Un Cabécou de chez Nadia, le sec, avec des noix et la tourte de seigle de Claire. Mais bonne chance : à midi, tout est parti !", [['le sec', 'the aged one'], ['tout est parti', "it's all gone"]]),
         { id: 'ta_village', tier: 'best', say: "Je préfère les gens aux monuments. Tout le monde a quelque chose à raconter.", reply: "Exactement ! C'est pour ça que je photographie des mains, des regards… Toi, je t'aime bien.", fx: 'talia_ami', g: [['des regards', 'looks / glances']], cost: 4, why: 'Talking about people, not postcards, is how you win Talia over.' },
         { id: 'ta_el', say: "Tu connais {E} depuis longtemps ?", reply: "Depuis la fac. <Elle|Il> travaille trop et <elle|il> dit toujours que tout va bien. Quand <elle|il> dit « ça va, ça va » deux fois, c'est que ça ne va pas.", g: [['depuis la fac', 'since university']], cost: 3 },
         k.has('parcel_found') && v.items.colis === 'player' && { id: 'ta_colis', say: "J'ai un colis pour {E}. Je le lui donne où ?", reply: "Son colis ?! Mais <elle|il> l'attend depuis mardi ! File à l'atelier, rue Notre-Dame, et frappe fort : <elle|il> écoute la radio.", g: [['frappe fort', 'knock hard']], cost: 1 }
@@ -130,7 +138,7 @@ const people = {
 
   claire: (v, k) => {
     if (v.npcs.claire.scene === 'soiree_maison') return { mood: 'warm', open: v.f.cadeau_donne ? "Installe-toi ! Tout le monde se sert." : "Bienvenue ! Parle doucement : ma grand-mère dort juste au-dessus.", g: v.f.cadeau_donne ? [['tout le monde se sert', 'everybody helps themselves']] : [], topics: [
-      v.f.cadeau && !v.f.cadeau_donne && { id: 'cl_cadeau', tier: 'best', say: "Tiens, j'ai apporté un petit quelque chose.", reply: { cabecou: "Un Cabécou de chez Nadia ! Il ne fallait pas ! Tu as tout compris, toi. Je le pose sur la table.", tourte: "Ma propre tourte ! Il ne fallait pas ! C'est la première fois qu'on m'offre mon pain.", cepes: "Des cèpes de Benoît ! Il ne fallait pas ! Lucas, sors la grande poêle !" }[v.f.cadeau], fx: 'cl_cadeau', g: [['il ne fallait pas', "you shouldn't have!", 'What you always say when you receive a present, even if you are delighted']], cost: 1 }] };
+      basket(v).length > 0 && !v.f.cadeau_donne && { id: 'cl_cadeau', tier: 'best', say: "Tiens, j'ai apporté un petit quelque chose.", reply: gift(v), fx: 'cl_cadeau', g: [['il ne fallait pas', "you shouldn't have!", 'What you always say when you receive a present, even if you are delighted'], ['crus', 'raw'], ['la grande poêle', 'the big frying pan']], cost: 1 }] };
     if (v.f.concert) return {
       mood: v.f.party_on ? 'warm' : 'annoyed', open: v.f.party_on ? "Quelle soirée ! Et ce n'est pas fini." : "Ne m'en parle pas. J'avais tout préparé.",
       topics: [v.f.party_on && { id: 'cl_party', say: "Ah bon ? Qu'est-ce qu'il reste ?", learn: v.f.vouched ? null : 'vouch', reply: v.f.vouched ? "Un verre, chez ma grand-mère. Viens avec nous : la porte en bois, rue de la Justice !" : "Un verre, chez ma grand-mère. Mais je lui ai promis : pas d'inconnus. Si Talia répond de toi, tu viens.", g: v.f.vouched ? [] : [["pas d'inconnus", 'no strangers'], ['répond de toi', 'vouches for you']], fx: 'claire_ami', cost: 1 }]
@@ -140,9 +148,8 @@ const people = {
       g: [['ça sort du four', 'fresh out of the oven'], ['une chocolatine', 'a pain au chocolat (south-west)', 'Ask for a « pain au chocolat » here and you will be understood. And judged.'], ['une tourte de seigle', 'a big round rye loaf'], ["c'est du sport", "it's hard work!"]],
       topics: [
         { id: 'claire_ami', tier: 'best', say: "Elle sent tellement bon que je l'ai suivie jusqu'ici.", reply: "Oh, toi, tu sais parler aux boulangères ! Tiens, goûte-moi ça. C'est la recette de ma grand-mère.", fx: 'claire_ami', g: [['goûte-moi ça', 'try this!', 'The « moi » is just for warmth']], cost: 4 },
-        v.npcs.claire.scene === 'place_cornieres' && !v.f.cadeau && { id: 'buy_tourte', tier: 'best', say: "Je vais prendre une tourte, s'il te plaît.", reply: "Une tourte ! Je te la coupe, ou tu la veux entière ?", fx: 'buy_tourte', g: [['je te la coupe', 'shall I slice it for you?'], ['entière', 'whole']], cost: 2, more: [
-          { id: 'tourte_entiere', tier: 'best', say: "Entière, s'il te plaît. C'est pour offrir.", why: '« C\'est pour offrir » is the magic phrase: it says "this is a gift", and it often gets you nicer wrapping.', reply: "Pour offrir ? Alors je te mets la plus belle. Six euros, s'il te plaît !", cost: 1 },
-          { id: 'tourte_coupee', tier: 'good', say: "Coupée, s'il te plaît.", why: 'Natural and correct. For a present, a whole loaf travels better.', reply: "Et voilà. Six euros, s'il te plaît ! Mange-la vite, elle est meilleure aujourd'hui.", cost: 1 }] },
+        stall(v, 'claire', v.npcs.claire.scene === 'place_cornieres' ? "Bien sûr ! Prends ton temps. Mais la tourte de seigle, elle part vite." : "Oh, il ne reste pas grand-chose ! Regarde."),
+        taste(v, 'cl_gout', "{E} ? Toujours ma tourte de seigle. La baguette, <elle|il> dit que c'est du vent !", [["c'est du vent", "it's just air", 'Literally: it is wind, with nothing in it']]),
         k.has('lonely') && !v.f.claire_convaincue && v.t < h(16, 46) && { id: 'claire_marc', tier: 'best', say: "Et si vous invitiez Marc ? Je crois qu'il se sent seul.", mood: 'surprised', reply: "Marc ? … Il t'a dit ça ? C'est vrai que je lui ai menti, et que je m'en veux. Bon. J'irai lui parler au café, vers cinq heures moins le quart. Mais il vient seul !", fx: 'claire_marc', g: [['et si vous invitiez', 'how about inviting…', 'si + imparfait = a suggestion'], ["je m'en veux", 'I feel bad about it']], cost: 4, why: '« Et si… » + imparfait is the softest way to suggest something in French.' },
         v.npcs.claire.scene !== 'rue_saint_jacques' && v.t < h(13, 40) && { id: 'cl_apres', say: "Tu fais quoi, après le marché ?", reply: "Je pétris le pain de demain ! Au fournil, rue Saint-Jacques, devant ma petite fenêtre.", learn: 'photo_where', g: [['je pétris', 'I knead']], cost: 2 },
         v.npcs.claire.scene === 'rue_saint_jacques' && v.t < h(16, 20) && { id: 'cl_verres', tier: 'best', say: "Je peux t'aider ?", reply: "Oh oui ! Tu passes au café ? Dis à Lucas : douze verres, avant dix-huit heures. J'ai de la pâte jusqu'aux coudes !", g: [["jusqu'aux coudes", 'up to my elbows']], cost: 2 },
@@ -179,7 +186,7 @@ const people = {
       g: [['dans la rosée', 'in the morning dew'], ['ramassés', 'picked / gathered']],
       topics: [
         k.has('promise') && v.enc.e_promesse && !v.f.benoit_remind && v.t < h(11, 12) && v.npcs.benoit.scene === 'place_cornieres' && { id: 'remind_benoit', tier: 'best', say: "Vous n'avez pas oublié Henri ? Onze heures et quart, Porte Notre-Dame.", mood: 'surprised', reply: "Ah mais non, pas du tout ! … Si. Complètement. Merci ! Je ne parle plus à personne jusqu'à onze heures.", fx: 'remind_benoit', cost: 2 },
-        v.npcs.benoit.scene === 'place_cornieres' && !v.f.cadeau && { id: 'buy_cepes', tier: 'best', say: "Je vais vous prendre une livre de cèpes, s'il vous plaît.", reply: "Une belle livre de cèpes ! Et avec ceci ?", fx: 'buy_cepes', g: [['une livre', 'a pound (500 g)', 'Still the normal way to buy mushrooms at a market']], cost: 2, more: BYE_SHOP("Quinze euros. Et surtout, ne les lavez pas ! Merci, bonne journée.") },
+        stall(v, 'benoit', "Bien sûr ! Regardez, sentez, mais ne lavez rien."),
         { id: 'be_cepes', say: "Vous les trouvez où ?", reply: "Haha ! On ne demande jamais ça. Ni à un chercheur de cèpes, ni à un homme amoureux.", g: [['ni… ni…', 'neither… nor…']], cost: 4 },
         k.has('goat') && !v.f.nadia_sait && { id: 'be_chevre', say: "Entre nous… vous aimez vraiment le chèvre ?", mood: 'surprised', reply: "… Parlez moins fort ! Nadia pourrait vous entendre.", g: [['entre nous', 'between you and me']], cost: 2 },
         k.has('goat') && k.has('benoit_nadia') && !v.f.nadia_sait && v.t < h(11, 44) && { id: 'be_courage', say: "Et si vous lui disiez la vérité, à Nadia ?", reply: "Moi ? Jamais de la vie. Je perdrais tous mes mots. Si elle me posait la question, à la rigueur…", g: [['jamais de la vie', 'not in a million years'], ['à la rigueur', 'at a push']], cost: 3 }
@@ -196,7 +203,8 @@ const people = {
       g: [['je vous fais goûter', 'shall I let you taste…?', 'faire + infinitive']],
       topics: [
         k.has('goat') && v.t < h(11, 44) && !v.f.nadia_sait && { id: 'tell_nadia', tier: 'best', say: "Vous savez que Benoît déteste le chèvre ?", mood: 'surprised', reply: "Benoît ? Impossible. Il m'en achète tous les… jeudis. Oh. … Oh ! Mais alors, pourquoi il vient ?", fx: 'tell_nadia', cost: 3 },
-        shop && !v.f.cadeau && { id: 'buy_cabecou', tier: 'best', say: "Je vais prendre un Cabécou, s'il vous plaît.", reply: "Un Cabécou ! Je vous le mets dans une poche. Et avec ceci ?", fx: 'buy_cabecou', g: [['une poche', 'a bag (south-west)'], ['et avec ceci', 'anything else?', 'The shopkeeper\'s question, everywhere in France']], cost: 2, more: BYE_SHOP("Trois euros, s'il vous plaît. Merci, et bonne journée !") },
+        stall(v, 'nadia', "Bien sûr ! Prenez votre temps."),
+        shop && taste(v, 'na_gout_e', "{E} ? Un Cabécou sec et un sachet de noix. Jamais le frais, et surtout pas de noisettes !", [['sec', 'dry / aged'], ['noix', 'walnuts'], ['noisettes', 'hazelnuts']]),
         shop && v.t < h(13, 10) && said(v, 'ma_courses') && !v.f.courses && { id: 'na_courses', again: true, tier: 'best', say: "Je viens de la part de Mathilde.", reply: "Ah, Madame Mathilde ! Qu'est-ce qu'il lui faut, aujourd'hui ?", g: [["qu'est-ce qu'il lui faut", 'what does she need?', 'il lui faut = she needs']], cost: 1, more: relay(x, [
           { id: 'courses_ok', say: "Trois Cabécous : deux frais et un sec.", reply: "Deux frais, un sec. Je les lui garde derrière le comptoir !" },
           { id: 'courses_inv', say: "Trois Cabécous : un frais et deux secs.", reply: "Un frais, deux secs. Je les lui garde derrière le comptoir !", ask: "Deux secs ? Tiens, d'habitude, c'est le contraire. Vous êtes {sûr|sûre} ?" },
@@ -277,9 +285,12 @@ function bench(v, k) {
   const said = (id) => v.log.some((a) => a.a === 'topic' && a.id === id);
   if (v.f.date) return { mood: 'warm', open: "Neuf heures. Sous les arcades. Ne sois pas en retard… Bonne nuit, {PLAYER}.", topics: [] };
   if (v.f.froid_soir >= 2 || v.f.refus || said('b3_no')) return { mood: 'guarded', open: "Je suis un peu <fatiguée|fatigué>, tu sais. C'était une belle soirée. Bonne nuit.", topics: [] };
+  // First say hello to everyone. Then it depends on what you brought.
+  if (!v.f.cadeau_donne) return { mood: 'warm', open: "Tu es là ! Va d'abord saluer Claire, c'est elle qui reçoit. On se parle après.", g: [["c'est elle qui reçoit", 'she is the host']], topics: [] };
+  if (!perfect(v)) return { mood: 'neutral', open: v.f.rate_repas ? "Je reste un peu près du feu. Bonne soirée, {PLAYER}." : "Tu as vu la table ? C'est très gentil, tout ça. Moi, je cherchais un Cabécou sec, des noix et du pain de seigle… Tant pis !", learn: 'gout', g: [['tant pis', 'never mind / too bad']], topics: [{ id: 'el_tantpis', say: "La prochaine fois, peut-être.", reply: "La prochaine fois ! Allez, je vais écouter Julien. Bonne soirée.", cost: 1, end: true }] };
   const step = ['b1', 'b2', 'bp', 'b3'].findIndex((s) => !v.log.some((a) => a.a === 'topic' && a.id?.startsWith(s + '_')));
   const q = [
-    { mood: 'warm', open: (v.f.cadeau_donne ? "Tu es {venu|venue} avec un cadeau. Tu sais vivre, toi. … Tu sais," : "On est bien, ici. … Tu sais,") + " j'ai passé la semaine à avoir peur d'un morceau de bois. Un cadre de deux cent cinquante ans. C'est idiot, non ?", g: [['avoir peur de', 'to be afraid of']], topics: [
+    { mood: 'warm', open: "Le dernier Cabécou sec, avec des noix ! C'était toi ? Tu sais vivre, toi. … Tu sais, j'ai passé la semaine à avoir peur d'un morceau de bois. Un cadre de deux cent cinquante ans. C'est idiot, non ?", g: [['avoir peur de', 'to be afraid of']], topics: [
       { id: 'b1_voir', tier: 'best', say: "Qu'est-ce que tu vois, quand tu le regardes ?", mood: 'surprised', reply: "… Personne ne me demande jamais ça. Je vois la main de celui qui l'a sculpté. Il a raté une feuille, en bas à gauche. Je l'ai laissée comme ça. C'est la plus belle.", g: [['il a raté', 'he messed up / missed']], why: 'A question about what someone sees beats any reassurance.', then: true },
       { id: 'b1_peur', tier: 'good', say: "Avoir peur, c'est que ça compte pour toi.", reply: "Oui. C'est exactement ça. Ça compte. Je l'avais oublié, à force d'avoir peur.", g: [['à force de', 'by dint of / from so much…']], then: true },
       { id: 'b1_non', tier: 'bad', say: "Mais non ! Je suis {sûr|sûre} que tu es très <douée|doué>.", mood: 'guarded', reply: "… Merci. C'est gentil. (Elle regarde ailleurs.)".replace('Elle', '<Elle|Il>'), fx: 'cold', why: 'Kind, but it closes the door: reassurance answers a question nobody asked.', then: true }
@@ -350,5 +361,7 @@ export const MISSED = {
   crash: ["Comment Marc a-t-il su, pour la soirée ?", "Au café, vers onze heures dix, qui est assis juste à côté de Lucas ?", "Marc n'entend rien quand il parle. Et il y a un sujet qui le fait parler une demi-heure…"],
   colis: ["{E} est <rentrée|rentré> tôt. Qu'est-ce qu'<elle|il> attendait ?", "Qui a reçu une livraison, aujourd'hui ?", "Un petit paquet est arrivé avec le matériel du concert. L'atelier ferme à dix-sept heures…"],
   photo: ["Talia ne sait pas qui tu es. Qu'est-ce qu'elle a cherché toute la journée ?", "Il lui manque une photo. Qui connaît la lumière de chaque rue, à chaque heure ?", "Il te faut un endroit et une heure. Claire connaît l'un, Mathilde connaît l'autre. Écoute bien les chiffres."],
+  vide: ["Talia voulait bien répondre de toi, mais tu avais les mains vides. Qu'est-ce qu'on apporte, chez des amis ?", "Le soir, tout est fermé. Qui vend quelque chose de bon, le matin ?", "Nadia, Claire et Benoît vendent leurs produits ce matin. Et {E} a ses préférences : Talia les connaît."],
+  repas: ["Sur la table, {E} n'a pas trouvé ce qu'<elle|il> aime. Qu'est-ce que c'était ?", "Qui connaît les goûts de {E} ? Son amie Talia, peut-être. Et les commerçantes, sûrement.", "Il y a deux Cabécous, et plusieurs pains. Écoute bien les mots, et viens tôt : à midi, tout est parti."],
   perso: ["Sur le banc, tu n'avais rien à demander à {E}. À quel moment sort-<elle|il> de l'atelier ?", "Vers seize heures quinze, {E} prend cinq minutes devant la librairie.", "{E} a parlé à Sabine de quelqu'un de sa famille. De qui ?"]
 };
