@@ -27,7 +27,7 @@ function play({ day, talk: say }, plan, until, x = {}) {
   for (const [t, who, topics, know = all] of plan) {
     v.run(t); if (who === 'take') { v.act({ a: 'take', item: topics }); continue; }
     v.act({ a: 'open', npc: who }); let cost = 0;
-    for (const id of topics) { const c = say(v, know, who, x).topics.find((y) => y.id === id) || { id, cost: 1, loose: !/^(buy|shop|tip|verres|courses|disc)_/.test(id) }; if (id.startsWith("buy_")) assert.ok(inStock(v, id.slice(4)), `${id} sold out at ${t}`); assert.ok(!c.loose, `${id} not offered by ${who} at ${t}`); v.act({ a: 'topic', npc: who, id }); if (c.fx && c.fx !== id) v.act({ a: 'topic', npc: who, id: c.fx }); cost += c.until ? c.until - v.t : c.cost; }
+    for (const id of topics) { const c = say(v, know, who, x).topics.find((y) => y.id === id) || { id, cost: 1, loose: !/^(at_cafe|(buy|shop|tip|verres|courses|disc)_)/.test(id) }; if (id.startsWith("buy_")) assert.ok(inStock(v, id.slice(4)), `${id} sold out at ${t}`); assert.ok(!c.loose, `${id} not offered by ${who} at ${t}`); v.act({ a: 'topic', npc: who, id }); if (c.fx && c.fx !== id) v.act({ a: 'topic', npc: who, id: c.fx }); cost += c.until ? c.until - v.t : c.cost; }
     v.act({ a: 'close', npc: who, cost });
   }
   return v.run(until);
@@ -38,7 +38,9 @@ const VOUCH = [h(20, 56), 'talia', ['ta_party']];
 const done = { checks: { sy1: true, sy2: true, ca1: true, ca2: true } };
 
 test('prologue: the room is lost if nobody acts, and can be saved with what you learned', () => {
-  const lost = new Village(world, tue.TUESDAY).run(h(12, 30)); assert.equal(lost.enc.p_phone.state, 'done'); assert.ok(lost.f.room_lost); for (const e of ['p_keys', 'p_lesson']) assert.equal(lost.enc[e].state, 'done', e);
+  const walkIn = (t) => [{ a: 'topic', npc: 'camille', id: 'at_cafe', t }]; const lost = new Village(world, tue.TUESDAY, walkIn(h(9, 50))).run(h(12, 30)); assert.equal(lost.enc.p_keys.t0, h(9, 31)); assert.ok(lost.enc.p_lesson.t0 - h(9, 50) < 0.2, 'they start as you walk in'); assert.equal(new Village(world, tue.TUESDAY).run(h(11)).enc.p_lesson, undefined);
+  for (const t of [h(9, 35), h(11, 30)]) { const v = new Village(world, tue.TUESDAY, walkIn(t)).run(h(12, 30)); assert.equal(v.enc.p_lesson.state, 'done'); assert.ok(v.f.room_lost); }
+  assert.equal(lost.enc.p_phone.state, 'done'); assert.ok(lost.f.room_lost); for (const e of ['p_keys', 'p_lesson']) assert.equal(lost.enc[e].state, 'done', e);
   const chat = play(P, [[h(10, 30), 'camille', ['chat'], none]], h(12, 30), done); assert.ok(chat.f.room_lost, 'chatting does not stop the phone');
   const back = Village.replay(world, tue.TUESDAY, chat.log, h(11)); assert.ok(tue.talk(back, all, 'camille', done).topics.some((x) => x.id === 'send_code'));
   const saved = play(P, [[h(11), 'camille', ['send_code', 'saved']]], h(20), done); assert.ok(saved.f.room_saved); assert.equal(saved.enc.p_phone, undefined); assert.equal(saved.enc.p_soir.state, 'done');
@@ -56,7 +58,7 @@ test('every French line has an English meaning and, when it is hard, an easier v
     [...WIN.slice(0, -1), [h(12, 30), 'talia', ['ta_tip', 'tip_stand', 'tip_15']], [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_ok']], [h(15, 20), 'henri', ['he_discours', 'disc_merci']]], [...WIN, [h(14), 'claire', ['cl_verres']], [h(14, 10), 'lucas', ['lu_verres', 'verres_tard']], VOUCH]], h(9, 40), h(22), [{}, { mode: 'story' }]);
   const foods = [['buy_sec', 'buy_noisettes', 'buy_campagne'], ['buy_frais', 'buy_seigle'], ['buy_cepes'], ['buy_chocolatine'], ['buy_brebis']];
   scan(T, [WIN.filter((p) => !['claire', 'nadia'].includes(p[1]) || p[2][0] === 'tell_nadia'), ...foods.map((f) => [...WIN.filter((p) => !p[2][0].startsWith?.('buy_')), [h(10, 20), 'nadia', f], VOUCH, GIFT, [h(21, 40), 'elodie', ['el_tantpis']]].sort((a, b) => a[0] - b[0]))], h(11, 30), h(22), [{}]);
-  scan(P, [[], [[h(10, 30), 'camille', ['chat'], none]], [[h(11), 'camille', ['send_code', 'saved']]]], h(9, 30), h(21), [{}, done, { checks: { sy1: false, ca1: false } }, { checks: { sy1: true, ca1: true } }]);
+  scan(P, [[], [[h(9, 40), 'camille', ['at_cafe']]], [[h(10, 30), 'camille', ['chat'], none]], [[h(11), 'camille', ['send_code', 'saved']]]], h(9, 30), h(21), [{}, done, { checks: { sy1: false, ca1: false } }, { checks: { sy1: true, ca1: true } }]);
   assert.deepEqual([...missing], []);
 });
 test('easier lines stay easy: no longer than the original, and no half-finished markup', () => {

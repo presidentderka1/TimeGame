@@ -32,10 +32,10 @@ const run = (name, query, fn) => test(name, { timeout: 240000 }, async () => { c
 
 run('the prologue loop, the landing and the first morning', 'debug=1&fast=1', async (g) => {
   await g.page.fill('#v-name', 'Alex'); await g.page.click('#v-new'); await g.idle(); assert.equal(await g.ev(() => document.documentElement.lang), 'en');
-  await g.until(h(9, 42)); assert.ok(await g.ev(() => __full.k.heard.p_keys?.whole), 'heard Hannah and Sylvie'); await g.shot('home');
+  await g.ev(() => __full.view.onTalkNpc(__full.world.npcs.sylvie)); assert.ok(!(await g.ev(() => __full.talking)), 'listen first'); await g.until(h(9, 42)); assert.ok(await g.ev(() => __full.k.heard.p_keys?.whole), 'heard Hannah and Sylvie'); await g.shot('home');
   await g.talk('sylvie', ['She wants me to speak only']); await g.shot('check'); await g.say(["We have to leave, or I'll miss", 'Thank her for the ride']); await g.shot('ways'); await g.say(["Merci de m'emmener"]); await g.page.waitForTimeout(100); await g.bye();
   assert.ok(await g.ev(() => __full.k.facts.includes('gift_tip')));
-  await g.go('cafe'); await g.until(h(10, 30)); await g.talk('camille', ["It's being held for me", 'People there stay quiet']); await g.page.waitForTimeout(150); await g.shot('camille'); await g.say(["J'ai surtout envie"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
+  await g.go('cafe'); await g.ev(() => __full.view.onTalkNpc(__full.world.npcs.camille)); assert.ok(!(await g.ev(() => __full.talking)), 'listen first'); const came = await g.time(); await g.until(came + 7); assert.ok(await g.ev(() => __full.k.heard.p_lesson?.whole), 'heard on walking in'); await g.until(h(10, 30)); await g.talk('camille', ["It's being held for me", 'People there stay quiet']); await g.page.waitForTimeout(150); await g.shot('camille'); await g.say(["J'ai surtout envie"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
   assert.ok((await g.time()) >= h(12, 6)); await g.until(h(12, 20), 'Ten past'); await g.shot('tenpast'); await g.card(); await g.shot('watch');
   await g.page.click('#v-dial-go'); await g.page.waitForTimeout(2300); await g.idle(); assert.ok((await g.time()) < h(11, 2));
   await g.talk('camille', ['Give her the code', 'Camille, écris vite']); await g.say(["Disons que j'ai de l'intuition"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();

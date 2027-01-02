@@ -137,6 +137,7 @@ game.frame = (dt) => {
 };
 function onTick() {
   const v = game.village; let stop = false; echo();
+  if (game.act === 'tuesday' && game.view.sceneId === 'cafe' && !v.f.at_cafe) v.act({ a: 'topic', npc: 'camille', id: 'at_cafe' });
   for (; game.seen < v.events.length; game.seen++) {
     const e = v.events[game.seen];
     if (e.kind === 'line' || e.kind === 'say') stop = overhear(e) || stop;
@@ -154,6 +155,10 @@ function everyMinute() {
   (game.act === 'tuesday' ? tuesdayMinute : thursdayMinute)(v, m);
   game.st.day.clockMinutes = m; const b = getTimeBand(m); if (b !== game.band) { game.band = b; audio.startAmbient(b); }
   goal(); if (m % 2 === 0) save();
+}
+function listenFirst(id) {
+  const e = game.act === 'tuesday' && tue.LISTEN_FIRST[id]; if (!e || game.k.heard[e]?.whole) return false; const v = game.village;
+  return !['done', 'cut'].includes(v.enc[e]?.state) && v.t <= day().encounters.find((x) => x.id === e).to;
 }
 function tuesdayMinute(v, m) {
   if (v.f.room_lost && !game.k.tips.watch && !v.enc.p_phone?.on && m >= 731) {
@@ -184,8 +189,9 @@ function goal() {
     const c = k.checks, home = game.view.sceneId === 'home';
     if (v.f.room_saved) g = home ? "It's late. Say goodnight if you like, then get some sleep 🌙 (by the sofa)." : 'The room is safe. Go home.';
     else if (k.facts.includes('code')) g = game.time >= 720 ? '⌚ Open your watch (top left) and go back to before noon.' : home ? 'You know the code. Get to Camille before noon.' : "It isn't noon yet. Tell Camille the code.";
-    else if (home && !('sy2' in c)) g = game.time < 580 ? 'Hannah and Aunt Sylvie are about to talk. Stay close and you’ll hear them. Then go and say good morning to Aunt Sylvie: walk up and press E, or click her.' : 'Say good morning to Aunt Sylvie. Walk up and press E, or click her.';
+    else if (home && !('sy2' in c)) g = listenFirst('sylvie') ? 'Hannah and Aunt Sylvie are talking. Stay close and you’ll hear them.' : 'Say good morning to Aunt Sylvie. Walk up and press E, or click her.';
     else if (home) g = 'Camille is waiting at The Corner Roast. The front door is on the right.';
+    else if (listenFirst('camille')) g = 'Camille is teaching Sam some French. Listen in.';
     else g = v.f.chatted ? '' : 'Camille has the table by the window. Go and say hello.';
   } else if (!v.f.met && v.t < 600 && !k.rewinds) g = "Approche-toi des gens : si tu es assez près, tu entends tout. Quelqu'un regarde les cèpes, au milieu du marché…";
   if (!g && game.act === 'thursday' && k.lead && v.t < k.lead.until) g = `☕ Lucas : « ${txt(k.lead.fr)} »`;
@@ -739,7 +745,7 @@ function prepare(s, mode) {
 function resume(s) { prepare(s, s.k.mode); setLang(cfg().lang); load(s.log || [], s.t || day().start); enterView(s.here || cfg().start); }
 function enterView(here) {
   if (!game.view) game.view = new VillageView({
-    game, canvas: $('world-canvas'), worldData: game.world, getState: () => game.st, isBlockedByUi: blocked, onTalkNpc: (n) => { if (game.ff?.busy) return; const v = game.village; if (v.where(v.npcs[n.id]).scene !== game.view.sceneId) { toast(t('gone', n.name)); return; } startTalk(n.id); }, onEavesdrop: () => {}, onHotspot: (x) => { if (!game.ff?.busy) { stopListening(); hotspot(x); } },
+    game, canvas: $('world-canvas'), worldData: game.world, getState: () => game.st, isBlockedByUi: blocked, onTalkNpc: (n) => { if (game.ff?.busy) return; if (listenFirst(n.id)) { toast(t('listenFirstTalk')); return; } const v = game.village; if (v.where(v.npcs[n.id]).scene !== game.view.sceneId) { toast(t('gone', n.name)); return; } startTalk(n.id); }, onEavesdrop: () => {}, onHotspot: (x) => { if (!game.ff?.busy) { stopListening(); hotspot(x); } },
     onStrollerTap: () => {}, onLockedToast: () => {}, onPortalBookmark: () => {}, onWorldTimeChanged: () => {}, onLiveClockTick: () => {}, onPlayerAction: () => {}, onHeroFootstep: (i) => audio.playFootstep(i), onSceneChanged: (sc) => { $('v-place').textContent = sc.shortName; },
     onProximityChanged: (p) => { show('btn-proximity-interact', Boolean(p)); if (p) $('btn-proximity-interact').textContent = `[E] ${p.kind === 'npc' ? `💬 ${p.payload.name} — ${txt(game.village.npcs[p.id]?.act || '')}` : p.label}`; }
   });

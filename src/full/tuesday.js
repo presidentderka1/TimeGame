@@ -19,33 +19,30 @@ const agendas = {
     { at: h(13), to: [HOME, 640, 430], act: 'Working at the dining table' }
   ],
   sylvie: [
-    { at: h(9), to: [HOME, 900, 478, -1], act: 'Checking the road to the airport' },
-    { at: h(9, 34), to: [HOME, 725, 452, -1], act: 'Questioning Hannah', meet: 'p_keys', until: h(9, 55) },
+    { at: h(9), to: [HOME, 725, 452, -1], act: 'Questioning Hannah', meet: 'p_keys', until: h(9, 55) },
     { at: h(9, 45), to: [HOME, 900, 478, -1], act: 'Checking the road to the airport, again' },
     { at: h(13, 30), off: [HOME, 1040, 500], act: 'Out filling the tank' },
     { at: h(17), to: [HOME, 800, 480, -1], act: 'Ready to leave. It is tomorrow.' }
   ],
   sam: [
-    { at: h(9), to: [CAFE, 705, 412], act: 'Steaming milk' },
-    { at: h(10, 14), to: [CAFE, 850, 480], act: 'Taking Camille her coffee', meet: 'p_lesson', until: h(10, 40) },
-    { at: h(10, 24), to: [CAFE, 705, 412], act: 'Practising one word of French' }
+    { at: h(9), to: [CAFE, 850, 480], act: 'Taking Camille her coffee', meet: 'p_lesson', until: h(12) }, // they start when you walk in
+    { at: h(9, 32), to: [CAFE, 705, 412], act: 'Practising one word of French' }
   ],
   camille: [
-    { at: h(9), off: [CAFE, 470, 585], act: 'On her way' },
-    { at: h(9, 50), to: [CAFE, 910, 505, -1], act: 'Waiting for you by the window' },
+    { at: h(9), to: [CAFE, 910, 505, -1], act: 'Waiting for you by the window' },
     { at: h(14), off: [CAFE, 470, 585], act: 'Gone to work', if: (v) => v.f.room_saved }
   ]
 };
 
 const encounters = [
-  { id: 'p_keys', title: 'Aunt Sylvie & Hannah', scene: HOME, who: ['sylvie', 'hannah'], from: h(9, 34), to: h(10, 30), lines: [
+  { id: 'p_keys', title: 'Aunt Sylvie & Hannah', scene: HOME, who: ['sylvie', 'hannah'], from: h(9, 31), to: h(10, 30), lines: [
     L('sylvie', "Hannah, {il|elle} a fini sa valise ?", { g: [['a fini', 'has finished'], ['valise', 'suitcase']] }),
     L('hannah', "The suitcase is packed. I checked. I'm as shocked as you are."),
     L('sylvie', "Et l'adaptateur ? En France, les prises ne sont pas les mêmes.", { g: [['les prises', 'the sockets / outlets'], ['les mêmes', 'the same']] }),
     L('hannah', "On the kitchen counter. {He|She}'ll forget it. {He|She} always forgets one thing.", { learn: 'adapter_tip' }),
     L('sylvie', "Demain, on part à cinq heures. Cinq heures pile !", { g: [['on part', "we're leaving"], ['pile', 'on the dot']], cue: ['cinq heures pile', 'cinq heures plus tard', 'cinq heures et quart'] })
   ] },
-  { id: 'p_lesson', title: 'Sam & Camille', scene: CAFE, who: ['sam', 'camille'], from: h(10, 14), to: h(10, 50), lines: [
+  { id: 'p_lesson', title: 'Sam & Camille', scene: CAFE, who: ['sam', 'camille'], from: h(9, 31), to: h(12), if: (v) => v.f.at_cafe, lines: [
     L('sam', "One café crème. Or, as we say in France: « s'il vous plaît »!"),
     L('camille', "Non, Sam ! « S'il vous plaît », c'est pour demander. Pour servir, on dit « voilà ».", { g: [['pour demander', 'for asking'], ['pour servir', 'for serving'], ['voilà', "here you are"]], cue: ["c'est pour demander", "c'est pour dormir", "c'est pour répondre"] }),
     L('sam', "So for three years I've been saying “please” to people who already paid."),
@@ -64,7 +61,11 @@ const encounters = [
   ] }
 ];
 
+// The first time, you listen before you talk: nobody in these scenes can be interrupted until you have heard them out
+export const LISTEN_FIRST = { sylvie: 'p_keys', hannah: 'p_keys', sam: 'p_lesson', camille: 'p_lesson' };
+
 const effects = {
+  at_cafe: (v) => { v.f.at_cafe = true; }, // you have just walked in
   chat: (v) => { v.f.chatted = true; },
   send_code: (v) => { v.f.code_given = true; },
   saved: (v) => { v.f.room_saved = true; }
