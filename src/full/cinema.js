@@ -25,7 +25,7 @@ export class Cinema {
     this.active = true; this.skipping = false; this.promptOn = false; $('cine').classList.remove('hidden'); $('cine-line').classList.add('hidden'); $('cine-props').innerHTML = ''; $('cine-actors').innerHTML = ''; $('cine-clock').textContent = '';
     try { await script(this); } catch (e) { if (e !== SKIP) throw e; }
     this.audio.stopVoice?.(); this.audio.stopCutsceneSfx?.();
-    $('cine-act').classList.add('hidden'); $('cine-dial').classList.add('hidden'); $('cine-chips').innerHTML = ''; $('cine-title').classList.add('hidden');
+    $('cine-act').classList.add('hidden'); $('cine-dial').classList.add('hidden'); $('cine-dial').classList.remove('aside'); $('cine-chips').innerHTML = ''; $('cine-title').classList.add('hidden');
     this.active = false; $('cine').classList.remove('night', 'rewinding'); $('cine').classList.add('hidden'); this.pending = null;
   }
   wait(ms) { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } let me; const id = setTimeout(() => { if (this.pending === me) this.pending = null; ok(); }, this.fast() ? 1 : ms); me = (r) => { if (r === SKIP) { clearTimeout(id); no(SKIP); } }; this.pending = me; }); }
@@ -48,10 +48,10 @@ export class Cinema {
     if (voice && !this.audioOff(voice.lang)) this.audio.speak({ text, ...voice }).catch(() => {});
     if (ms) await this.wait(ms); else await this.until();
   }
-  async prompt(label) {
-    const b = $('cine-act'); b.textContent = label; b.classList.remove('hidden'); this.promptOn = true; $('cine-next').classList.add('hidden');
+  async prompt(label, watch = false) {
+    const b = $('cine-act'); $('cine-dial').classList.toggle('ready', watch); b.textContent = label; b.classList.remove('hidden'); this.promptOn = true; $('cine-next').classList.add('hidden');
     try { await new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } this.pending = (r) => (r === SKIP ? no(SKIP) : ok()); b.onclick = (e) => { e.stopPropagation(); this.pending = null; ok(); }; if (this.fast()) setTimeout(ok, 1); }); }
-    finally { this.promptOn = false; b.classList.add('hidden'); $('cine-next').classList.remove('hidden'); }
+    finally { this.promptOn = false; $('cine-dial').classList.remove('ready'); b.classList.add('hidden'); $('cine-next').classList.remove('hidden'); }
   }
   quiet() { $('cine-line').classList.add('hidden'); }
   black() { this.set(null); $('cine-actors').innerHTML = ''; $('cine-props').innerHTML = ''; }
@@ -101,15 +101,15 @@ export function coldOpen(hero) {
     await mine('Hi. That’s my sister Hannah. And that, on the floor, was the last thing our mother bought in Paris.');
     await mine('Most people would say sorry here, and mean it for the next ten years.');
     await mine('I have a watch.');
-    c.quiet(); await c.prompt('⌚ Press the crown');
-    c.audio.playTimeRewindTransitionSfx?.(); document.getElementById('cine').classList.add('rewinding');
+    c.quiet(); document.getElementById('cine-dial').classList.add('aside'); await c.dial(569, 569, 1); await c.prompt('⌚ Turn back time', true);
+    c.audio.playTimeRewindTransitionSfx?.(); c.dial(569, 568, 1600).catch(() => {}); document.getElementById('cine').classList.add('rewinding');
     bits.forEach((b) => b.reverse()); await c.wait(430); mug.style.visibility = 'visible'; bits.forEach((b) => b.effect.target.remove()); fall.reverse(); fall.finished.then(() => held(true)).catch(() => {});
-    document.getElementById('cine-clock').textContent = 'Tuesday, 9:28 a.m.'; await c.wait(1300); document.getElementById('cine').classList.remove('rewinding');
+    document.getElementById('cine-clock').textContent = 'Tuesday, 9:28 a.m.'; await c.wait(1300); document.getElementById('cine-dial').classList.add('hidden'); document.getElementById('cine-dial').classList.remove('aside'); document.getElementById('cine').classList.remove('rewinding');
     await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s—`, { ms: 2600 });
     mug.getAnimations().forEach((a) => a.cancel()); held(false);
     const slow = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(40px,48px) rotate(120deg)' }], { duration: c.fast() ? 1 : 5200, easing: 'ease-in', fill: 'forwards' });
     c.quiet(); await c.prompt('✋ Catch it'); slow.pause();
-    mug.animate([{ transform: 'translate(40px,48px) rotate(120deg)' }, { transform: 'translate(108px,46px) rotate(360deg)' }], { duration: c.fast() ? 1 : 300, fill: 'forwards' }); c.audio.playSfx('best'); await c.wait(500);
+    mug.animate([{ transform: 'translate(40px,48px) rotate(120deg)' }, { transform: `translate(${hero.gender === 'female' ? '160px,50px' : '108px,46px'}) rotate(360deg)` }], { duration: c.fast() ? 1 : 300, fill: 'forwards' }); c.audio.playSfx('best'); await c.wait(500);
     await hannah('…Okay. How did you do that?');
     await mine('She doesn’t remember it breaking. For her, it never broke.');
     // The rules, each one shown and not only said
@@ -120,7 +120,7 @@ export function coldOpen(hero) {
     c.dial(569, 380, 2600).catch(() => {}); await mine('One. It takes me back to any minute of today. Ten seconds ago, or breakfast.', { kicker: 'Rule one' });
     await mine('Two. Everyone else forgets. I don’t. Nothing comes back with me: no money, no objects. Only what I know.', { kicker: 'Rule two' });
     await mine('Three. People live the same day again, word for word, step for step. Until I get in the way.', { kicker: 'Rule three' });
-    c.dial(380, 1439, 2600).catch(() => {}); await mine('Four. When I fall asleep, the day closes. After that, no crown, no going back. What’s done is done.', { kicker: 'Rule four' });
+    c.dial(380, 1439, 2600).catch(() => {}); await mine('Four. When I fall asleep, the day closes. After that, the watch can’t take me back into it. What’s done is done.', { kicker: 'Rule four' });
     await mine('I’ve tried to get around rule four. We don’t need to talk about that.');
     c.quiet(); document.getElementById('cine-dial').classList.add('hidden'); document.getElementById('cine').classList.remove('night'); c.black();
     const ti = document.getElementById('cine-title'); ti.classList.remove('hidden'); ti.innerHTML = '<h1>Contretemps</h1><p></p><small></small>'; ti.children[1].textContent = TITLE; ti.children[2].textContent = '1. a mishap that upsets your timing   2. in music: a note played against the beat';
@@ -142,9 +142,9 @@ export function departure(hero, chooseLevel) {
     await mine('Somewhere over the Atlantic. Phone at nine percent. I reach into my bag for the adapter.', { clock: 'Wednesday, 1:10 p.m.' });
     await mine('…'); await mine('It’s on the counter.');
     await mine('Fine. That’s what the watch is for. Back to last night, adapter in the bag, done.');
-    c.quiet(); await c.prompt('⌚ Press the crown');
+    c.quiet(); await c.dial(13 * 60 + 10, 13 * 60 + 10, 1); await c.prompt('⌚ Turn back time', true);
     c.audio.playTimeRewindTransitionSfx?.(); await c.dial(13 * 60 + 10, 4 * 60 + 58, 1900); c.noise('clunk'); document.getElementById('cine-dial').classList.add('stuck'); document.getElementById('cine-clock').textContent = 'Wednesday, 4:58 a.m.'; await c.wait(900);
-    await mine('4:58. Further. Yesterday.'); c.quiet(); document.getElementById('cine-dial').classList.remove('stuck'); await c.prompt('⌚ Press harder');
+    await mine('4:58. Further. Yesterday.'); c.quiet(); document.getElementById('cine-dial').classList.remove('stuck'); await c.prompt('⌚ Press harder', true);
     c.noise('clunk'); document.getElementById('cine-dial').classList.add('stuck'); await c.wait(700);
     await mine('4:58 is the minute I woke up. The watch won’t go past it. It never has.');
     await mine('Rule four. I slept, so Tuesday is closed. The adapter stays on that counter for good.');
