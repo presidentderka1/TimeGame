@@ -1,3 +1,4 @@
+import { spent } from './cafe.js';
 // The three stalls. What is left depends on the hour and on who came before you. ⚠️ SPOILERS
 // Nobody warns you that you picked the wrong thing: you find out in the evening, like everyone else.
 const h = (hh, mm = 0) => hh * 60 + mm;
@@ -26,7 +27,7 @@ export const SHOPS = {
   benoit: { title: 'Les champignons de Benoît', vous: true, open: (v) => v.npcs.benoit.scene === 'place_cornieres' && v.t < h(13) }
 };
 // Cash only, until your phone has some battery again
-export const purse = (v) => (v.f.adapter ? 40 : 20) - bag(v).reduce((s, id) => s + PRODUCTS[id].price, 0);
+export const purse = (v) => (v.f.adapter ? 40 : 20) - spent(v) - bag(v).reduce((s, id) => s + PRODUCTS[id].price, 0);
 export const inStock = (v, id) => SHOPS[PRODUCTS[id].shop].open(v) && PRODUCTS[id].left(v) && !bag(v).includes(id);
 export const perfect = (v) => PAIRING.every((id) => bag(v).includes(id));
 export const basket = bag;

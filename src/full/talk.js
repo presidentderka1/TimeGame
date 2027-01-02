@@ -107,8 +107,8 @@ const people = {
       g: [['dans la lune', 'daydreaming (on the moon)'], ['une galère', 'a mess / a nightmare', 'Very common slang for trouble']],
       topics: [
         v.items.capo === 'player' && { id: 'give_capo', tier: 'best', say: "Ce ne serait pas à toi, par hasard ?", reply: v.t < h(18) ? "Mon capodastre ! Et la partition ! Mais où… ? Peu importe. Tu viens de sauver ma soirée. Je te revaudrai ça !" : "Mon capodastre ! Juste à temps. Merci, merci, merci !", fx: 'give_capo', g: [['je te revaudrai ça', "I'll make it up to you / I owe you one"]], cost: 3 },
-        !has && v.f.capo_dropped && k.has('capo_bench') && { id: 'tell_julien_bench', say: "Tu as regardé sur le banc, dans le Carreyrou ?", reply: "Le banc ! Mais oui, je me suis assis là pour téléphoner ! J'y cours !", fx: 'tell_julien_bench', g: [["j'y cours", "I'm running there now"]], cost: 1, end: true },
-        !has && v.f.capo_dropped && k.has('capo_sabine') && { id: 'tell_julien_sabine', say: "Va voir Sabine, à la librairie. On lui a déposé quelque chose.", reply: "Une pince en laiton ? Tu es {sûr|sûre} ? J'y vais tout de suite !", fx: 'tell_julien_sabine', g: [['déposé', 'dropped off']], cost: 1, end: true },
+        !has && v.f.capo_dropped && k.has('capo_bench') && { id: 'tell_julien_bench', later: true, say: "Tu as regardé sur le banc, dans le Carreyrou ?", reply: "Le banc ! Mais oui, je me suis assis là pour téléphoner ! J'y cours !", fx: 'tell_julien_bench', g: [["j'y cours", "I'm running there now"]], cost: 1, end: true },
+        !has && v.f.capo_dropped && k.has('capo_sabine') && { id: 'tell_julien_sabine', later: true, say: "Va voir Sabine, à la librairie. On lui a déposé quelque chose.", reply: "Une pince en laiton ? Tu es {sûr|sûre} ? J'y vais tout de suite !", fx: 'tell_julien_sabine', g: [['déposé', 'dropped off']], cost: 1, end: true },
         v.f.julien_bench && !v.f.capo_dropped && k.has('capo_bench') && v.npcs.julien.scene === 'carreyrou' && { id: 'ju_range', say: "N'oublie rien sur ce banc, hein !", reply: "Moi, oublier quelque chose ? Jamais… Bon. D'accord. Je range tout de suite.", fx: 'ju_range', cost: 2 },
         { id: 'ju_concert', say: "Tu joues quoi, ce soir ?", reply: "Un peu de tout. Et à la fin, si tout va bien, une surprise pour <une amie|un ami>." , cost: 3, if: !k.has('song') },
         k.has('song') && { id: 'ju_song', say: "Cette chanson, pour {E}… elle parle de quoi ?", reply: "D'un départ. {E} dit que c'est la seule chanson triste qui <la|le> met de bonne humeur. Attends… qui t'en a parlé ?", g: [['de bonne humeur', 'in a good mood']], cost: 3 },
@@ -130,7 +130,7 @@ const people = {
           { id: 'verres_ok', say: "Elle voudrait douze verres, avant dix-huit heures.", reply: "Douze, avant dix-huit heures. C'est noté !" },
           { id: 'verres_deux', say: "Elle voudrait deux verres, avant dix-huit heures.", reply: "Deux, avant dix-huit heures. C'est noté !", ask: "Deux verres ? C'est tout ? Tu es {sûr|sûre} ?" },
           { id: 'verres_tard', say: "Elle voudrait douze verres, après dix-huit heures.", reply: "Douze, après dix-huit heures. C'est noté !", ask: "Après dix-huit heures ? Ce n'est pas un peu tard ?" }]) },
-        { id: 'lu_cafe', say: "Un café, s'il te plaît. Il se passe des choses, ici, le jeudi ?", reply: "Le marché le matin, le concert le soir, et Marc toute la journée. Assieds-toi : ici, il suffit d'écouter.", g: [["il suffit d'écouter", 'you only have to listen']], cost: 5 },
+        v.t < h(19) && { id: 'lu_cafe', again: true, end: true, cafe: true, say: "Un café, s'il te plaît. Il se passe des choses, ici, le jeudi ?", reply: "Le marché le matin, le concert le soir, et Marc toute la journée. Assieds-toi : ici, il suffit d'écouter.", g: [["il suffit d'écouter", 'you only have to listen']], cost: 1 },
         k.has('capo_lost') && v.items.capo !== 'julien' && { id: 'lu_capo', say: "Julien a retrouvé son capodastre ?", reply: "Pas encore. Les objets trouvés, ici, c'est Sabine. Tout finit chez elle.", g: [['les objets trouvés', 'lost property']], cost: 2 }
       ]
     };
@@ -222,7 +222,7 @@ const people = {
       g: [['adieu', 'hello! (south-west)', 'From older people here it is a greeting. Nobody is dying.'], ["vous avez l'air de", 'you look like']],
       topics: [
         v.items.capo === 'mathilde' && { id: 'ma_capo', tier: 'best', say: "Cette pince en métal… je sais à qui elle est !", reply: "Ah oui ? Eh bien, prenez-la, et la partition avec. Ça m'évite un détour.", fx: 'sabine_gives', learn: 'capo_bench', g: [["ça m'évite un détour", 'saves me a detour']], cost: 2, if: holds(v, k) },
-        { id: 'ma_recette', say: "Vous avez une bonne recette pour les cèpes ?", reply: "Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Ensuite, une poêle en fonte. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?", learn: 'recipe', cost: 17 },
+        { id: 'ma_recette', later: true, say: "Vous avez une bonne recette pour les cèpes ?", reply: "Ah ! Asseyez-vous. D'abord, on ne les lave jamais. Ensuite, une poêle en fonte. Ma mère disait toujours… (Un long moment plus tard.) … et voilà. Simple, non ?", learn: 'recipe', cost: 17 },
         k.has('benoit_nadia') && { id: 'ma_benoit', say: "Benoît et Nadia… il y a quelque chose, non ?", reply: "Depuis trois ans ! Ça m'espante : lui n'ose pas le dire, et elle ne le voit pas. Il suffirait qu'on lui pose la bonne question.", learn: 'benoit_nadia', g: [["ça m'espante", 'it astounds me (south-west)', 'espanter comes from Occitan, the old language of the region'], ['il suffirait que', 'all it would take is…', 'il suffirait que + subjonctif']], cost: 3 },
         v.npcs.mathilde.scene === 'place_cornieres' && v.t < h(11) && { id: 'ma_courses', tier: 'best', say: "Je vais chez Nadia. Je vous rapporte quelque chose ?", reply: "Oh, volontiers ! Trois Cabécous : deux frais et un sec. Nadia me les gardera.", g: [['frais', 'fresh'], ['sec', 'dry / aged', 'Feminine: sèche']], cost: 2, why: '« Je vous rapporte quelque chose ? » is a lovely everyday offer: shall I bring you something back?' },
         v.f.courses && { id: 'ma_oreille', tier: 'best', say: "Vos Cabécous vous attendent chez Nadia.", mood: v.f.courses === 'ok' ? 'warm' : 'amused', reply: v.f.courses === 'ok' ? "Deux frais et un sec, parfait ! Vous avez l'oreille, vous. Alors écoutez : à quinze heures, le soleil entre dans le fournil de Claire. Dix minutes. C'est le plus beau moment du village." : "Je sais, Nadia me l'a dit : ce n'était pas tout à fait ma commande ! Ce n'est pas grave. Mon chat va être très content.", learn: v.f.courses === 'ok' ? 'photo_when' : null, g: v.f.courses === 'ok' ? [["vous avez l'oreille", 'you have a good ear']] : [['ma commande', 'my order']], cost: 2 },
@@ -253,7 +253,7 @@ const people = {
       mood: bench ? 'guarded' : 'amused', open: bench ? "Ah, salut. Je… je prends le soleil. Tout va bien." : "Ah ! Une nouvelle tête ! Marc, enchanté. Je sais tout sur tout le monde, ici.",
       g: [['une nouvelle tête', 'a new face']],
       topics: [
-        k.has('rugby') && { id: 'rugby', tier: 'best', say: "Il paraît que tu y étais, en 98, contre Beaumont ?", mood: 'surprised', reply: "QUI T'A DIT ÇA ?! Assieds-toi. Non, reste debout, je vais te montrer. Donc, il pleuvait… (Un long, très long moment plus tard.) … et la balle touche le poteau ! Tu te rends compte ?", fx: 'rugby', g: [['il paraît que', 'I hear that / apparently'], ['le poteau', 'the post']], cost: 30 },
+        k.has('rugby') && { id: 'rugby', later: true, tier: 'best', say: "Il paraît que tu y étais, en 98, contre Beaumont ?", mood: 'surprised', reply: v.f.rugby ? "Encore ? Avec plaisir ! Alors, il pleuvait, on perdait de deux points… (Un long moment plus tard.) … et LE POTEAU ! Je ne m'en remettrai jamais." : "QUI T'A DIT ÇA ?! Assieds-toi. Non, reste debout, je vais te montrer. Donc, il pleuvait… (Un long, très long moment plus tard.) … et la balle touche le poteau ! Tu te rends compte ?", fx: 'rugby', g: [['il paraît que', 'I hear that / apparently'], ['le poteau', 'the post']], cost: 30 },
         { id: 'ma_ragots', say: "Alors, quoi de neuf au village ?", reply: "Rien ! Et quand il n'y a « rien de spécial » un jeudi de concert, c'est qu'on me cache quelque chose.", g: [["on me cache quelque chose", 'people are hiding something from me']], cost: 4 },
         k.has('lonely') && !v.f.marc_friend && { id: 'marc_sorry', say: "Tu fais quelque chose, ce soir ?", mood: 'guarded', reply: "Moi ? Oh… sûrement un match, au café. J'ai l'habitude. Pourquoi, tu as entendu quelque chose ?", fx: 'marc_sorry', learn: 'lonely', g: [["j'ai l'habitude", "I'm used to it"]], cost: 3 }
       ]
@@ -316,10 +316,21 @@ function bench(v, k) {
   return q;
 }
 
+// Somebody you have already talked to, with nothing left to ask them, does not open with a question again
+const AGAIN = {
+  elodie: "Ah, rebonjour ! Ça me fait plaisir de vous voir, mais je suis un peu <pressée|pressé>.",
+  talia: "Re ! Tu vois, je suis toujours là, avec mes photos.",
+  claire: "Rebonjour ! Toujours dans le coin, à ce que je vois.",
+  nadia: "Ah, vous revoilà ! Ça me fait plaisir.",
+  sabine: "Vous revoilà. Les bons lecteurs reviennent toujours."
+};
 export function talk(v, k, npcId, x = {}) {
   const t = people[npcId](v, k, x);
   const said = new Set(v.log.filter((a) => a.a === 'topic').map((a) => a.id));
-  t.topics = (t.topics || []).filter((x) => x && (x.if === undefined || x.if) && (!said.has(x.id) || x.retry || x.again));
+  t.topics = (t.topics || []).filter((x) => x && (x.if === undefined || x.if) && (!said.has(x.id) || x.retry || x.again || x.later));
+  const open = v.log.findLastIndex((a) => a.a === 'open'); // `later`: can be said again, in another conversation
+  t.topics = t.topics.filter((y) => !(y.later && v.log.some((a, i) => i > open && a.a === 'topic' && a.id === y.id)));
+  if (!t.topics.length && !v.f.concert && AGAIN[npcId] && /\?$/.test(t.open) && v.log.some((a) => a.a === 'close' && a.npc === npcId)) { t.open = AGAIN[npcId]; t.g = []; }
   return t;
 }
 

@@ -10,6 +10,7 @@ const h = (hh, mm = 0) => hh * 60 + mm;
 const L = (who, text, o = {}) => ({ who, text, ...o });
 
 import { buying, basket } from './shops.js';
+import { drinking } from './cafe.js';
 export const ATELIER = [RND, 862, 606];      // the workshop door
 const HOME_N = [PND, 300, 640], HOME_S = [RJ, 1100, 585], HOME_RSJ = [RSJ, 860, 400];
 
@@ -207,7 +208,8 @@ const agendas = {
     { at: h(9), to: [PND, 540, 662], act: 'Lit le journal à voix haute' },
     { at: h(10, 18), to: [PC, 592, 484], act: 'Vient aux nouvelles', meet: 'e_rien', until: h(10, 40) },
     { at: h(10, 42), to: [PND, 540, 662], act: 'Raconte sa vie aux livreurs' },
-    { at: h(10, 58), to: [CAF, 795, 630, -1], act: 'Écoute les conversations des autres' },
+    { at: h(10, 58), to: [CAF, 795, 630, -1], act: 'Écoute les conversations des autres', if: (v) => !v.f.rugby },
+    { at: h(11, 40), to: [CAF, 795, 630, -1], act: 'Écoute les conversations des autres', if: (v) => v.f.rugby }, // he has told his match to everybody first
     { at: h(14, 20), to: [RJ, 885, 615], act: 'Assis tout seul sur le banc', meet: 'e_message', until: h(16, 40) },
     { at: h(16, 38), to: [CAF, 795, 630, -1], act: 'Écoute les conversations des autres' },
     { at: h(20, 46), to: [PC, 558, 560], act: 'Débarque avec ses copains', if: (v) => v.f.leak && !v.f.marc_friend },
@@ -578,7 +580,8 @@ const effects = {
   give_capo: (v) => { v.items.capo = 'julien'; v.f.julien_ami = true; },
   sabine_gives: (v) => { v.items.capo = 'player'; },
   warn_lucas: (v) => { v.f.lucas_warned = true; },
-  rugby: () => {},
+  rugby: (v) => { v.f.rugby = true; }, // whenever it is, he starts the match again for the delivery men, and his coffee waits
+  ...drinking,
   sa_adapt: (v) => { v.f.adapter = true; },
   ...buying,
   el_tantpis: (v) => { v.f.rate_repas = true; v.redirect('elodie', [{ to: [SOI, 560, 600, -1], act: 'Écoute Julien près du feu', walk: 'Va écouter Julien' }]); },

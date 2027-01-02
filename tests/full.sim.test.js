@@ -7,6 +7,8 @@ import { THURSDAY, FACTS, MISTAKES, invited, diagnose } from '../src/full/thursd
 import { PRODUCTS, PAIRING, inStock, purse, perfect } from '../src/full/shops.js';
 import { talk, hint, epilogue, MISSED } from '../src/full/talk.js';
 import * as tue from '../src/full/tuesday.js';
+import { ALL_TIPS, DRINKS, ORDER, tip } from '../src/full/cafe.js';
+import { smallReply } from '../src/full/chat.js';
 import { LINES, SAYS } from '../src/full/simple.js';
 import { WAYS } from '../src/full/ways.js';
 import { NOTES } from '../src/full/notes.js';
@@ -122,4 +124,18 @@ test('goodbyes are real: whoever says they are leaving, leaves', () => {
   const tired = play(T, [[h(20, 52), 'elodie', ['el_reste']]], h(21)); assert.notEqual(where(tired), 'place_cornieres', 'no parcel, home at once');
   const night = (ids) => play(T, [...WIN, VOUCH, GIFT, [h(21, 40), 'elodie', ids]], h(21, 55));
   for (const ids of [['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_cafe'], ['b1_voir', 'b2_ecoute', 'bp_metier', 'b3_refus'], ['b1_voir', 'b2_ecoute', 'bp_gp', 'b3_no'], ['b1_non', 'b2_sais']]) assert.notEqual(where(night(ids)), 'soiree_maison', ids.at(-1));
+});
+
+test('Marc: bringing up rugby works all morning, and can always be tried again', () => {
+  for (let t = h(9, 42); t < h(11, 9); t += 4) { const v = play(T, [[t, 'marc', ['rugby']]], h(12)); assert.ok(!v.f.leak, `told at ${t}`); v.act({ a: 'open', npc: 'marc' }); assert.ok(talk(v, all, 'marc').topics.some((x) => x.id === 'rugby')); }
+  const v = play(T, [[h(10), 'marc', ['rugby']]], h(22)); for (const e of ['e_rien', 'e_rugby', 'e_message', 'e_toast']) assert.equal(v.enc[e]?.state, 'done', e);
+  for (const id of ['ma_recette', 'rugby']) { const who = id === 'rugby' ? 'marc' : 'mathilde'; const w = new Village(world, THURSDAY, []).run(h(10)); w.act({ a: 'open', npc: who }); w.act({ a: 'topic', npc: who, id }); assert.ok(!talk(w, all, who).topics.some((x) => x.id === id), 'not twice in a row'); }
+});
+test('the café: every tip is useful now, in both languages, and nobody is answered with nothing', () => {
+  for (const x of ALL_TIPS) for (const s of [x.soft, x.clear].filter(Boolean)) assert.ok(s[0] && s[1] && s[0].length < 150, x.id);
+  const a = new Village(world, THURSDAY, []); const ids = new Set(); while (a.t < h(19)) { a.run(a.t + 10); for (const k of [none, all]) { const x = tip(a, k, k === all); ids.add(x.id); assert.ok(x.fr && x.en && (!x.until || x.until >= a.t)); } } assert.ok(ids.size > 9, [...ids].join());
+  const v = new Village(world, THURSDAY, []).run(h(10)); v.act({ a: 'topic', npc: 'lucas', id: 'cafe_creme' }); assert.equal(purse(v), 17); assert.ok(DRINKS.eau.price === 0 && ORDER.length === 3);
+  for (const s of ['Merci beaucoup !', 'Où est la gare ?', 'blabla', 'À ce soir !']) assert.ok(smallReply(s, true).text && smallReply(s, false).en);
+  for (const who of ['talia', 'sabine', 'elodie']) { const say = talk(new Village(world, THURSDAY, [{ a: 'open', npc: who, t: h(9, 50) }, { a: 'close', npc: who, cost: 1, t: h(9, 50) }]).run(h(10)), none, who); assert.ok(say.topics.length || !/\?$/.test(say.open), who); }
+  const src = readFileSync(new URL('../src/full/talk.js', import.meta.url), 'utf8'); for (const l of src.match(/const AGAIN = \{([\s\S]*?)\n\};/)[1].matchAll(/"(.*)"/g)) assert.ok(LINES[l[1]]?.[1], l[1]);
 });

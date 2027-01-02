@@ -121,3 +121,14 @@ run('people walk, keep their distance, and come to the guided tour', 'debug=1', 
   if (process.env.SHOW) console.log(out);
   assert.ok(out.walkers > 1000); assert.deepEqual([out.fast, out.jump, out.close], [[], [], []]); assert.equal(out.tourists, 4);
 });
+
+for (const mode of ['story', 'learn']) run(`Marc can be distracted again after going back (${mode}), and coffee is served`, 'debug=1&fast=1', async (g) => {
+  await g.page.click(`#f-mode-${mode}`); await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels button'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 }); await g.card(); const learn = mode === 'learn';
+  await g.ev(() => __full.learn('rugby')); let told = 0; const tell = async () => { await g.talk('marc', learn && told++ < 2 ? ['Lancer Marc', 'Il paraît que'] : ['Il paraît que']); await g.page.waitForTimeout(150); await g.bye(); };
+  await g.go('porte_notre_dame'); await tell(); for (const [to, at] of [[645, 648], [590, 650]]) { await g.ev((m) => __full.rewind(m), to); await g.page.waitForTimeout(2300); await g.idle(); await g.until(at); await g.go('porte_notre_dame'); await tell(); await g.until(h(11, 30)); assert.ok(!(await g.f('leak'))); }
+  await g.go('cafe_cornieres'); await g.ev(() => __full.hotspot({ id: 'table' })); await g.page.waitForSelector('.f-shop'); await g.page.click('.f-item[data-item=creme]'); await g.shot(`cafe_${mode}`); await g.page.locator('#v-card button', { hasText: "Un grand crème, s'il te plaît" }).click(); await g.page.waitForTimeout(60); await g.shot(`served_${mode}`); assert.match(await g.page.innerText('#v-card-body'), /Lucas/); await g.card(0); await g.idle(); assert.equal(await g.f('cafe'), 3);
+  await g.ev(() => { __full.village.items.colis = 'player'; }); await g.page.click('#v-btn-bag'); await g.shot('bag'); assert.match(await g.page.innerText('#v-card-body'), /colis[\s\S]*17 €/); await g.card();
+  if (learn) return; await g.talk('lucas', ["Un café, s'il te plaît"]); await g.page.waitForTimeout(150); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.page.waitForSelector('.f-shop'); await g.page.locator('#v-card button', { hasText: 'Juste' }).click(); await g.card(0);
+  await g.go('rue_notre_dame'); await g.talk('sabine', ['Que me conseillez', 'un adaptateur']); await g.page.waitForTimeout(150);
+  for (const s of ['Merci beaucoup !', 'Vous aimez les poèmes ?']) { await g.page.click('#f-chat'); await g.page.fill('#dlg-free-input', s); await g.page.keyboard.press('Enter'); await g.page.waitForTimeout(250); } await g.shot('chat'); assert.match(await g.page.innerText('#dlg-french-text'), /question|village/); await g.page.locator('#dlg-response-area .btn-primary').click(); await g.idle();
+});

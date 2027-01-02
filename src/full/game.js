@@ -16,6 +16,7 @@ import { THURSDAY, FACTS, ATELIER, MISTAKES, invited, diagnose } from './thursda
 import { talk as thuTalk, hint as thuHint, epilogue, MISSED } from './talk.js';
 import { LINES, SAYS } from './simple.js';
 import { PRODUCTS, SHOPS, CLOSING, PAIRING, purse, inStock, basket } from './shops.js';
+import { DRINKS, ORDER, ASK, serve, tip } from './cafe.js';
 import { WAYS } from './ways.js';
 import { NOTES } from './notes.js';
 import { evidence, band as bandOf, RATE } from './level.js';
@@ -178,6 +179,7 @@ function goal() {
     else if (home) g = 'Camille is waiting at The Corner Roast. The front door is on the right.';
     else g = v.f.chatted ? '' : 'Camille has the table by the window. Go and say hello.';
   } else if (!v.f.met && v.t < 600 && !k.rewinds) g = "Approche-toi des gens : si tu es assez près, tu entends tout. Quelqu'un regarde les cèpes, au milieu du marché…";
+  if (!g && game.act === 'thursday' && k.lead && v.t < k.lead.until) g = `☕ Lucas : « ${txt(k.lead.fr)} »`;
   $('f-goal').textContent = g; show('f-goal', Boolean(g));
 }
 function butterfly(e) {
@@ -331,9 +333,9 @@ function startTalk(id) {
     const way = x.choice.picked; if (way?.tier === 'best') game.k.best[x.id] = (game.k.best[x.id] || 0) + 1;
     v.act({ a: 'topic', npc: id, id: x.id }); if (x.fx && x.fx !== x.id) v.act({ a: 'topic', npc: id, id: x.fx });
     game.seen = v.events.length; game.cost += x.until ? Math.max(3, x.until - game.time) : x.cost || 1; if (x.cost >= 12) game.k.costs[x.id] = true;
-    learn(x.learn); if (x.cutscene) game.after = x.cutscene; if (x.move) game.moveTo = x.move; if (x.home) game.then = goHome; if (x.shop) game.then = () => openShop(x.shop); if (x.watch) game.then = () => openNotebook('agenda', 11 * 60);
+    learn(x.learn); if (x.cutscene) game.after = x.cutscene; if (x.move) game.moveTo = x.move; if (x.home) game.then = goHome; if (x.shop) game.then = () => openShop(x.shop); if (x.cafe) game.then = openCafe; if (x.watch) game.then = () => openNotebook('agenda', 11 * 60);
     const say = voiced(x.reply); (game.meanings ||= {})[say.text] = say.en; const node = { mood: x.mood || 'warm', text: say.text, glossary: gloss(x.g), help: say };
-    if (x.more) node.choices = list(x.more, false); else if (x.end) node.end = true; else if (x.then || x.retry) { open(`${name}q`); node.next = `${name}q`; }
+    if (x.more) node.choices = list(x.more, false); else if (x.end) { node.end = true; node.noFree = Boolean(x.shop || x.cafe || x.move); } else if (x.then || x.retry) { open(`${name}q`); node.next = `${name}q`; }
     else { const d = cfg().talk(v, knows, id, game.k); if (d.topics.length && !d.check) node.choices = list(d.topics); else node.end = true; }
     nodes[name] = node;
   };
@@ -346,6 +348,26 @@ function endTalk() {
   wait(game.time + cost, { busy: true, rate: cost / Math.min(2.6, 0.5 + cost * 0.13), done: finish });
 }
 function goHome() { wait(19 * 60 + 30, { busy: true, rate: 130, done: () => { game.view.enterScene('home', 980, 520, true); save(); } }); }
+
+// ---------- The backpack ----------
+function carried() {
+  const v = game.village, i = v.items;
+  if (game.act === 'tuesday') return [['⌚', 'Your watch', 'It goes back to any minute since you woke up.'], ['📱', 'Your phone', 'Fully charged, for now.']];
+  return [
+    i.capo === 'player' && ['🎸', knows.has('capo_lost') || knows.has('song') ? 'Le capodastre de Julien, et sa partition' : 'Une pince en laiton, et une partition', "Julien's capo (a clip for his guitar) and his sheet music"],
+    i.colis === 'player' && ['📬', 'Le colis de {E}', "{E}'s parcel"],
+    ...(v.f.cadeau_donne ? [] : basket(v).map((x) => ['🧺', PRODUCTS[x].name, PRODUCTS[x].en])),
+    v.f.adapter ? ['🔌', "L'adaptateur de Sabine", "Sabine's adapter: your phone works again"] : ['📱', 'Ton téléphone, sans batterie', 'Your phone, with no battery: you need an adapter'],
+    ['💶', `${purse(v)} €`, v.f.adapter ? 'Your money' : 'Your money: cash only, until your phone works'],
+    ['⌚', 'Ta montre', 'Your watch']
+  ].filter(Boolean);
+}
+function openBag() {
+  const box = document.createElement('div'); box.className = 'f-shop';
+  for (const [icon, name, en] of carried()) { const d = document.createElement('div'); d.className = 'f-item'; d.innerHTML = '<strong></strong><em></em><small></small>'; d.children[0].textContent = `${icon} ${txt(name)}`; d.children[2].textContent = txt(en); if (ui.lang === 'fr') { d.children[2].dataset.en = '1'; if (band() > 1) d.children[2].className = 'hidden'; } box.append(d); }
+  const p = document.createElement('p'); p.className = 'f-purse'; p.textContent = ui.lang === 'fr' ? 'Quand tu reviens en arrière, les objets retournent à leur place.' : 'When you go back in time, things go back where they were.'; box.append(p);
+  card(ui.lang === 'fr' ? '🎒 Ton sac' : '🎒 Your backpack', box);
+}
 
 // ---------- At the stall ----------
 function openShop(id) {
@@ -373,6 +395,39 @@ function openShop(id) {
     const sum = total(); v.act({ a: 'open', npc: id, scene: v.where(v.npcs[id]).scene }); for (const x of mine) v.act({ a: 'topic', npc: id, id: `buy_${x}` }); v.act({ a: 'close', npc: id, cost: 1 }); game.seen = v.events.length;
     audio.playSfx(c?.tier || 'best'); say(`Ça fait ${sum} euro${sum > 1 ? 's' : ''}, s'il ${shop.vous ? 'vous' : 'te'} plaît. Merci, bonne journée !`); toast([...mine].map((x) => PRODUCTS[x].name).join(', '), `🧺 Ton panier · −${sum} €`); save();
     if (c) { const p = document.createElement('p'); p.textContent = `${t(`${c.tier}Label`)}. ${c.why}`; const body = [p]; if (c.tier !== 'best') { const n = document.createElement('p'); n.textContent = t('naturally', CLOSING[0].text(shop.vous)); body.push(n); } card(`« Merci, bonne journée ! »`, body); }
+  };
+  draw();
+}
+
+// ---------- A table at the café ----------
+function bilingual([fr, en]) { const p = document.createElement('p'); french(p, txt(fr)); const s = document.createElement('small'); s.textContent = txt(en); s.dataset.en = '1'; if (band() > 1) s.className = 'hidden'; p.append(s); return p; }
+function openCafe() {
+  const v = game.village, lucas = npc('lucas'); if (v.npcs.lucas.scene !== 'cafe_cornieres' || game.time >= 19 * 60) { openWait(); return; }
+  Object.assign(game.view.hero, { x: 930, y: 610 }); let pick = null, en = band() === 1;
+  const say = (x) => audio.speak({ text: txt(x), voiceName: lucas.voiceName, gender: lucas.gender, lang: 'fr-FR' }).catch(() => {}); say(ASK[0]);
+  const order = ORDER.map((c) => [Math.random(), c]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const draw = () => {
+    const box = document.createElement('div'); box.className = 'f-shop'; box.append(bilingual([`Lucas : « ${ASK[0]} »`, ASK[1]]));
+    for (const [id, d] of Object.entries(DRINKS)) {
+      if (pick && pick !== id) continue; // one drink chosen: make room for how to order it
+      const b = document.createElement('button'); b.className = 'f-item'; b.dataset.item = id; b.disabled = d.price > purse(v); b.setAttribute('aria-pressed', pick === id); b.innerHTML = '<strong></strong><em></em><span></span><small></small>';
+      b.children[0].textContent = d.name; b.children[1].textContent = d.price ? `${d.price} €` : 'gratuit'; b.children[2].textContent = d.text; b.children[3].textContent = en ? d.en : ''; b.onclick = () => { pick = pick ? null : id; audio.playSfx('tap'); draw(); }; box.append(b);
+    }
+    const foot = document.createElement('p'); foot.className = 'f-purse'; foot.textContent = `Il te reste ${purse(v)} €.`; box.append(foot);
+    const tr = [en ? 'Sans l’anglais' : 'EN', () => { en = !en; if (en) evidence(game.k, game.k.lv, 0, 0.04); draw(); }]; const out = pick ? ['← Autre chose', () => { pick = null; draw(); }] : ['Juste m’asseoir', openWait];
+    if (!pick) { card('☕ Une table en terrasse', box, [tr, out]); return; }
+    if (!learning()) { card('☕ Une table en terrasse', box, [tr, out, [ORDER[0].text(DRINKS[pick]), () => drink()]]); return; }
+    const how = document.createElement('div'); how.className = 'f-levels'; const q = document.createElement('p'); q.className = 'f-how'; q.textContent = t('howSay'); how.append(q);
+    order.forEach((c) => { const b = document.createElement('button'); b.className = 'btn-secondary'; b.textContent = c.text(DRINKS[pick]); b.onclick = () => { evidence(game.k, c.tier === 'bad' ? 1.5 : 2, c.tier === 'best' ? 1 : c.tier === 'good' ? 0.45 : 0, 0.06); show('v-card', false); drink(c); }; how.append(b); }); box.append(how);
+    card('☕ Une table en terrasse', box, [tr, out]);
+  };
+  const drink = (c) => {
+    v.act({ a: 'topic', npc: 'lucas', id: `cafe_${pick}` }); audio.playSfx(c?.tier || 'best'); const d = DRINKS[pick];
+    const stuck = game.k.rewinds >= 3 || Object.values(game.k.missed || {}).some(Boolean); const x = tip(v, knows, stuck); const s = serve(v);
+    game.k.lead = x.until ? { fr: x.fr, until: x.until } : null; say(`${s[0]} ${x.fr}`); const body = [bilingual([`Lucas : « ${s[0]} ${x.fr} »`, `${s[1]} ${x.en}`])];
+    if (c) { const p = document.createElement('p'); p.textContent = `${t(`${c.tier}Label`)}. ${c.why}`; body.push(p); if (c.tier !== 'best') { const n = document.createElement('p'); n.textContent = t('naturally', ORDER[0].text(d)); body.push(n); } }
+    const stay = (m) => () => { goal(); save(); wait(game.time + m, m > 5 ? {} : { busy: true, rate: 2 }); };
+    card(`☕ ${d.name}`, body, [['Boire vite et repartir', stay(2)], ['Rester un peu (10 min)', stay(10)]]);
   };
   draw();
 }
@@ -428,7 +483,7 @@ function hotspot(hs) {
   else if (hs.id === 'capo') { v.act({ a: 'take', item: 'capo', scene: 'carreyrou' }); learn('capo_bench'); card('🎸 Sur le banc', txt('Une petite pince en laiton, posée sur une partition. En haut, au crayon : « Rappel — pour {E} ».')); }
   else if (hs.id === 'colis') { v.act({ a: 'take', item: 'colis', scene: game.view.sceneId }); learn('parcel_found'); card('📬 Un petit colis', txt("Il est coincé entre deux câbles. L'étiquette est un peu déchirée, mais on lit encore : « {E} — Atelier, rue Notre-Dame ».")); }
   else if (hs.id === 'atelier') knock(); else if (hs.id === 'gite') openSleep(); else if (hs.id === 'siege') { if (game.time < 1170) wait(1170, { rate: 14 }); }
-  else if (hs.id === 'banc') openWait(); else if (hs.id === 'mirror') wardrobe(); else if (hs.id === 'bed') bedtime();
+  else if (hs.id === 'table') openCafe(); else if (hs.id === 'banc') openWait(); else if (hs.id === 'mirror') wardrobe(); else if (hs.id === 'bed') bedtime();
   else { learn(hs.learn); card(`${hs.icon} ${hs.label}`, txt(hs.text)); }
 }
 function knock() {
@@ -544,7 +599,7 @@ function chooseLevel() {
   });
 }
 function startThursday() {
-  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], missed: {}, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
+  const gift = game.k.facts.includes('gift_tip'); game.act = 'thursday'; Object.assign(game.k, { facts: ['adapter', ...(gift ? ['gift'] : [])], heard: {}, seen: {}, echo: [], missed: {}, lead: null, rewinds: 0 }); game.trace = {}; game.st.uiLang = 'fr';
   show('v-shell'); load([], day().start); enterView(cfg().start); save();
   card('Jeudi, 9h40 — Monpazier', [`${game.st.displayName}, tu es {arrivé|arrivée}. Le marché, les arcades, le soleil.`].map(txt).concat('Le village vit sa journée, avec ou sans toi. Écoute, parle, regarde. Et souviens-toi : tant que tu ne dors pas, tu peux revenir à n’importe quelle minute.'), [['How to play (English)', howTo], ['Entrer dans la journée', null]]);
 }
@@ -575,7 +630,7 @@ const HOTSPOTS = {
   porte_notre_dame: [{ id: 'colis', icon: '📦', label: 'Le fourgon', prompt: 'Regarder les caisses', x: 918, y: 690, show: (v) => v.items.colis === 'porte' }],
   eglise_interieur: [{ id: 'colis', icon: '📦', label: 'Les caisses', prompt: 'Regarder les caisses de plus près', x: 800, y: 495, show: (v) => v.items.colis === 'eglise' }, { id: 'siege', icon: '🪑', label: 'Une place', prompt: "S'installer pour le concert", x: 664, y: 575, show: (v) => v.t >= 1135 && v.t < 1170 }],
   eglise_parvis: [{ id: 'affiche', icon: '🎶', label: 'L’affiche', prompt: "Lire l'affiche", x: 735, y: 640, text: '« CE SOIR, 19h30 — Trio acoustique. Guitare : Julien. Essais à 14h30. Entrée libre. »' }],
-  cafe_cornieres: [{ id: 'banc', icon: '⏳', label: 'Une table libre', prompt: "S'installer et attendre", x: 960, y: 600 }],
+  cafe_cornieres: [{ id: 'table', icon: '☕', label: 'Une table libre', prompt: "S'asseoir et commander", x: 960, y: 600 }],
   rue_justice: [{ id: 'gite', icon: '🏠', label: 'Ton gîte', prompt: 'Rentrer au gîte', x: 730, y: 596 }, { id: 'banc', icon: '⏳', label: 'Un banc', prompt: "S'asseoir et attendre", x: 800, y: 620 }],
   rue_saint_jacques: [{ id: 'pancarte', icon: '🧀', label: 'La fromagerie', prompt: 'Lire la pancarte', x: 575, y: 600, text: '« Fromagerie Nadia — ouverte le matin. Le Cabécou : petit, rond, irrésistible. »' }],
   soiree_maison: []
@@ -600,7 +655,7 @@ function prepare(s, mode) {
   st.day = { clockMinutes: 580, sceneId: 'home', locationId: 'home', heroX: 790, heroY: 520, dayFlags: {}, npcMoods: {}, npcRapport: {}, completedScenes: {}, heardEavesdrops: {}, inventory: [], npcDelays: {}, triggeredEvents: [] };
   game.st = st; game.k = { ...freshKnowledge(), ...(s?.k || {}), mode: s?.k?.mode || mode }; game.trace = s?.trace || {}; game.act = s?.act || 'tuesday'; st.uiLang = cfg().lang; applyRomanceToWorldData(game.world, st);
   audio.unlock(); audio.setPlayerNamePronunciation(h.name, '');
-  dialogue ||= new FullDialogue({ audio, getState: () => game.st, getWorldData: () => game.world, onWordTap: openWord, onOpenJournal: () => {}, onSceneFinished: endTalk, onCutsceneRequested: () => {}, onHudRefresh: () => {}, onToast: (m) => toast(m), full: { k: () => game.k, band, audioOff, fast: () => game.fast, touch: matchMedia('(pointer: coarse)').matches } });
+  dialogue ||= new FullDialogue({ audio, getState: () => game.st, getWorldData: () => game.world, onWordTap: openWord, onOpenJournal: () => {}, onSceneFinished: endTalk, onCutsceneRequested: () => {}, onHudRefresh: () => {}, onToast: (m) => toast(m), full: { k: () => game.k, band, audioOff, fast: () => game.fast, chatted: () => { game.cost += 1; }, touch: matchMedia('(pointer: coarse)').matches } });
   show('v-title', false); show('v-shell');
 }
 function resume(s) { prepare(s, s.k.mode); setLang(cfg().lang); load(s.log || [], s.t || day().start); enterView(s.here || cfg().start); }
@@ -620,7 +675,7 @@ function howTo() {
 }
 function syncSettings() { $('v-set-gemini').value = getGeminiKey(); $('v-set-tts').value = getCloudTtsKey(); $('v-set-engine').value = getVoiceEngine(); $('v-set-rate').value = getSpeakingRate(); $('v-set-bgm').value = Math.round(audio.bgmVolume * 100); $('v-set-mute').checked = muted(); }
 function bind() {
-  $('v-btn-book').onclick = () => { if (!blocked() && !game.ff?.busy) openNotebook(); }; $('v-watch').onclick = $('v-btn-book').onclick; $('v-btn-map').onclick = () => { if (!blocked() && !game.ff?.busy) openMap(); };
+  $('v-btn-book').onclick = () => { if (!blocked() && !game.ff?.busy) openNotebook(); }; $('v-watch').onclick = $('v-btn-book').onclick; $('v-btn-bag').onclick = () => { if (!blocked() && !game.ff?.busy) { stopListening(); openBag(); } }; $('v-btn-map').onclick = () => { if (!blocked() && !game.ff?.busy) openMap(); };
   $('v-btn-set').onclick = () => { syncSettings(); show('v-modal-set'); }; $('v-title-set').onclick = $('v-btn-set').onclick; $('v-btn-help').onclick = () => { if (!blocked()) howTo(); };
   document.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => show(b.dataset.close, false); }); document.querySelectorAll('[data-vtab]').forEach((b) => { b.onclick = () => openNotebook(b.dataset.vtab, Number($('v-dial').value)); });
   $('v-dial').oninput = (e) => setDial(Number(e.target.value)); document.querySelectorAll('[data-nudge]').forEach((b) => { b.onclick = () => setDial(Number($('v-dial').value) + Number(b.dataset.nudge)); });

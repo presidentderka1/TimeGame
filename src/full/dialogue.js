@@ -5,17 +5,21 @@ import { addLinguisticXp } from '../state.js';
 import { renderTappableFrench } from '../vocab.js';
 import { t, ui } from './ui.js';
 import { evidence, judgeTyped } from './level.js';
+import { getGeminiKey } from '../api.js';
+import { smallReply } from './chat.js';
 import { mask } from './caption.js';
 
 const $ = (id) => document.getElementById(id);
+const CHAT = '__CHAT__';
 const shuffle = (a) => a.map((x) => [Math.random(), x]).sort((x, y) => x[0] - y[0]).map((x) => x[1]);
 
 export class FullDialogue extends DialogueController {
-  constructor(opts) { super(opts); this.full = opts.full; $('f-dlg-en').onclick = () => this.showHelp('en'); }
+  constructor(opts) { super(opts); this.full = opts.full; $('f-dlg-en').onclick = () => this.showHelp('en'); $('dlg-free-input').addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('btn-free-send').click(); } }); }
   get k() { return this.full.k(); }
   get node() { return this.currentScene?.nodes?.[this.currentNodeId]; }
 
   showNode(id) {
+    if (id === CHAT) { const npc = this.getWorldData().npcs[this.currentScene.npcId]; this.node.help = { simple: '', en: this.stock.en }; this.presentAudioFirstLine(npc, this.stock.text); this.renderContinueButton({ next: CHAT }); return; } // the online judge did not answer
     super.showNode(id);
     if (!this.active || !this.node) return;
     const npc = this.getWorldData().npcs[this.currentScene.npcId];
@@ -23,7 +27,7 @@ export class FullDialogue extends DialogueController {
   }
 
   presentAudioFirstLine(npc, text, glossary = [], eaves = false, lang = 'fr-FR') {
-    super.presentAudioFirstLine(npc, text, glossary, eaves, lang);
+    this.lastLine = text; super.presentAudioFirstLine(npc, text, glossary, eaves, lang);
     const fr = String(lang).startsWith('fr'); const lv = this.full.band(); const check = Boolean(this.node?.check);
     $('f-dlg-en').classList.toggle('hidden', !fr || !this.node?.help?.en); $('btn-dlg-simplify').classList.toggle('hidden', !fr || !this.node?.help?.simple);
     $('f-partial').innerHTML = ''; this.helped = false;
@@ -60,10 +64,27 @@ export class FullDialogue extends DialogueController {
     if (free) { const p = document.createElement('p'); p.className = 'f-how'; p.textContent = t('freeSkip'); area.append(p); this.openFree(npc, lineFr, choices.filter((c) => c.free)); }
     const button = (label, en, cls, fn) => { const b = document.createElement('button'); b.className = `choice-btn ${cls}`; b.textContent = label; if (en && lv === 1 && fr) { const s = document.createElement('small'); s.className = 'f-choice-en'; s.textContent = en; b.append(s); } b.onclick = () => fn(b); area.append(b); return b; };
     for (const c of check || !choices.some((x) => x.leave || x.label) ? shuffle(choices) : choices) button(c.label && c.ways ? c.label : c.text, c.label ? '' : c.en, c.label && c.ways ? 'f-topic' : '', (b) => { if (this.inputLocked) return; if (c.ways) this.renderWays(c, choices, npc, lineFr, lang); else this.pick(c, c.tier, c.why, b); });
+    if (fr && !check && !free && choices.length && choices.every((c) => c.leave)) this.chatLink(npc);
     if (fr && !check && !free && choices.some((c) => !c.leave)) {
       const row = document.createElement('div'); row.className = 'dlg-sub-actions'; const b = document.createElement('button'); b.className = 'btn-ghost-sm'; b.textContent = t('free');
       b.onclick = () => this.openFree(npc, lineFr, choices.filter((c) => !c.leave)); row.append(b); area.append(row);
     }
+  }
+  // At the end of a conversation you can always add something of your own. It costs a minute and changes nothing else.
+  chatLink(npc) {
+    const row = document.createElement('div'); row.className = 'dlg-sub-actions'; const b = document.createElement('button'); b.className = 'btn-ghost-sm'; b.id = 'f-chat'; b.textContent = t('chat'); row.append(b); $('dlg-response-area').append(row);
+    b.onclick = () => {
+      this.openFreeInputBox({ promptFr: t('freePrompt', npc.name), onSubmit: (playerText) => {
+        const text = String(playerText || '').trim(); if (!text) return; const line = this.lastLine; this.chats = (this.chats || 0) + 1; this.stock = smallReply(text, npc.register === 'vous', this.chats); this.full.chatted();
+        this.node.help = getGeminiKey() ? {} : { simple: '', en: this.stock.en };
+        return this.evaluateAndContinueFreeReply({ npc, npcLineFr: line, playerText: text, sceneContext: `Small talk at the end of a conversation with ${npc.name} (${npc.role}), in Monpazier. Reply naturally to what the player says. No plot clues, no appointments, no invitations.`, offlineFallbackReply: this.stock.text, fallbackNext: CHAT, bestNext: CHAT, badNext: CHAT });
+      } });
+      if (!this.full.touch) $('dlg-free-input').focus();
+    };
+  }
+  renderContinueButton(node, lang = 'fr-FR') {
+    const chat = node.next === CHAT; super.renderContinueButton(chat ? { end: true } : node, lang);
+    if ((chat || node.end) && !node.noFree && String(lang).startsWith('fr') && ui.lang === 'fr') this.chatLink(this.getWorldData().npcs[this.currentScene.npcId]);
   }
   renderWays(c, all, npc, lineFr, lang) {
     const area = $('dlg-response-area'); area.innerHTML = ''; this.hideFreeInput();

@@ -1,6 +1,12 @@
 // Every French line once more, easier, and what it means. Used when the village slows down for you.
 // ⚠️ SPOILERS. Key: the original line. Value: [simpler French ('' = already simple), English].
 export const LINES = {
+"Encore ? Avec plaisir ! Alors, il pleuvait, on perdait de deux points… (Un long moment plus tard.) … et LE POTEAU ! Je ne m'en remettrai jamais.": ["Encore ? Oui ! Alors, il pleuvait, on perdait… (Un long moment plus tard.) … et LE POTEAU ! C'est trop triste.", "Again? With pleasure! So, it was raining, we were two points down… (A long while later.) … and THE POST! I'll never get over it."],
+"Ah, rebonjour ! Ça me fait plaisir de vous voir, mais je suis un peu <pressée|pressé>.": ["Rebonjour ! Je suis <contente|content> de vous voir, mais je n'ai pas le temps.", "Ah, hello again! It's nice to see you, but I'm in a bit of a hurry."],
+"Re ! Tu vois, je suis toujours là, avec mes photos.": ["", "Hi again! As you can see, I'm still here with my photos."],
+"Rebonjour ! Toujours dans le coin, à ce que je vois.": ["Rebonjour ! Tu es encore ici, c'est bien.", "Hello again! Still around, I see."],
+"Ah, vous revoilà ! Ça me fait plaisir.": ["", "Ah, you're back! I'm pleased."],
+"Vous revoilà. Les bons lecteurs reviennent toujours.": ["", "You're back. Good readers always come back."],
 "Bonjour Nadia. Euh… un Cabécou sec, s'il vous plaît. Comme d'habitude.": ["", "Hello Nadia. Er… an aged Cabécou, please. As usual."],
 "Ah, le dernier est parti ce matin ! Un frais, alors ? Je vous le mets dans une poche ?": ["Ah, il n'y a plus de sec ! Un frais, alors ? Dans une poche ?", "Ah, the last one went this morning! A fresh one, then? Shall I put it in a bag for you?"],
 "C'est le dernier de la journée ! Je vous le mets dans une poche ?": ["C'est le dernier ! Je le mets dans une poche ?", "It's the last one today! Shall I put it in a bag for you?"],
