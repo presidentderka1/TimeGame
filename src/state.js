@@ -918,7 +918,8 @@ export function computeFrenchProfile(state) {
 
 export function recordError(message, source = 'app') {
   const text = String(message || 'Erreur inconnue').slice(0, 400);
-  const entry = { ts: new Date().toLocaleTimeString('fr-FR'), source, msg: text };
+  const at = typeof window !== 'undefined' ? window.__errorContext?.() || '' : ''; // where in the game it happened
+  const entry = { ts: new Date().toLocaleString('fr-FR'), source, msg: text, at };
   let list = getErrorLog();
   list.unshift(entry);
   list = list.slice(0, MAX_ERRORS);
@@ -929,6 +930,7 @@ export function recordError(message, source = 'app') {
     bannerTxt.textContent = `⚠️ [${source}] ${text}`;
     banner.classList.remove('hidden');
   }
+  if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('timegame:error'));
   return entry;
 }
 

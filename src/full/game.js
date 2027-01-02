@@ -1,6 +1,6 @@
 // Full Build, version 2: the prologue and Thursday in one living game.
 // Ties together the simulation, the painted view, the voices, the notebook and the level model.
-import { createDefaultSave } from '../state.js';
+import { createDefaultSave, recordError, getErrorLog, clearErrorLog } from '../state.js';
 import { AudioManager } from '../audio.js';
 import { forgivingEquals } from '../dialogue.js';
 import { CutscenePlayer, getChapter1Cutscene } from '../cutscenes.js';
@@ -757,7 +757,20 @@ function howTo() {
   d.innerHTML = `<p><b>People live their day without you.</b> They meet, talk, wait, carry things. Nothing waits for you.</p><p><b>👂 Listen.</b> Stand near people who are talking. <b>EN</b> shows the meaning, <b>${t('simpler')}</b> rephrases it. Using them is fine: the game simply adjusts.</p><p><b>📓 Take notes.</b> After a new scene, pick what you understood.</p><p><b>🗣️ Say it first.</b> When you have heard a line before, you can say it before they do.</p><p><b>💬 Talk.</b> Press E or click someone. Choose what you want to say, then how. Talking takes time, for them too: hold someone up and their day changes.</p><p><b>⌚ Watch and notebook.</b> Go back to any minute of today. You keep what you know; everything else starts again.</p><p><b>🎚️ Level.</b> In the notebook, under “${t('tabFrench').replace('💬 ', '')}”, you can see and change how people speak to you.</p><p><b>↻ After going back,</b> what you already did happens again by itself. “↻” at the top lists it, so you can cross out what you want to do differently, and ⏭ takes you back to where you were.</p><p><b>⌨️ Keys:</b> arrows or WASD to move, E to talk, 1–9 to pick an answer, Enter to continue, C notebook, B bag, M map, J to jump back to where you were.</p>`;
   card('How to play', d, [[ui.lang === 'fr' ? 'Entrer dans la journée' : 'Got it', null]]);
 }
-function syncSettings() { $('v-set-gemini').value = getGeminiKey(); $('v-set-tts').value = getCloudTtsKey(); $('v-set-engine').value = getVoiceEngine(); $('v-set-rate').value = getSpeakingRate(); $('v-set-bgm').value = Math.round(audio.bgmVolume * 100); $('v-set-mute').checked = muted(); }
+// ---------- The error log ----------
+const logText = () => getErrorLog().map((e) => `[${e.ts}] (${e.source}) ${e.msg}${e.at ? ` · ${e.at}` : ''}`).join('\n');
+function renderLog() { $('f-log').textContent = logText() || t('logEmpty'); }
+function bindLog() {
+  let timer = 0; const hide = () => { clearTimeout(timer); show('error-banner', false); };
+  window.__errorContext = () => `${t('logProfile')} ${profile}${game.village ? `, ${game.act}, ${clockLabel(game.time)}, ${game.view?.sceneId || ''}${game.talking ? `, ${game.talking}` : ''}` : ''}`;
+  addEventListener('timegame:error', () => { renderLog(); clearTimeout(timer); timer = setTimeout(hide, 12000); });
+  addEventListener('error', (e) => { if (e.message && !/ResizeObserver/.test(e.message)) recordError(`${e.message}${e.filename ? ` (${e.filename.split('/').pop().split('?')[0]}:${e.lineno})` : ''}`, 'game'); });
+  addEventListener('unhandledrejection', (e) => recordError(e.reason?.message || String(e.reason), 'game'));
+  $('f-err-close').onclick = hide; $('f-err-log').onclick = () => { hide(); syncSettings(); show('v-modal-set'); $('f-log').scrollIntoView({ block: 'nearest' }); };
+  $('f-log-copy').onclick = async () => { try { await navigator.clipboard.writeText(logText()); $('f-log-copy').textContent = '✓'; } catch { getSelection().selectAllChildren($('f-log')); } setTimeout(() => { $('f-log-copy').textContent = t('logCopy'); }, 1500); };
+  $('f-log-clear').onclick = () => { clearErrorLog(); renderLog(); hide(); };
+}
+function syncSettings() { renderLog(); $('v-set-gemini').value = getGeminiKey(); $('v-set-tts').value = getCloudTtsKey(); $('v-set-engine').value = getVoiceEngine(); $('v-set-rate').value = getSpeakingRate(); $('v-set-bgm').value = Math.round(audio.bgmVolume * 100); $('v-set-mute').checked = muted(); }
 function bind() {
   $('v-btn-book').onclick = () => { if (!blocked() && !game.ff?.busy) openNotebook(); }; $('v-watch').onclick = $('v-btn-book').onclick; $('f-resume').onclick = resumeDay; $('f-plan').onclick = () => { if (!blocked()) openPlan(); }; $('v-btn-bag').onclick = () => { if (!blocked() && !game.ff?.busy) { stopListening(); openBag(); } }; $('v-btn-map').onclick = () => { if (!blocked() && !game.ff?.busy) openMap(); };
   $('v-btn-set').onclick = () => { syncSettings(); show('v-modal-set'); }; $('v-title-set').onclick = $('v-btn-set').onclick; $('v-btn-help').onclick = () => { if (!blocked()) howTo(); };
@@ -775,5 +788,5 @@ function bind() {
   addEventListener('keydown', (e) => { if (e.key !== 'Escape') return; const m = [...document.querySelectorAll('.modal-backdrop:not(.hidden)')].at(-1); if (m && m.id !== 'v-card') m.classList.add('hidden'); }); addEventListener('pagehide', () => { if (game.view && game.village && !game.k.done) save(); });
 }
 Object.assign(game, { startTalk, rewind, wait, hotspot, card, openNotebook, learn, txt, save, band, bedtime, cinema, hint: () => cfg().hint(game.village, knows), heard: LINES });
-bind(); shortcuts();
-boot().catch((e) => { $('v-boot').textContent = `Error: ${e.message}`; console.error(e); });
+bindLog(); bind(); shortcuts();
+boot().catch((e) => { $('v-boot').textContent = `Error: ${e.message}`; recordError(e.message, 'boot'); console.error(e); });

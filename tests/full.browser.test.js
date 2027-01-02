@@ -155,3 +155,12 @@ run('the menu: three profiles, three saved games, all in the new version', 'debu
   await g.page.goto(menu); await g.shot('menu'); for (const n of [1, 2, 3]) assert.match(await g.page.innerText(`[data-profile="${n}"]`), new RegExp(names[n - 1]));
   await g.page.click('[data-profile="2"]'); await g.page.waitForSelector('#v-continue:not(.hidden)'); assert.equal(await g.page.inputValue('#v-name'), 'Bob'); await g.shot('profile');
 });
+
+test('errors: shown, dismissed, and kept in a log you can read and copy', { timeout: 60000 }, async () => {
+  const g = await start('debug=1&fast=1'); try {
+    await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels button'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 }); await g.card();
+    await g.ev(() => { setTimeout(() => { throw new Error('test boom'); }, 0); }); await g.page.waitForSelector('#error-banner:not(.hidden)'); assert.match(await g.page.innerText('#error-banner-text'), /test boom/); await g.shot('error');
+    await g.page.click('#f-err-close'); assert.ok(!(await g.page.isVisible('#error-banner'))); await g.ev(() => { Promise.reject(new Error('second boom')); }); await g.page.waitForSelector('#error-banner:not(.hidden)'); await g.page.click('#f-err-log'); const log = await g.page.innerText('#f-log'); assert.match(log, /second boom[\s\S]*test boom/); assert.match(log, /place_cornieres/); await g.shot('log');
+    await g.open(); await g.page.click('#v-title-set'); assert.match(await g.page.innerText('#f-log'), /test boom/, 'still there after a reload'); await g.page.click('#f-log-clear'); assert.doesNotMatch(await g.page.innerText('#f-log'), /boom/);
+  } finally { await g.close(); }
+});

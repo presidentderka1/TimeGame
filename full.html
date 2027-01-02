@@ -8,7 +8,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css?v=18" />
   <link rel="stylesheet" href="./src/village/village.css?v=1" />
-  <link rel="stylesheet" href="./src/full/full.css?v=8" />
+  <link rel="stylesheet" href="./src/full/full.css?v=9" />
   <script type="importmap">
   {
     "imports": {
@@ -19,7 +19,7 @@
       "./src/dialogue.js": "./src/dialogue.js?v=19",
       "./src/main.js": "./src/main.js?v=18",
       "./src/map.js": "./src/map.js?v=18",
-      "./src/state.js": "./src/state.js?v=18",
+      "./src/state.js": "./src/state.js?v=19",
       "./src/timeline.js": "./src/timeline.js?v=18",
       "./src/vocab.js": "./src/vocab.js?v=18",
       "./src/painted_world.js": "./src/painted_world.js?v=18",
@@ -43,16 +43,16 @@
       "./src/full/ways.js": "./src/full/ways.js?v=3",
       "./src/full/notes.js": "./src/full/notes.js?v=4",
       "./src/full/level.js": "./src/full/level.js?v=3",
-      "./src/full/ui.js": "./src/full/ui.js?v=7",
+      "./src/full/ui.js": "./src/full/ui.js?v=8",
       "./src/full/cinema.js": "./src/full/cinema.js?v=6",
       "./src/full/dialogue.js": "./src/full/dialogue.js?v=4",
-      "./src/full/game.js": "./src/full/game.js?v=8"
+      "./src/full/game.js": "./src/full/game.js?v=9"
     }
   }
   </script>
 </head>
 <body>
-  <div id="error-banner" class="error-banner hidden" role="alert"><span id="error-banner-text"></span></div>
+  <div id="error-banner" class="error-banner hidden" role="alert"><span id="error-banner-text"></span><div class="error-banner-actions"><button id="f-err-log" class="btn-mini" data-t="logOpen">Log</button><button id="f-err-close" class="btn-mini" data-tt="close">✕</button></div></div>
   <div id="rewind-fx" class="rewind-fx-overlay hidden" aria-hidden="true">
     <div id="rewind-fx-flash" class="rewind-fx-flash"></div>
     <div class="rewind-ripple-wave wave-1"></div>
@@ -299,6 +299,8 @@
       <label><span data-t="setGemini">Clé Gemini</span><input id="v-set-gemini" type="password" class="text-input" autocomplete="off" /></label>
       <label><span data-t="setTts">Clé Cloud TTS</span><input id="v-set-tts" type="password" class="text-input" autocomplete="off" /></label>
       <div class="modal-actions-end"><button id="v-set-save" class="btn-primary" data-t="save">Save</button></div>
+      <div class="f-loghead"><strong data-t="logTitle">🐛 Error log</strong><span><button id="f-log-copy" class="btn-mini" data-t="logCopy">Copy</button> <button id="f-log-clear" class="btn-mini" data-t="logClear">Clear</button></span></div>
+      <div id="f-log" class="error-log-list" tabindex="0"></div>
     </div></div></div>
 
   <div id="v-card" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="v-card-title"><div class="modal-panel modal-md">
