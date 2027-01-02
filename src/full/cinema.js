@@ -7,7 +7,8 @@ const P = (n) => `./assets/sprites/${n}.webp?v=14`;
 const $ = (id) => document.getElementById(id);
 const W = 1344, H = 756;
 const SKIP = Symbol('skip');
-const MUG = '<svg viewBox="0 0 40 36" width="17"><path d="M4 4h24v22a7 7 0 0 1-7 7H11a7 7 0 0 1-7-7z" fill="#3f7c8a" stroke="#1d3f48" stroke-width="2"/><path d="M28 9h4a5 5 0 0 1 0 13h-4" fill="none" stroke="#1d3f48" stroke-width="3"/><ellipse cx="16" cy="5" rx="11" ry="2.6" fill="#3a2114"/><path d="M11 17q5 6 10 0" stroke="#f3e2b8" stroke-width="2" fill="none"/></svg>';
+const CRACKS = ['0 0,46% 0,38% 52%,0 60%', '46% 0,100% 0,78% 44%,38% 52%', '78% 44%,100% 0,100% 62%,60% 70%', '0 60%,38% 52%,34% 100%,8% 100%', '38% 52%,60% 70%,58% 100%,34% 100%', '60% 70%,100% 62%,88% 100%,58% 100%', '38% 52%,78% 44%,60% 70%']; // the painted mug, in seven pieces
+const SPILL = '<svg viewBox="0 0 130 46" width="64"><g fill="#5b3216" opacity=".5"><path d="M22 26c-9-5-4-12 9-12 9 0 11-6 25-6 12 0 14 4 25 3 14-1 31 2 29 10-1 6-13 5-19 9-8 6-20 3-29 5-14 4-20-2-26-3-5-1-9-3-14-6z"/><path d="M100 32c8-2 20 0 18 4s-16 3-18 0zM8 33c3-3 11-2 10 1s-10 3-10-1zM60 42c2-2 9-1 8 1s-8 2-8-1z"/></g><path d="M44 16c7-3 15-3 21-2M78 27c6 0 12-1 16-3" stroke="#f6dcae" stroke-width="1.6" fill="none" opacity=".5" stroke-linecap="round"/></svg>';
 const DIAL = '<svg viewBox="0 0 160 160"><defs><radialGradient id="cF" cx="50%" cy="42%" r="58%"><stop offset="0%" stop-color="#fbf0d2"/><stop offset="100%" stop-color="#cfb27a"/></radialGradient></defs><rect x="146" y="72" width="13" height="16" rx="4" fill="#d49e46" class="cine-crown"/><circle cx="80" cy="80" r="68" fill="url(#cF)" stroke="#c98b2b" stroke-width="8"/>' + [...Array(12)].map((_, i) => `<line x1="80" y1="20" x2="80" y2="${i % 3 ? 26 : 32}" stroke="#5a3d14" stroke-width="3" transform="rotate(${i * 30} 80 80)"/>`).join('') + '<line id="cine-hh" x1="80" y1="84" x2="80" y2="50" stroke="#2c1c08" stroke-width="5" stroke-linecap="round"/><line id="cine-mh" x1="80" y1="86" x2="80" y2="32" stroke="#2c1c08" stroke-width="3" stroke-linecap="round"/><circle cx="80" cy="80" r="5" fill="#9c5a1c"/></svg>';
 
 export class Cinema {
@@ -27,7 +28,7 @@ export class Cinema {
     $('cine-act').classList.add('hidden'); $('cine-dial').classList.add('hidden'); $('cine-chips').innerHTML = ''; $('cine-title').classList.add('hidden');
     this.active = false; $('cine').classList.remove('night', 'rewinding'); $('cine').classList.add('hidden'); this.pending = null;
   }
-  wait(ms) { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } const id = setTimeout(() => { this.pending = null; ok(); }, this.fast() ? 1 : ms); this.pending = (r) => { if (r === SKIP) { clearTimeout(id); no(SKIP); } }; }); }
+  wait(ms) { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } let me; const id = setTimeout(() => { if (this.pending === me) this.pending = null; ok(); }, this.fast() ? 1 : ms); me = (r) => { if (r === SKIP) { clearTimeout(id); no(SKIP); } }; this.pending = me; }); }
   until() { return new Promise((ok, no) => { if (this.skipping) { no(SKIP); return; } const done = (r) => { this.pending = null; if (r === SKIP) no(SKIP); else ok(); }; this.pending = done; if (this.fast()) setTimeout(done, 1); }); }
   set(bg, cam) { const el = $('cine-bg'); el.style.visibility = bg ? 'visible' : 'hidden'; if (bg) el.src = S(bg); if (cam) this.aim(cam[0], cam[1], cam[2], 0); }
   aim(x, y, z, ms = 0) {
@@ -68,7 +69,7 @@ export class Cinema {
     const put = (m) => { mh.setAttribute('transform', `rotate(${(m % 60) * 6} 80 80)`); hh.setAttribute('transform', `rotate(${(m % 720) * 0.5} 80 80)`); };
     put(from); if (this.fast()) { put(to); return; }
     const t0 = performance.now(); await new Promise((ok) => { const f = (n) => { const k = Math.min(1, (n - t0) / ms); put(from + (to - from) * (1 - (1 - k) ** 2)); if (k < 1 && !this.skipping) requestAnimationFrame(f); else ok(); }; requestAnimationFrame(f); });
-    await this.wait(1);
+    if (this.skipping) throw SKIP; // no wait here: the hands turn while a line is on screen, and that line must keep its Continue
   }
 }
 
@@ -84,14 +85,17 @@ export function coldOpen(hero) {
     await mine('Somewhere in this story, I do something that can’t be undone.');
     await mine('This isn’t that part. This is the part with the mug.');
     c.quiet(); c.set('prologue_home', [672, 378, 1]); c.actor('hannah', 'hannah_idle', 598, 424, 205); c.actor('hero', heroSprite, 745, 452, 215, true);
-    const props = document.getElementById('cine-props'); props.innerHTML = `<div id="cine-mug">${MUG}</div>`; const mug = document.getElementById('cine-mug');
-    mug.style.cssText = 'left:616px;top:300px'; c.aim(672, 372, 2.1, 3200); await c.wait(2000);
+    const props = document.getElementById('cine-props'); props.innerHTML = `<div id="cine-spill">${SPILL}</div><img id="cine-mug" alt="" src="${P('moms_mug')}">`; const mug = document.getElementById('cine-mug'), spill = document.getElementById('cine-spill');
+    // She holds the cup she is painted with. When it leaves her hands, the same cup falls and her hands are empty.
+    const held = (yes) => { c.actor('hannah', yes ? 'hannah_idle' : 'hannah_empty', 598, 424, 205); mug.style.visibility = yes ? 'hidden' : 'visible'; }; new Image().src = P('hannah_empty');
+    held(true); c.aim(672, 352, 1.85, 3200); await c.wait(2000);
     const hannah = (s, o) => c.say('Hannah', s, { voice: EN_M, ...o });
-    await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s m—`, { clock: 'Tuesday, 9:29 a.m.' });
-    c.quiet();
-    const fall = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(26px,-9px) rotate(40deg)', offset: 0.3 }, { transform: 'translate(64px,118px) rotate(250deg)' }], { duration: c.fast() ? 1 : 1150, easing: 'cubic-bezier(.45,0,.9,.75)', fill: 'forwards' });
+    await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s—`, { clock: 'Tuesday, 9:29 a.m.' });
+    c.quiet(); held(false);
+    const fall = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(26px,-9px) rotate(40deg)', offset: 0.3 }, { transform: 'translate(72px,120px) rotate(250deg)' }], { duration: c.fast() ? 1 : 1150, easing: 'cubic-bezier(.45,0,.9,.75)', fill: 'forwards' });
     await c.wait(1120); c.noise('crash'); mug.style.visibility = 'hidden';
-    const bits = [...Array(9)].map((_, i) => { const d = document.createElement('i'); d.className = 'cine-bit'; d.style.cssText = `left:684px;top:424px;background:${i % 3 ? '#3f7c8a' : '#3a2114'}`; props.append(d); const a = i * 0.72; return d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 46}px,${Math.sin(a) * 15}px) rotate(${i * 90}deg)`, opacity: 1 }], { duration: c.fast() ? 1 : 420, easing: 'ease-out', fill: 'both' }); });
+    const bits = CRACKS.map((p, i) => { const d = document.createElement('i'); d.className = 'cine-bit'; d.style.cssText = `left:677px;top:411px;background-image:url(${P('moms_mug')});clip-path:polygon(${p})`; props.append(d); const a = i * 0.9 + 0.3; return d.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: `translate(${Math.cos(a) * (20 + (i % 3) * 9)}px,${Math.sin(a) * 13 + 2}px) rotate(${i * 67 - 150}deg) scale(1.15)` }], { duration: c.fast() ? 1 : 420, easing: 'ease-out', fill: 'both' }); });
+    bits.push(spill.animate([{ transform: 'scale(.1)', opacity: 0 }, { transform: 'scale(1)', opacity: 1 }], { duration: c.fast() ? 1 : 420, easing: 'ease-out', fill: 'both' }));
     await c.wait(1100);
     await hannah('…That was Mom’s.');
     await mine('Hi. That’s my sister Hannah. And that, on the floor, was the last thing our mother bought in Paris.');
@@ -99,13 +103,13 @@ export function coldOpen(hero) {
     await mine('I have a watch.');
     c.quiet(); await c.prompt('⌚ Press the crown');
     c.audio.playTimeRewindTransitionSfx?.(); document.getElementById('cine').classList.add('rewinding');
-    bits.forEach((b) => b.reverse()); await c.wait(430); mug.style.visibility = 'visible'; bits.forEach((b) => b.effect.target.remove()); fall.reverse();
+    bits.forEach((b) => b.reverse()); await c.wait(430); mug.style.visibility = 'visible'; bits.forEach((b) => b.effect.target.remove()); fall.reverse(); fall.finished.then(() => held(true)).catch(() => {});
     document.getElementById('cine-clock').textContent = 'Tuesday, 9:28 a.m.'; await c.wait(1300); document.getElementById('cine').classList.remove('rewinding');
-    await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s m—`, { ms: 2600 });
-    mug.getAnimations().forEach((a) => a.cancel());
+    await hannah(`Morning, ${hero.name}. Look at you, packed a whole day early. Coffee? Careful, it’s Mom’s—`, { ms: 2600 });
+    mug.getAnimations().forEach((a) => a.cancel()); held(false);
     const slow = mug.animate([{ transform: 'translate(0,0) rotate(0)' }, { transform: 'translate(40px,48px) rotate(120deg)' }], { duration: c.fast() ? 1 : 5200, easing: 'ease-in', fill: 'forwards' });
     c.quiet(); await c.prompt('✋ Catch it'); slow.pause();
-    mug.animate([{ transform: 'translate(40px,48px) rotate(120deg)' }, { transform: 'translate(82px,10px) rotate(360deg)' }], { duration: c.fast() ? 1 : 300, fill: 'forwards' }); c.audio.playSfx('best'); await c.wait(500);
+    mug.animate([{ transform: 'translate(40px,48px) rotate(120deg)' }, { transform: 'translate(108px,46px) rotate(360deg)' }], { duration: c.fast() ? 1 : 300, fill: 'forwards' }); c.audio.playSfx('best'); await c.wait(500);
     await hannah('…Okay. How did you do that?');
     await mine('She doesn’t remember it breaking. For her, it never broke.');
     // The rules, each one shown and not only said

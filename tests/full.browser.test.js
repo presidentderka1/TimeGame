@@ -77,3 +77,13 @@ run('everyone stands where people can stand', 'debug=1&fast=1', async (g) => {
   await g.page.click('#f-mode-story'); await g.page.click('#f-skip'); await g.page.waitForSelector('.f-levels'); await g.page.locator('.f-levels button').nth(1).click(); await g.page.waitForSelector('#v-card:not(.hidden) #v-card-actions button', { timeout: 15000 });
   assert.deepEqual(await g.ev(() => { const v = __full; const out = []; for (const [id, steps] of Object.entries(v.village.day.agendas)) for (const s of steps) if (s.to && !v.view.isPointWalkableInScene(v.world.scenes[s.to[0]], s.to[1], s.to[2])) out.push(`${id} ${s.at} ${s.to}`); if (!v.view.isPointWalkableInScene(v.world.scenes.soiree_maison, 560, 600)) out.push('julien fire'); return out; }), []);
 });
+
+// At real speed: the fast mode used everywhere else skips exactly the kind of timing that once froze the opening.
+run('the opening, read slowly: every Continue and Skip still answers', 'debug=1', async (g) => {
+  const text = () => g.page.innerText('#cine-text').catch(() => ''); const line = (s) => g.page.waitForFunction((x) => !document.getElementById('cine-line').classList.contains('hidden') && document.getElementById('cine-text').textContent.includes(x), s, { timeout: 9000 });
+  const next = async (s, hold = 0) => { await line(s); await g.page.waitForTimeout(hold); await g.page.click('#cine-next'); };
+  await g.page.click('#v-new'); await next('undone'); await next('the mug'); await line('Careful'); assert.match(await text(), /Mom’s—$/); await g.page.waitForTimeout(1300); await g.shot('mug1'); await g.page.click('#cine-next'); await g.page.waitForTimeout(700); await g.shot('mug2');
+  await next('That was', 300); await g.shot('mug3'); await next('my sister'); await next('sorry here'); await next('a watch'); await g.page.click('#cine-act'); await g.page.waitForTimeout(700); await g.shot('mug4'); await line('Careful'); await g.shot('mug5');
+  await g.page.click('#cine-act', { timeout: 9000 }); await line('How did you'); await g.page.waitForTimeout(400); await g.shot('mug6'); await next('How did you'); await next('doesn’t remember'); await next('for years');
+  await next('One. It takes', 3400); await next('Two.'); await next('Three.'); await line('Four.'); await g.page.waitForTimeout(3400); await g.page.click('#cine-skip'); await g.page.waitForFunction(() => !__full.cinema.active, null, { timeout: 4000 });
+});
